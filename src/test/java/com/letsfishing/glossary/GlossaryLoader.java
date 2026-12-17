@@ -45,6 +45,9 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  */
 final class GlossaryLoader {
 
+    /** 用語集の正本と生成した文書を置くディレクトリ。テストの作業ディレクトリ（プロジェクトの直下）からの相対パス。 */
+    static final Path GLOSSARY_DIR = Path.of("docs/glossary");
+
     static final String SCHEMA_FILE = "schema.json";
 
     private static final YAMLMapper YAML = YAMLMapper.builder()
