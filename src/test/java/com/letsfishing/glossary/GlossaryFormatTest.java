@@ -149,7 +149,7 @@ class GlossaryFormatTest {
                 : term.code().stream().map(CodeLocation::notation).collect(joining("、"));
     }
 
-    private static boolean hasYaml(Path dir) {
+    static boolean hasYaml(Path dir) {
         if (!Files.isDirectory(dir)) {
             return false;
         }
