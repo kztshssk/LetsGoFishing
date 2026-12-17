@@ -205,7 +205,7 @@ flowchart LR
 | 2.2 | 必須の項目・値の誤りを示す | `GlossaryLoader`、`GlossaryFormatTest` | スキーマの誤りの位置を用語の `ja` に読み替えて示す |
 | 2.3 | 文書のずれを示す | `GlossaryDocumentsUpToDateTest` | 生成結果との比較 |
 | 2.4 | 文書をリポジトリに含める | `docs/glossary/*.md`、`README.md` | commit |
-| 3.1 | 英語名がコードにない | `GlossaryCodeConsistencyTest`、`GlossaryDatabaseConsistencyTest` | コード上の場所の実在と、英語名の単語を含むこと |
+| 3.1 | 英語名がコードにない | `GlossaryFormatTest`（英語名との対応）、`GlossaryCodeConsistencyTest`・`GlossaryDatabaseConsistencyTest`（場所の実在） | 場所の文字列と、コード・DB |
 | 3.2 | 使わない語が識別子に現れる | 同上、`IdentifierTokens` | 単語の列で照合 |
 | 3.3 | DB の識別子の形式 | `GlossaryDatabaseConsistencyTest` | 適用後のカタログの名前を正規表現で検査 |
 | 3.4 | 英語名が未定なら照合しない | 同上 | `en == null` を除く |
@@ -269,7 +269,7 @@ terms:
 | `kind` | ○ | `duration`（期間）、`instant`（期限・時刻）、`concept`（それ以外） |
 | `exposure` | ○ | `internal`（内部）、`operational`（運用）、`external-contract`（外部契約） |
 | `code` | ○（空可） | コード上の場所の一覧（下の書式）。`en` が null なら空 |
-| `avoid` | ○（空可） | 使わない語。`word`（単語の列）、`note`（理由）、任意で `scope`（下） |
+| `avoid` | ○（空可） | 使わない語。`word`、`note`（理由）、任意で `scope`（下）と `match`（`tokens` か `exact`、既定は `tokens`） |
 | `legacyNames` | ○（空可） | 変えられない旧名。`name` と `where`（例: DB の列） |
 
 ファイルの先頭には `context`・`title`・`module`・`specs`・`scope`（`packages`・`configPrefixes`・`tables`）を置く。`scope` は使わない語を照合する既定の範囲で、コンテキストとコード・テーブルの対応を機械的に決める（推測させない）。
@@ -286,6 +286,7 @@ terms:
 | `error` | `error:conditions.out-of-window` | `src/main/java` の文字列リテラルにある |
 
 - **英語名との対応**: すべての場所が実在することに加え、場所のうち少なくとも 1 つが英語名の単語の列を連続して含むことを確かめる。照合する名前は、`java` なら型の単純名と項目名をつないだもの（`TideStation#code` → tide, station, code）、`config` ならキー全体、`db` ならテーブル名と列名、`db-value`・`log`・`error` なら値そのもの。これにより、型の中で型名を繰り返さない書き方（`TideStation.code`）や、conditions の中の略（`station_code`）も、英語名どおりの代表の場所が 1 つあれば許される
+- **使わない語の照合のしかた**: `match: tokens`（既定）は、識別子を単語に分けて単語の列が連続して含まれれば当たる。`match: exact` は、識別子（クラス名・項目名・設定キー・列名・文字列リテラル全体）が語と完全に一致したときだけ当たる。新しい名前に元の名前の単語の列が含まれる場合（`jma-tide` と `jma-tide-table`、`bearingDeg` と `seawardBearingDeg`）や、一般語の元の名前（`from`、`reason` など）は `exact` で記録する（要件 5.7 を誤検出なしで満たすため）
 - **使わない語の範囲**: 既定はファイルの `scope`（`packages` の下の本番のクラスとそのソースの文字列リテラル、`configPrefixes` で始まる設定キー、`tables` のテーブル名と列名）。使わない語に `scope: all` を付けると全体を対象にする。一般語（`stale`、`source` など）は使わない語にしない
 
 #### スキーマ（`schema.json`）
@@ -321,8 +322,9 @@ sealed interface CodeLocation {
     record ErrorCode(String code) implements CodeLocation {}
 }
 
-record AvoidedWord(String word, String note, AvoidScope scope) {}
+record AvoidedWord(String word, String note, AvoidScope scope, AvoidMatch match) {}
 enum AvoidScope { CONTEXT, ALL }
+enum AvoidMatch { TOKENS, EXACT }
 record LegacyName(String name, String where) {}
 ```
 
@@ -349,7 +351,8 @@ record LegacyName(String name, String where) {}
 - 改行は `\n`、末尾の改行は 1 つ。生成日時は入れない
 
 #### GlossaryFormatTest
-- 要件 1.2〜1.4、1.7、2.2。`GlossaryLoader.loadAll` が誤りなく読めること、各ファイルの中で `ja` と `en`（null を除く）が重複しないこと、`module` が null のファイル（comparison）では全用語の `en` が null で `code` が空であることを確かめる
+- 要件 1.2〜1.4、1.7、2.2、3.1。`GlossaryLoader.loadAll` が誤りなく読めること、各ファイルの中で `ja` と `en`（null を除く）が重複しないこと、`module` が null のファイル（comparison）では全用語の `en` が null で `code` が空であることを確かめる
+- 英語名との対応（場所のどれか 1 つが英語名の単語の列を含む）もここで判定する。場所の文字列だけで決まり、コードや DB を読まなくてよいので、照合のテスト（実在の確認）と持ち主を分ける
 
 #### GlossaryDocumentsUpToDateTest と GlossaryDocumentsGenerator
 - 要件 2.3、2.4。`UpToDateTest` は各ファイルについて `renderContext`・`renderIndex` の結果と commit 済みの Markdown を（`\r\n` を `\n` に直して）比べ、違えば「`./gradlew generateGlossaryDocs` を実行して commit してください」と示して失敗する
@@ -361,7 +364,7 @@ record LegacyName(String name, String where) {}
 #### GlossaryCodeConsistencyTest
 - 要件 3.1、3.2、3.4。DB 以外を扱い、Spring を起動しない
 - 照合の材料: ArchUnit で `com.letsfishing` の本番のクラス（クラス名、項目、メソッド、列挙値）、`application.yml` を平らにした設定キー、`src/main/java` の文字列リテラル（ログのソース名とエラーコードの照合のため）
-- `java`・`config`・`log`・`error` の場所が実在すること、用語ごとに場所のどれか 1 つが英語名の単語の列を含むことを確かめる（3.1。DB の場所は `GlossaryDatabaseConsistencyTest` と合わせて判定する）。`en` が null の用語は除く（3.4）
+- `java`・`config`・`log`・`error` の場所が実在することを確かめる（3.1）。英語名との対応は `GlossaryFormatTest` が判定する。`en` が null の用語は除く（3.4）
 - 使わない語: ファイルの `scope` の `packages`・`configPrefixes` の範囲（`scope: all` なら全体）の識別子（クラス名・項目・メソッド・列挙値・設定キー・文字列リテラルの中の英字の語）を単語に分け、使わない語の単語の列が現れたら、語と場所を示して失敗する（3.2）。テストのコードとコメントは対象にしない
 
 #### GlossaryDatabaseConsistencyTest
@@ -402,7 +405,7 @@ record LegacyName(String name, String where) {}
 | R4 | 予報の失効時刻（期限、計算で求める） | 内部の `isFresh` → `isBeforeExpiry`（失効時刻と比べる名前に） | 内部 | `CachedForecastSource` |
 | R6 | 掲載なしの再確認を控える長さ（期間） | `tide-not-found-ttl` → `tide-not-published-ttl`、`tideNotFoundTtl` → `tideNotPublishedTtl`。文書の「存在しない」→「掲載なし」 | 設定キー、内部 | `application.yml`、`ConditionsProperties`、`ConditionsSettings`、`TideTableSource`、関係するテスト、marine-conditions の requirements 7.5・design、`conditions-data-format.md` |
 | R12 | 取得元（ログのキー） | ログのキー `origin=` → `source=` | ログ | `TideTableSource` |
-| R13 | 取得元の問題 | `FetchResult.Failed.reason` → `problem`、ログのキー `reason=` → `problem=` | 内部、ログ | `FetchResult`、`ExternalCall`、`ExternalFailures`、各クライアント、`CachedForecastSource`、テスト、`error-handling.md` |
+| R13 | 取得元の問題 | `FetchResult.Failed.reason` と `TideTableSource` の内部の結果の `reason` → `problem`、ログのキー `reason=` → `problem=` | 内部、ログ | `FetchResult`、`ExternalCall`、`ExternalFailures`、各クライアント、`CachedForecastSource`、`TideTableSource`、テスト、`error-handling.md` |
 | R15 | 同じ地点とみなす座標のキー | 列 `lat_key`・`lon_key` → `latitude_key`・`longitude_key` | DB の列 | `V4`、`ForecastCacheJpaEntity`、`ForecastCacheJpaRepository` の SQL、テスト、`data-model.md`、marine-conditions の design.md |
 | R16 | 緯度・経度の度の部分と分の部分 | 列 `latitude_deg`・`latitude_min`・`longitude_deg`・`longitude_min` → `latitude_degrees`・`latitude_minutes`・`longitude_degrees`・`longitude_minutes`。CHECK 制約の名前も列名に合わせて変える。エンティティの項目名も同じ | DB の列と制約、内部 | `V4`、`TideStationJpaEntity`、`TideStationAdapter`、`ConditionsMigrationTest`、`docs/operations/tide-stations.md` の SQL、`data-model.md`、marine-conditions の design.md |
 | R17 | 海側の方位（地図に渡す JSON） | `SpotMapMarker.bearingDeg` → `seawardBearingDeg` | 内部（画面の JSON） | `SpotMapMarker`、`static/js/spots/spot-list-map.js`、関係するテスト |
@@ -469,6 +472,7 @@ ALTER TABLE tide_station RENAME CONSTRAINT tide_station_latitude_deg_check TO ti
 
 - **設定キーの変更（R6）**: 本番の環境変数は設定していない（既定値だけ）ので、本番の手順の変更はない。ローカルで `tide-not-found-ttl` を上書きしている人がいれば効かなくなる（今はいない）
 - **列名の変更（V4）**: リリース前で本番の DB はない。ローカルの DB（compose の永続ボリューム）にも V4 が適用され、値は保たれる
+- **使わない語の照合の限界**: メソッドの引数名とローカル変数名はクラスファイルから読めないので、照合の対象にしない。コードの内部のごく狭い範囲の名前なので、レビューで見る
 - **使わない語の誤検出**: 一般語は使わない語にせず、範囲は既定でコンテキストの中に絞る。誤検出が出たら、使わない語の範囲か語を見直す（例外の仕組みは作らない）
 - **AI が naming.md を読むか**: CLAUDE.md は毎回読まれるので、そこからの登録で足りると判断する。読まれていないと分かったら、そのときにスキルの側を見直す（ADR-0019 の見直す条件）
 
