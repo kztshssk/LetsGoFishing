@@ -132,4 +132,4 @@
 - 2.2: 英語名があってコード上の場所が空の用語は失敗になる。i18n のキーや URL にしか現れない概念（出典表示、日本周辺の範囲など）は、java・config・db などの場所に英語名が現れる形で載せるか、載せ方を見直す（5.1、5.2）
 - 3.1: GlossaryCodeConsistencyTest の実物の検査も assumeTrue（GlossaryFormatTest.hasYaml）で飛ばしている。5.1 で外し、7.1 で確かめる
 - 3.1: 5.2 の使わない語 `latitude min`・`longitude min` を単語の列で照合すると、改名しない定数 ConditionsQueryRule#LATITUDE_MIN・LONGITUDE_MIN（最小値の意味）にも当たる。5.2 の記述を、分の部分は完全一致で照合するよう直した（2026-12-19 承認）
-- 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md の記述の修正はユーザーに確認中）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）
+- 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md も 2026-12-19 に承認を得て直した）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）

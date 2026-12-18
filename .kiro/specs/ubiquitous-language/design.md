@@ -368,7 +368,7 @@ record LegacyName(String name, String where) {}
 - 使わない語: ファイルの `scope` の `packages`・`configPrefixes` の範囲（`scope: all` なら全体）の識別子（クラス名・項目・メソッド・列挙値・設定キー・文字列リテラルの中の英字の語）を単語に分け、使わない語の単語の列が現れたら、語と場所を示して失敗する（3.2）。テストのコードとコメントは対象にしない
 
 #### GlossaryDatabaseConsistencyTest
-- 要件 3.1〜3.4。`TestcontainersConfiguration` で PostgreSQL を起動し、Flyway で V1〜V4 を適用した後のカタログを読む（`information_schema.tables`・`columns`・`table_constraints`、CHECK 制約の定義は `pg_get_constraintdef`）
+- 要件 3.1〜3.4。`TestcontainersConfiguration` で PostgreSQL を起動し、Flyway で V1〜V4 を適用した後のカタログを読む（テーブルと列は `information_schema.tables`・`columns`、制約は `pg_constraint`、CHECK 制約の定義は `pg_get_constraintdef`）。制約名を `information_schema.table_constraints` から読まないのは、PostgreSQL 17 では NOT NULL が内部の自動の名前（`2200_16398_1_not_null` など）で入り、マイグレーションで付けた名前でないのに形式の検査に落ちるため
 - `db`・`db-value` の場所の実在（3.1）、使わない語がファイルの `scope` の `tables`（`scope: all` なら全テーブル）のテーブル名・列名に現れないこと（3.2）
 - テーブル名・列名・制約名がすべて `^[a-z][a-z0-9_]*$` に合うこと（3.3）。`flyway_schema_history` も対象に含める（合っている）
 - 適用済みのマイグレーションの古い名前（例: V2 の `lat_key`）は、今のカタログには現れないので誤検出しない
