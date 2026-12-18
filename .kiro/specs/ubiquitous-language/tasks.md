@@ -52,7 +52,7 @@
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
 - [ ] 4. 名前の揺れの解消（振る舞いは変えない）
-- [ ] 4.1 conditions のログの名前をそろえる
+- [x] 4.1 conditions のログの名前をそろえる
   - 気象庁の潮位表のログのソース名を `jma-tide-table` にそろえ、テストの見本のファイル名と参照箇所も合わせる（R2）
   - 潮位表のログのキー `origin` を、取得の経路（保存分か取り直しか）を表す `via` に変える（R12）
   - 全テストが成功し、`jma-tide` だけのソース名と `origin` のキーが本番のコードとテストに残っていない
@@ -133,3 +133,4 @@
 - 3.1: GlossaryCodeConsistencyTest の実物の検査も assumeTrue（GlossaryFormatTest.hasYaml）で飛ばしている。5.1 で外し、7.1 で確かめる
 - 3.1: 5.2 の使わない語 `latitude min`・`longitude min` を単語の列で照合すると、改名しない定数 ConditionsQueryRule#LATITUDE_MIN・LONGITUDE_MIN（最小値の意味）にも当たる。5.2 の記述を、分の部分は完全一致で照合するよう直した（2026-12-19 承認）
 - 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md も 2026-12-19 に承認を得て直した）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）
+- 4.1: commit の前に `git diff --cached --stat` で stage 済みのものを確かめる（git mv は自動で stage されるので、別の commit に混ざる）。conditions の幾何の `origin`（距離の起点）は引数とローカル変数だけなので、5.2 の使わない語 `origin`（完全一致）には当たらない

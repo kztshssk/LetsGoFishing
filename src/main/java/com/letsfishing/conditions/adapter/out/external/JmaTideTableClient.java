@@ -26,7 +26,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class JmaTideTableClient implements TideTableFetcher {
 
     /** ログに出すソース名。 */
-    static final String SOURCE = "jma-tide";
+    static final String SOURCE = "jma-tide-table";
 
     private final String baseUrl;
     private final ExternalCall call;

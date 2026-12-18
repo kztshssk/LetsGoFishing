@@ -193,7 +193,7 @@ public final class TideTableSource {
     }
 
     /** 解析する。形式の誤り（別の年の潮位表を含む）なら WARN を出して空。 */
-    private static Optional<TideTableYear> parse(String text, String stationCode, int year, String origin) {
+    private static Optional<TideTableYear> parse(String text, String stationCode, int year, String via) {
         try {
             TideTableYear parsed = TideTableParser.parse(text, stationCode);
             if (parsed.year() != year) {
@@ -202,9 +202,9 @@ public final class TideTableSource {
             return Optional.of(parsed);
         } catch (IllegalArgumentException e) {
             log.warn(
-                    "JMA tide table is malformed: source=jma-tide-table reason={} origin={} station={} year={} detail={}",
+                    "JMA tide table is malformed: source=jma-tide-table reason={} via={} station={} year={} detail={}",
                     SourceProblem.MALFORMED_RESPONSE,
-                    origin,
+                    via,
                     stationCode,
                     year,
                     e.getMessage());

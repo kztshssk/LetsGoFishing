@@ -107,7 +107,7 @@ class JmaTideTableClientTest {
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.INFO);
             assertThat(event.getFormattedMessage())
-                    .contains("source=jma-tide")
+                    .contains("source=jma-tide-table ")
                     .contains("count=7")
                     .contains("elapsedMs=")
                     .contains("stationCode=MR")
@@ -127,7 +127,7 @@ class JmaTideTableClientTest {
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.INFO);
             assertThat(event.getFormattedMessage())
-                    .contains("source=jma-tide")
+                    .contains("source=jma-tide-table ")
                     .contains("status=404")
                     .contains("elapsedMs=")
                     .contains("stationCode=MR")
@@ -147,7 +147,7 @@ class JmaTideTableClientTest {
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
-                    .contains("source=jma-tide")
+                    .contains("source=jma-tide-table ")
                     .contains("reason=UPSTREAM_ERROR")
                     .contains("status=500")
                     .contains("stationCode=MR")
@@ -197,8 +197,9 @@ class JmaTideTableClientTest {
     }
 
     private static String fixture() {
-        try (InputStream in =
-                JmaTideTableClientTest.class.getClassLoader().getResourceAsStream("conditions/jma-tide-MR-2026.txt")) {
+        try (InputStream in = JmaTideTableClientTest.class
+                .getClassLoader()
+                .getResourceAsStream("conditions/jma-tide-table-MR-2026.txt")) {
             assertThat(in).isNotNull();
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {

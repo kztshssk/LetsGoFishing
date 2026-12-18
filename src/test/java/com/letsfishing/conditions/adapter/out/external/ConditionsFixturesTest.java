@@ -51,7 +51,7 @@ class ConditionsFixturesTest {
 
     @Test
     void 潮位表の見本はASCIIの136文字の行で空き枠を含む() throws IOException {
-        byte[] bytes = read("conditions/jma-tide-MR-2026.txt");
+        byte[] bytes = read("conditions/jma-tide-table-MR-2026.txt");
         for (byte b : bytes) {
             assertThat(b).isBetween((byte) 0x00, (byte) 0x7f);
         }

@@ -24,8 +24,9 @@ class TideTableParserTest {
     private static final String EMPTY_EVENTS = "9999999".repeat(4);
 
     private static String fixture() throws IOException {
-        try (InputStream in =
-                TideTableParserTest.class.getClassLoader().getResourceAsStream("conditions/jma-tide-MR-2026.txt")) {
+        try (InputStream in = TideTableParserTest.class
+                .getClassLoader()
+                .getResourceAsStream("conditions/jma-tide-table-MR-2026.txt")) {
             return new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.US_ASCII);
         }
     }

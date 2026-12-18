@@ -263,7 +263,7 @@ class ConditionsApplicationIntegrationTest {
                 FakeUpstream upstream = new FakeUpstream(server, executor);
                 upstream.serve(WEATHER_PATH, "open-meteo-forecast.json", "application/json");
                 upstream.serve(MARINE_PATH, "open-meteo-marine.json", "application/json");
-                upstream.serve(TIDE_PATH, "jma-tide-MR-2026.txt", "text/plain; charset=UTF-8");
+                upstream.serve(TIDE_PATH, "jma-tide-table-MR-2026.txt", "text/plain; charset=UTF-8");
                 server.start();
                 return upstream;
             } catch (IOException e) {

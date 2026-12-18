@@ -2,6 +2,10 @@ package com.letsfishing.conditions.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.letsfishing.conditions.SourceProblem;
 import com.letsfishing.conditions.StationSelection;
 import com.letsfishing.conditions.TideStationRef;
@@ -18,8 +22,11 @@ import java.time.ZonedDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 /**
  * 潮位表の取得の方針（design「TideTableSource」「潮汐の決め方」、要件 4.1、4.2、4.3、4.4、7.4、7.5）。
@@ -406,6 +413,55 @@ class TideTableSourceTest {
 
             assertThat(fetcher.calls()).hasSize(2);
             assertThat(result.years()).hasSize(1);
+        }
+    }
+
+    @Nested
+    class 形式の誤りのログ {
+
+        private final Logger logger = (Logger) LoggerFactory.getLogger(TideTableSource.class);
+        private final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+
+        @BeforeEach
+        void attach() {
+            logs.start();
+            logger.addAppender(logs);
+        }
+
+        @AfterEach
+        void detach() {
+            logger.detachAppender(logs);
+        }
+
+        @Test
+        void 取得した本文の誤りはソース名とviaにfetchedを出す() {
+            fetcher.willReturn("MR", 2026, found("not a tide table\n", NOW));
+
+            getMera(NOW);
+
+            assertThat(logs.list).singleElement().satisfies(event -> {
+                assertThat(event.getLevel()).isEqualTo(Level.WARN);
+                assertThat(event.getFormattedMessage())
+                        .contains("source=jma-tide-table ")
+                        .contains("via=fetched ")
+                        .doesNotContain("origin=");
+            });
+        }
+
+        @Test
+        void 保存した本文の誤りはviaにcachedを出す() {
+            cache.saveFound("MR", 2026, "broken\n", NOW.minusDays(1));
+            fetcher.willReturn("MR", 2026, found(mera2026(), NOW));
+
+            getMera(NOW);
+
+            assertThat(logs.list).singleElement().satisfies(event -> {
+                assertThat(event.getLevel()).isEqualTo(Level.WARN);
+                assertThat(event.getFormattedMessage())
+                        .contains("source=jma-tide-table ")
+                        .contains("via=cached ")
+                        .doesNotContain("origin=");
+            });
         }
     }
 }
