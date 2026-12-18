@@ -19,6 +19,14 @@
 
 ## 開発ガイドライン
 - 思考は英語で行い、応答は日本語で生成する。プロジェクトのファイルに書く Markdown（requirements.md、design.md、tasks.md、research.md、検証レポートなど）は、すべてその spec に設定された言語（spec.json.language を参照）で書かなければならない。
+- 次に打つ `/kiro-*` コマンドを案内するときは、その直前に `/clear` を打つよう促し、次の形のコードブロックで示す。
+  ```
+  /clear
+  /kiro-spec-design {feature}
+  ```
+  - この会話で決めたのにまだファイルに書いていないこと（レビューの指摘、修正の合意など）があれば、`/clear` の前に spec へ反映するよう一言添える。ないときは省く
+  - 対象は spec と steering のファイルからコンテキストを作り直すコマンドに限る。`/kiro-debug`、`/kiro-review`、`/kiro-verify-completion` は、いまの会話（失敗の出力、diff、確かめたい主張）を引き継いで使うので対象外にする。`/kiro-spec-quick` の内部のフェーズも対象外
+  - `/kiro-*` 以外のスキルの案内には適用しない
 
 ## 最小ワークフロー
 - フェーズ 0（任意）: `/kiro-steering`、`/kiro-steering-custom`
