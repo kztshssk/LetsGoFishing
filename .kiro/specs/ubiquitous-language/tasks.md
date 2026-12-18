@@ -54,7 +54,7 @@
 - [ ] 4. 名前の揺れの解消（振る舞いは変えない）
 - [ ] 4.1 conditions のログの名前をそろえる
   - 気象庁の潮位表のログのソース名を `jma-tide-table` にそろえ、テストの見本のファイル名と参照箇所も合わせる（R2）
-  - 潮位表のログのキー `origin` を `source` にそろえる（R12）
+  - 潮位表のログのキー `origin` を、取得の経路（保存分か取り直しか）を表す `via` に変える（R12）
   - 全テストが成功し、`jma-tide` だけのソース名と `origin` のキーが本番のコードとテストに残っていない
   - _Requirements: 5.1, 5.2, 5.3, 5.5, 5.6_
 
@@ -99,7 +99,7 @@
 
 - [ ] 5.2 conditions の用語集を書く
   - research の付録の conditions の業務の概念を、承認済みの方針（期間と期限の書き分け、定着した英語の維持）で載せる。控える期間・期限・状態を別の用語にする（R1）
-  - 4 の改名で変えた元の名前を使わない語に記録する。単語の列で照合するもの: `is fresh`、`not found`、`lat key`、`lon key`、`latitude deg`、`latitude min`、`longitude deg`、`longitude min`。完全一致で照合するもの（新しい名前に含まれる語や一般語）: `jma-tide`、`origin`、`reason`、`from`、`to`
+  - 4 の改名で変えた元の名前を使わない語に記録する。単語の列で照合するもの: `is fresh`、`not found`、`lat key`、`lon key`、`latitude deg`、`longitude deg`。完全一致で照合するもの（新しい名前に含まれる語、一般語、改名しない名前に単語の列で当たる語）: `jma-tide`、`origin`、`reason`、`from`、`to`、`latitude_min`、`latitudeMin`、`longitude_min`、`longitudeMin`（`LATITUDE_MIN` などの最小値の定数に当たらないよう、分の部分は完全一致にする）
   - 生成のタスクで文書を作り、書式・照合の検査が成功する。検出できる代表の元の名前（ログのソース名 `jma-tide`、メソッド `isFresh`、列 `lat_key`、設定キー `tide-not-found-ttl`、record の要素 `reason`）をコードに書き戻すと検査が失敗する
   - `from`・`to` と、引数やローカル変数に書き戻した `reason` は照合の対象外（引数名とローカル変数名はクラスファイルから読めない）で、要件 5.7 のために記録だけする
   - _Depends: 4.1, 4.2, 4.3, 4.4, 4.6_
@@ -131,5 +131,5 @@
 - 2.2: 実物の用語集の検査（GlossaryFormatTest）は、docs/glossary に YAML が無いあいだ assumeTrue で飛ばす。5.1 で assumeTrue（hasYaml）を外し、7.1 で用語集のテストにスキップが残っていないことを確かめる
 - 2.2: 英語名があってコード上の場所が空の用語は失敗になる。i18n のキーや URL にしか現れない概念（出典表示、日本周辺の範囲など）は、java・config・db などの場所に英語名が現れる形で載せるか、載せ方を見直す（5.1、5.2）
 - 3.1: GlossaryCodeConsistencyTest の実物の検査も assumeTrue（GlossaryFormatTest.hasYaml）で飛ばしている。5.1 で外し、7.1 で確かめる
-- 3.1: 5.2 の使わない語 `latitude min`・`longitude min` を単語の列で照合すると、改名しない定数 ConditionsQueryRule#LATITUDE_MIN・LONGITUDE_MIN（最小値の意味）にも当たる。5.2 では完全一致にするなど、載せ方を見直す必要がある（tasks.md の 5.2 の記述と食い違うので、人の判断が要る）
-- 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md の記述の修正はユーザーの承認待ち）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）
+- 3.1: 5.2 の使わない語 `latitude min`・`longitude min` を単語の列で照合すると、改名しない定数 ConditionsQueryRule#LATITUDE_MIN・LONGITUDE_MIN（最小値の意味）にも当たる。5.2 の記述を、分の部分は完全一致で照合するよう直した（2026-12-19 承認）
+- 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md の記述の修正はユーザーに確認中）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）

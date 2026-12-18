@@ -404,7 +404,7 @@ record LegacyName(String name, String where) {}
 | R3 | 失効した予報での代用（`stale`） | 定義を一本化: 予報を取り直せず、保存していた予報を使ったとき（再利用の寿命の内でも）。コードは変えない | 公開 API の Javadoc、文書 | `SourceStatus` の Javadoc、`docs/architecture/conditions-data-format.md`、marine-conditions の design.md |
 | R4 | 予報の失効時刻（期限、計算で求める） | 内部の `isFresh` → `isBeforeExpiry`（失効時刻と比べる名前に） | 内部 | `CachedForecastSource` |
 | R6 | 掲載なしの再確認を控える長さ（期間） | `tide-not-found-ttl` → `tide-not-published-ttl`、`tideNotFoundTtl` → `tideNotPublishedTtl`。文書の「存在しない」→「掲載なし」 | 設定キー、内部 | `application.yml`、`ConditionsProperties`、`ConditionsSettings`、`TideTableSource`、関係するテスト、marine-conditions の requirements 7.5・design、`conditions-data-format.md` |
-| R12 | 取得元（ログのキー） | ログのキー `origin=` → `source=` | ログ | `TideTableSource` |
+| R12 | 潮位表の取得の経路（ログのキー。保存していた潮位表か、取り直したものか） | ログのキー `origin=` → `via=`（値は `cached`・`fetched`）。同じ行の `source=` はソース名なので変えない。`parse` の引数名も `via` にする | ログ | `TideTableSource` |
 | R13 | 取得元の問題 | `FetchResult.Failed.reason` と `TideTableSource` の内部の結果の `reason` → `problem`、ログのキー `reason=` → `problem=` | 内部、ログ | `FetchResult`、`ExternalCall`、`ExternalFailures`、各クライアント、`CachedForecastSource`、`TideTableSource`、テスト、`error-handling.md` |
 | R15 | 同じ地点とみなす座標のキー | 列 `lat_key`・`lon_key` → `latitude_key`・`longitude_key` | DB の列 | `V4`、`ForecastCacheJpaEntity`、`ForecastCacheJpaRepository` の SQL、テスト、`data-model.md`、marine-conditions の design.md |
 | R16 | 緯度・経度の度の部分と分の部分 | 列 `latitude_deg`・`latitude_min`・`longitude_deg`・`longitude_min` → `latitude_degrees`・`latitude_minutes`・`longitude_degrees`・`longitude_minutes`。CHECK 制約の名前も列名に合わせて変える。エンティティの項目名も同じ | DB の列と制約、内部 | `V4`、`TideStationJpaEntity`、`TideStationAdapter`、`ConditionsMigrationTest`、`docs/operations/tide-stations.md` の SQL、`data-model.md`、marine-conditions の design.md |
