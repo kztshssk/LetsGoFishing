@@ -221,7 +221,7 @@ flowchart LR
 | 5.2 | 必ず直す 3 件 | R1（控える期間）、R2（ソース名）、R3（古い予報での代用） | 同上 |
 | 5.3 | 公開 API・設定キー・ログ・DB まで | 改名の一覧の「範囲」 | 同上 |
 | 5.4 | 適用済みのマイグレーションを書き換えない | `V4__rename_conditions_columns.sql` | 新しいマイグレーション |
-| 5.5 | 振る舞いを変えない | 既存の 710 件のテスト | 改名の前後で全件成功 |
+| 5.5 | 振る舞いを変えない | 既存のすべてのテスト | 改名の前後で全件成功 |
 | 5.6 | 文書をそろえる | 改名の一覧の「文書」 | 同上 |
 | 5.7 | 元の名前を使わない語に | 各 YAML の `avoid` | 同上 |
 | 5.8 | 変えられない名前は旧名に | 各 YAML の `legacyNames` | conditions の `INVALID_PERIOD`・`conditions.invalid-period`（公開 API の値として残す。naming.md の Period の規則） |
@@ -324,9 +324,10 @@ sealed interface CodeLocation {
     record ErrorCode(String code) implements CodeLocation {}
 }
 
-record AvoidedWord(String word, String note, AvoidScope scope, AvoidMatch match) {}
+record AvoidedWord(String word, String note, AvoidScope scope, AvoidMatch match, AvoidTarget target) {}
 enum AvoidScope { CONTEXT, ALL }
 enum AvoidMatch { TOKENS, EXACT }
+enum AvoidTarget { ANY, LOG_KEY }
 record LegacyName(String name, String where) {}
 ```
 
@@ -380,7 +381,7 @@ record LegacyName(String name, String where) {}
 | 節 | 内容 | 要件 |
 |---|---|---|
 | 用語集 | 正本は `docs/glossary/<コンテキスト>.yaml`。名前を付ける前に、そのコンテキストの YAML を読む。英語名・使わない語・公開の範囲は YAML を正とする | 4.5 |
-| 訳し方 | 日本語が正。業界で定着した英語（TTL、stale、backoff、window、timeout など）や外部の API の名前がある概念は、その英語を使い、日本語はその意味を具体的に書く。英語を日本語から訳し直さない。期間と期限を区別し、期限の英語は何の境目かで選ぶ（失効 = `expiresAt`、禁止の終わり = `notBefore`）。`Period` は使わない（`java.time.Period` と紛らわしい）。単位の接尾辞（`Ms`、`Cm`、`Deg`、`M`、`S`、`Km`）。略語は定着したもの（`id`、`url` など）だけ。型の中では型名を繰り返さない（`TideStation.code`）。`Min`/`Max` は最小・最大だけに使う。ログのソース名は外部の API の名前 | 4.1 |
+| 訳し方 | 日本語が正。業界で定着した英語（TTL、stale、backoff、window、timeout など）や外部の API の名前がある概念は、その英語を使い、日本語はその意味を具体的に書く。英語を日本語から訳し直さない。期間と期限を区別し、期限の英語は何の境目かで選ぶ（失効 = `expiresAt`、禁止の終わり = `notBefore`）。新しく付ける期間（長さ）の名前に `Period` は使わない（`java.time.Period` と紛らわしい。波の周期は対象外）。単位の接尾辞（`Ms` は m/s だけ、ミリ秒は `Millis`、`Cm`、`Deg`、`M`、`Mm`、`S`、`Km`）。略語は定着したもの（`id`、`url` など）だけ。型の中では型名を繰り返さない（`TideStation.code`）。`Min`/`Max` は最小・最大だけに使う。ログのソース名は外部の API の名前 | 4.1 |
 | 改名の規則 | 依存している相手の 3 段階（コードの内部／自分たちの運用／外部の契約）× リリースの前後の表（下） | 4.2、4.3 |
 | DB の命名規則 | テーブルは単数形の snake_case。列はコード上の項目名の snake_case（単位の接尾辞も同じ）。識別子は `^[a-z][a-z0-9_]*$`。主キーの制約名は `<テーブル>_pkey`、そのほかは `<テーブル>_<列>_<種類>`（`key`、`check`） | 4.4 |
 | 用語集の育て方 | requirements で日本語と定義を足す、design で英語名・場所・公開の範囲を足す、改名は改名の規則に従う、用語集の差分はそのフェーズの承認に含める | 6.1〜6.4 |
@@ -469,7 +470,7 @@ ALTER TABLE tide_station RENAME CONSTRAINT tide_station_latitude_deg_check TO ti
 - わざと壊した確認（実装時の RED）: 用語集の英語名を実在しない名前に変える、使わない語をコードに足す、Markdown を手で直す、の各場合に失敗すること
 
 ### 改名
-- 改名の前後で、既存の 710 件のテストがすべて成功する（5.5）。改名に伴ってテストの中の名前（設定キー、ログの文字列、列名、見本のファイル名）も直す
+- 改名の前後で、既存のテストがすべて成功する（5.5）。改名に伴ってテストの中の名前（設定キー、ログの文字列、列名、見本のファイル名）も直す
 - `ConditionsMigrationTest`: V4 の適用後の列名と制約名を確かめるように直す
 - `ConditionsPropertiesTest`: 新しい設定キー `tide-not-published-ttl` で既定値と検証が効くこと
 - 地図の E2E（`./gradlew e2eTest`）: 地図の吹き出しに海側の方位が出ること（R17 の JS の変更）

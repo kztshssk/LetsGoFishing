@@ -61,7 +61,7 @@ conditions/
   - アダプタ内: `...Controller`、`...JpaEntity`、`...JpaRepository`、`...Client`
   - ドメイン: 業務の用語そのもの（例: `Spot`、`TidePhase`）。技術的な接尾辞は付けない
 - **受け渡し用のデータ**: `record` にし、名詞で名付ける（例: `HourlyConditions`、`SpotSummary`）
-- **メソッド / 変数**: camelCase。数値には単位を付ける（`Ms`、`Cm`、`Deg`、`M`）
+- **メソッド / 変数**: camelCase。数値には単位を付ける（接尾辞の規則は `naming.md` の「訳し方」。`Ms` は m/s だけ、ミリ秒は `Millis`）
 - **テンプレート**: kebab-case.html。部分テンプレートは `fragments/` などに分けて区別する
 - **マイグレーション**: `V<番号>__<内容>.sql`（例: `V1__create_spot.sql`）
 - **列挙型**: 釣り場種別などのドメイン用語は英語の定数にし、日本語の表示ラベルと対応付ける（例: `BREAKWATER`→堤防、`ROCKY`→磯、`SURF`→サーフ）
