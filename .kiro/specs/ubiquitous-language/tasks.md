@@ -138,4 +138,4 @@
 - 4.2: ConditionsAssembler の `reason`（代替の理由。公開の `fallbackReason`・`unavailableReason` に合わせた名前）は改名しない。5.2 で、この 2 つを変えない名前として用語集に記録し、使わない語 `reason`（完全一致）と矛盾しないことを示す
 - 4.3: conditions には `HttpStatus.NOT_FOUND`（JmaTideTableClient の 404 の判定）が残る。照合は本番のクラスが宣言した項目と本番の文字列リテラルだけなので、Spring の定数の参照は当たらない見込みだが、5.2 で `not found` を足したときに確かめる
 - 4.4: 用語集のテストの見本（GlossaryDatabaseConsistencyTest など）と ConditionsMigrationTest の V3 時点の INSERT には、旧い列名が文字列として残る。照合は本番のソースだけなので当たらないが、5.2 で確かめる
-- 4.6: 追いの作業の候補（人の判断待ち）。marine-conditions の requirements 7.6 と、`staleAllowance` の Javadoc（ConditionsSettings、ConditionsProperties）は「再取得に失敗し、保存期間切れ」の狭い言い方のまま。実装は控える期間内の代用と、保存期間内で要求の期間の一部しか含まない場合も stale にする。矛盾ではなく書き漏れ
+- 4.6: （2026-12-19 に承認を得て、下記を実装に合わせて直した）marine-conditions の requirements 7.6 と、`staleAllowance` の Javadoc（ConditionsSettings、ConditionsProperties）は「再取得に失敗し、保存期間切れ」の狭い言い方のまま。実装は控える期間内の代用と、保存期間内で要求の期間の一部しか含まない場合も stale にする。矛盾ではなく書き漏れ

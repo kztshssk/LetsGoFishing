@@ -17,7 +17,7 @@ import org.springframework.validation.annotation.Validated;
  * 条件データの設定（{@code letsfishing.conditions.*}）。誤りがあれば起動を失敗させる（error-handling.md「設定の誤りは起動時に止める」）。
  *
  * @param forecastTtl 気象・波の予報の保存期間。1 時間以上 3 時間以下（要件 7.2）
- * @param staleAllowance 再取得に失敗したとき、保存期間切れの予報を使ってよい期間。保存期間より長い（要件 7.6）
+ * @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間。保存期間より長い（要件 7.6）
  * @param failureBackoff 取得に失敗した後、同じソースに問い合わせを控える期間
  * @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（要件 7.5）
  * @param waveGridWarningDistanceKm 波の格子点を遠方とみなす距離（km、要件 3.3）

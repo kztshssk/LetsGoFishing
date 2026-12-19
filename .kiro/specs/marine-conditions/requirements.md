@@ -82,7 +82,7 @@
 3. When 保存期間を過ぎた予報が要求されたとき, the Marine Conditions Service shall 外部ソースから取得し直して保存内容を更新する
 4. The Marine Conditions Service shall 気象庁の潮位表を観測地点・年ごとに 1 度だけ取得し、以後は保存済みの内容を使う
 5. If 潮位表がその年・地点について掲載なしの場合, the Marine Conditions Service shall 掲載なしであることを一定期間（既定 24 時間）記録し、その間は同じ潮位表を再要求しない
-6. If 予報の再取得に失敗し、保存期間切れでも許容期間（既定 12 時間、運用者が設定可能）内の保存結果がある場合, the Marine Conditions Service shall その保存結果を使い、取得時刻と古いデータであることを結果に示す
+6. If 気象・波の予報を取り直せず（再取得を控えている間か、再取得に失敗した後）、取得から許容期間（既定 12 時間、運用者が設定可能）内の保存結果が要求の期間の 1 日以上を含む場合, the Marine Conditions Service shall その保存結果で代用し、取得時刻と古いデータであることを結果に示す。保存期間内の保存結果でも、要求の期間の一部しか含まないために代用したときは、古いデータとして示す
 7. The Marine Conditions Service shall 保存した取得結果をアプリの再起動後も再利用できるようにする
 
 ### Requirement 8: ソースごとの取得状態と障害時の劣化
