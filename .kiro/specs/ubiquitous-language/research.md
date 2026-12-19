@@ -135,7 +135,7 @@
 | 潮位観測地点／選ばれ方／観測地点マスタ／地点記号 | `TideStation`、`TideStationRef`、`StationSelection{SPECIFIED,NEAREST,NONE}`、表 `tide_station`、`code`/`stationCode`/`station_code` | 内・運 |
 | 選択上限距離／一覧表の年版 | `station-max-distance-km`、列 `source_year` | 運 |
 | 潮位表／潮位表の状態／掲載なしを記録する期間 | `TideTableYear`、表 `tide_table_cache`、値 'FOUND','NOT_PUBLISHED','FAILED'、`tide-not-found-ttl` | 内・運 |
-| 予報（気象・海洋）／同じ地点のキー／取得の窓 | `ForecastKind{WEATHER,MARINE}`、`WeatherSeries`、`MarineSeries`、`ForecastKey`、列 `lat_key`/`lon_key`、`ForecastWindow`、列 `window_start` | 内・運 |
+| 予報（気象・海洋）／同じ地点のキー／予報の取得期間（旧称: 取得の窓） | `ForecastKind{WEATHER,MARINE}`、`WeatherSeries`、`MarineSeries`、`ForecastKey`、列 `lat_key`/`lon_key`、`ForecastWindow`、列 `window_start` | 内・運 |
 | 保存期間／許容期間／控える期間／最後の失敗時刻／時間切れ | `forecast-ttl`・`isFresh`、`stale-allowance`、`failure-backoff`・`BACKING_OFF`・`retryNotBefore`、列 `last_failed_at`、`http-timeout` | 内・運 |
 | 出典情報 | `Attribution(source,text,link,license)`、`SourceAttributions` | 内 |
 | 外部ソースのログ名 | `open-meteo-forecast`、`open-meteo-marine`、`jma-tide`、`jma-tide-table` | 運 |

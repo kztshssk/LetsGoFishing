@@ -409,7 +409,7 @@ record LegacyName(String name, String where) {}
 | R15 | 同じ地点とみなす座標のキー | 列 `lat_key`・`lon_key` → `latitude_key`・`longitude_key` | DB の列 | `V4`、`ForecastCacheJpaEntity`、`ForecastCacheJpaRepository` の SQL、テスト、`data-model.md`、marine-conditions の design.md |
 | R16 | 緯度・経度の度の部分と分の部分 | 列 `latitude_deg`・`latitude_min`・`longitude_deg`・`longitude_min` → `latitude_degrees`・`latitude_minutes`・`longitude_degrees`・`longitude_minutes`。CHECK 制約の名前も列名に合わせて変える。エンティティの項目名も同じ | DB の列と制約、内部 | `V4`、`TideStationJpaEntity`、`TideStationAdapter`、`ConditionsMigrationTest`、`docs/operations/tide-stations.md` の SQL、`data-model.md`、marine-conditions の design.md |
 | R17 | 海側の方位（地図に渡す JSON） | `SpotMapMarker.bearingDeg` → `seawardBearingDeg` | 内部（画面の JSON） | `SpotMapMarker`、`static/js/spots/spot-list-map.js`、関係するテスト |
-| R20 | 要求の期間の初日・最終日 | 内部の引数 `from`・`to` → `startDate`・`endDate` | 内部 | `CachedForecastSource.get`、`TideTableSource.get`、`ForecastWindow.covers`、`MarineConditionsService` |
+| R20 | 要求の期間の初日・最終日 | 内部の引数 `from`・`to` → `startDate`・`endDate`。ただし `ForecastWindow.covers` は、予報の取得期間（`ForecastWindow` 自身の `startDate`・`endDate()`）と区別するため `requestedStartDate`・`requestedEndDate` にする | 内部 | `CachedForecastSource.get`、`TideTableSource.get`、`ForecastWindow.covers`、`MarineConditionsService` |
 
 **直さないもの**（用語集に定義を書き分けるだけ）: R5（保存期限 = 予報の失効時刻。spot-comparison の要件 8.4 は承認済みの修正で対応済み）、R7〜R11、R14、R18、R19、R21〜R23。いずれも `naming.md` の規則か用語集の定義で区別する。
 

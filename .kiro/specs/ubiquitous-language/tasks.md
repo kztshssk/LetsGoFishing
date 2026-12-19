@@ -134,3 +134,4 @@
 - 3.1: 5.2 の使わない語 `latitude min`・`longitude min` を単語の列で照合すると、改名しない定数 ConditionsQueryRule#LATITUDE_MIN・LONGITUDE_MIN（最小値の意味）にも当たる。5.2 の記述を、分の部分は完全一致で照合するよう直した（2026-12-19 承認）
 - 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md も 2026-12-19 に承認を得て直した）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）
 - 4.1: commit の前に `git diff --cached --stat` で stage 済みのものを確かめる（git mv は自動で stage されるので、別の commit に混ざる）。conditions の幾何の `origin`（距離の起点）は引数とローカル変数だけなので、5.2 の使わない語 `origin`（完全一致）には当たらない
+- 4.2: `ForecastWindow` の日本語は「予報の取得期間」（今日から 3 日後までの 4 日分。毎日ずれる）とし、5.2 の用語集に載せる。英語名は変えない。`covers` の引数は、要求の期間と区別するため `requestedStartDate`・`requestedEndDate`（2026-12-19 承認、design の R20 に追記）
