@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
@@ -41,10 +42,10 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  * 用語集と、Java・設定キー・ログ・エラーコードとの照合（要件 3.1、3.2、3.4）。DB は {@code GlossaryDatabaseConsistencyTest} が扱う。Spring は起動しない。
  *
  * <ul>
- *   <li>コード上の場所（{@code java}・{@code config}・{@code log}・{@code error}）が本番のコードに実在する（3.1）。英語名との対応は {@link
- *       GlossaryFormatTest} が判定する
+ *   <li>コード上の場所（{@code java}・{@code config}・{@code log}・{@code log-key}・{@code error}）が本番のコードに実在する（3.1）。英語名との対応は
+ *       {@link GlossaryFormatTest} が判定する
  *   <li>使わない語が、ファイルの {@code scope}（{@code packages}・{@code configPrefixes}。{@code scope: all} なら全体）の識別子に現れない（3.2）。
- *       {@code match: tokens} は単語の列が連続して含まれれば当たり、{@code match: exact} は識別子全体と一致したときだけ当たる
+ *       {@code match: tokens} は単語の列が連続して含まれれば当たり、{@code match: exact} は識別子全体（文字列リテラルの中のログのキーを含む）と一致したときだけ当たる
  *   <li>英語名が未定の用語は照合から除く（3.4）
  * </ul>
  */
@@ -103,7 +104,9 @@ class GlossaryCodeConsistencyTest {
         CLASS("クラス"),
         MEMBER("項目・メソッド・列挙値"),
         CONFIG("設定キー"),
-        LITERAL("文字列リテラル");
+        LITERAL("文字列リテラル"),
+        /** 文字列リテラルの中の {@code キー=} のキー。完全一致の照合のためにある（単語の列は {@link #LITERAL} で照合済み）。 */
+        LOG_KEY("ログのキー");
 
         private final String label;
 
@@ -137,6 +140,10 @@ class GlossaryCodeConsistencyTest {
             if (avoided.match() == AvoidMatch.EXACT) {
                 return name.equals(avoided.word());
             }
+            if (kind == IdentifierKind.LOG_KEY) {
+                // ログのキーの単語は、それを含む文字列リテラルの単語の列として照合済み（同じ誤りを 2 度示さない）
+                return false;
+            }
             List<String> needle = words(avoided.word());
             // 英字・数字を含まない使わない語（日本語の語など）は、識別子に単語の列として現れない
             return !needle.isEmpty() && IdentifierTokens.containsSequence(tokens, needle);
@@ -154,6 +161,7 @@ class GlossaryCodeConsistencyTest {
      *   <li>クラスと、宣言された項目・record の要素・メソッド・列挙値（ArchUnit で本番のクラスを読む。合成されたものは除く）
      *   <li>{@code src/main/resources/application*.yml} を平らにした設定キー
      *   <li>{@code src/main/java} の文字列リテラル（コメントは読まない）。ログのソース名とエラーコードの照合に使う
+     *   <li>文字列リテラルの中のログのキー（{@link StringLiteral#logKeys}）
      * </ul>
      *
      * <p>テストのコードは読まない。引数名とローカル変数名はクラスファイルから読めないので、照合の対象にならない。
@@ -162,6 +170,7 @@ class GlossaryCodeConsistencyTest {
             Map<String, Set<String>> membersByClass,
             Set<String> configKeys,
             Set<String> literals,
+            Set<String> logKeys,
             List<Identifier> identifiers) {
 
         private static final Path MAIN_JAVA = Path.of("src/main/java");
@@ -189,6 +198,7 @@ class GlossaryCodeConsistencyTest {
                 }
                 case CodeLocation.ConfigKey config -> configKeys.contains(config.key());
                 case CodeLocation.LogSource log -> literals.contains(log.name());
+                case CodeLocation.LogKey logKey -> logKeys.contains(logKey.key());
                 case CodeLocation.ErrorCode error -> literals.contains(error.code());
                 // DB の場所は GlossaryDatabaseConsistencyTest が確かめる
                 case CodeLocation.DbObject db -> true;
@@ -199,7 +209,6 @@ class GlossaryCodeConsistencyTest {
         private static Codebase collect() {
             Map<String, Set<String>> membersByClass = new HashMap<>();
             Set<String> configKeys = new HashSet<>();
-            Set<String> literals = new HashSet<>();
             List<Identifier> identifiers = new ArrayList<>();
             collectClasses(membersByClass, identifiers);
             for (Path file : files(MAIN_RESOURCES, 1, name -> name.matches("application.*\\.ya?ml"))) {
@@ -209,20 +218,43 @@ class GlossaryCodeConsistencyTest {
                     identifiers.add(new Identifier(IdentifierKind.CONFIG, key, key, place));
                 }
             }
+            Map<String, String> sources = new HashMap<>();
             for (Path file : files(MAIN_JAVA, Integer.MAX_VALUE, name -> name.endsWith(".java"))) {
-                Path parent = MAIN_JAVA.relativize(file).getParent();
-                String packageName = parent == null ? "" : toSlashes(parent).replace('/', '.');
-                for (StringLiteral literal : StringLiteral.extract(readString(file))) {
+                sources.put(toSlashes(MAIN_JAVA.relativize(file)), readString(file));
+            }
+            Codebase literals = fromSources(sources);
+            identifiers.addAll(literals.identifiers());
+            return new Codebase(
+                    Map.copyOf(membersByClass),
+                    Set.copyOf(configKeys),
+                    literals.literals(),
+                    literals.logKeys(),
+                    List.copyOf(identifiers));
+        }
+
+        /**
+         * Java のソースの文字列リテラルとログのキーだけを材料にする（クラスと設定キーは持たない）。キーは {@code src/main/java} からの相対パス（{@code /}
+         * 区切り）で、パッケージはそのディレクトリから決める。
+         */
+        static Codebase fromSources(Map<String, String> sources) {
+            Set<String> literals = new HashSet<>();
+            Set<String> logKeys = new HashSet<>();
+            List<Identifier> identifiers = new ArrayList<>();
+            for (String path : sources.keySet().stream().sorted().toList()) {
+                int slash = path.lastIndexOf('/');
+                String packageName = slash < 0 ? "" : path.substring(0, slash).replace('/', '.');
+                for (StringLiteral literal : StringLiteral.extract(sources.get(path))) {
+                    String place = toSlashes(MAIN_JAVA.resolve(path)) + ":" + literal.line();
                     literals.add(literal.value());
-                    identifiers.add(new Identifier(
-                            IdentifierKind.LITERAL,
-                            literal.value(),
-                            packageName,
-                            toSlashes(file) + ":" + literal.line()));
+                    identifiers.add(new Identifier(IdentifierKind.LITERAL, literal.value(), packageName, place));
+                    for (String key : literal.logKeys()) {
+                        logKeys.add(key);
+                        identifiers.add(new Identifier(IdentifierKind.LOG_KEY, key, packageName, place));
+                    }
                 }
             }
             return new Codebase(
-                    Map.copyOf(membersByClass), Set.copyOf(configKeys), Set.copyOf(literals), List.copyOf(identifiers));
+                    Map.of(), Set.of(), Set.copyOf(literals), Set.copyOf(logKeys), List.copyOf(identifiers));
         }
 
         private static void collectClasses(Map<String, Set<String>> membersByClass, List<Identifier> identifiers) {
@@ -310,6 +342,23 @@ class GlossaryCodeConsistencyTest {
 
     /** Java のソースの文字列リテラル（テキストブロックを含む）と、始まる行（1 始まり）。 */
     record StringLiteral(String value, int line) {
+
+        /**
+         * ログのキー。英字で始まり英字・数字・{@code _} だけからなる語で、直後に {@code =}（{@code ==} は除く）があり、直前が値の先頭か空白のもの。
+         * 直前を先頭か空白に限るのは、URL の問い合わせのパラメーター（{@code ?notice=}、{@code &latitude=}）や値の中の等号（{@code a=b=c} の
+         * {@code b}）をログのキーとしないため。
+         */
+        private static final Pattern LOG_KEY = Pattern.compile("(?<!\\S)([A-Za-z][A-Za-z0-9_]*)=(?!=)");
+
+        /** 値の中のログのキー（{@code "... via={} station={}"} の {@code via}・{@code station}）を、現れた順に返す。 */
+        List<String> logKeys() {
+            List<String> keys = new ArrayList<>();
+            Matcher matcher = LOG_KEY.matcher(value);
+            while (matcher.find()) {
+                keys.add(matcher.group(1));
+            }
+            return keys;
+        }
 
         /** コメントと文字リテラルを飛ばして、文字列リテラルを現れた順に取り出す。値はエスケープを戻したもの。 */
         static List<StringLiteral> extract(String source) {
@@ -448,7 +497,9 @@ class GlossaryCodeConsistencyTest {
                             + term("海の条件を求める", "get", "java:com.letsgofishing.conditions.MarineConditionsUseCase#get")
                             + term("再取得を控える長さ", "failureBackoff", "config:letsgofishing.conditions.failure-backoff")
                             + term("Open-Meteo の波の予報", "openMeteoMarine", "log:open-meteo-marine")
-                            + term("予報の期間の外", "outOfWindow", "error:conditions.out-of-window"));
+                            + term("予報の期間の外", "outOfWindow", "error:conditions.out-of-window")
+                            + term("潮位表の取得の経路", "via", "log-key:via")
+                            + term("取得元の問題", "SourceProblem", "log-key:problem"));
             write("core.yaml", """
                     context: core
                     title: 共通
@@ -478,7 +529,10 @@ class GlossaryCodeConsistencyTest {
                                     "java:com.letsgofishing.conditions.SourceStatus#noSuchMember")
                             + term("存在しない設定", "noSuchKey", "config:letsgofishing.conditions.no-such-key")
                             + term("存在しないログ", "noSuchSource", "log:no-such-source")
-                            + term("存在しないエラー", "noSuchError", "error:conditions.no-such-error"));
+                            + term("存在しないエラー", "noSuchError", "error:conditions.no-such-error")
+                            + term("存在しないログのキー", "noSuchLogKey", "log-key:noSuchLogKey")
+                            // URL の問い合わせのパラメーター（"/spots?notice="）はログのキーではない
+                            + term("URL のパラメーター", "notice", "log-key:notice"));
 
             assertThatThrownBy(() -> assertConsistent(dir))
                     .isInstanceOf(AssertionError.class)
@@ -490,6 +544,8 @@ class GlossaryCodeConsistencyTest {
                     .hasMessageContaining("config:letsgofishing.conditions.no-such-key")
                     .hasMessageContaining("log:no-such-source")
                     .hasMessageContaining("error:conditions.no-such-error")
+                    .hasMessageContaining("log-key:noSuchLogKey")
+                    .hasMessageContaining("log-key:notice")
                     .hasMessageNotContaining("取得状態");
         }
 
@@ -618,6 +674,58 @@ class GlossaryCodeConsistencyTest {
         }
 
         @Test
+        void 完全一致の語が範囲の中のログのキーと一致すれば失敗する() throws IOException {
+            // 文字列リテラル全体（"JMA tide table is malformed: ... via={} ..."）とは一致しないが、ログのキーとは一致する
+            write(
+                    "conditions.yaml",
+                    CONDITIONS_HEADER + termAvoiding("潮位表の取得の経路", "via", avoid("via", "match: exact"), "log-key:via"));
+
+            assertThatThrownBy(() -> assertConsistent(dir))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("使わない語 \"via\"（完全一致）がログのキー「via」に現れています")
+                    .hasMessageContaining("TideTableSource.java:");
+        }
+
+        @Test
+        void 範囲の外にだけ現れるログのキーでは失敗しない() throws IOException {
+            write(
+                    "spots.yaml",
+                    SPOTS_HEADER
+                            + termAvoiding(
+                                    "釣り場",
+                                    "FishingSpot",
+                                    avoid("via", "match: exact"),
+                                    "java:com.letsgofishing.conditions.SourceStatus"));
+
+            assertThatCode(() -> assertConsistent(dir)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void 改名した元のログのキーがコードに残れば失敗する() throws IOException {
+            // 本番のコードはすでに via= なので、origin= を書いたソースから集めた材料で確かめる
+            write(
+                    "conditions.yaml",
+                    CONDITIONS_HEADER
+                            + termAvoiding("潮位表の取得の経路", "via", avoid("origin", "match: exact"), "log-key:via"));
+            Codebase codebase = Codebase.fromSources(Map.of(
+                    "com/letsgofishing/conditions/application/TideTableSource.java",
+                    "class TideTableSource { String m = \"malformed: source=jma-tide-table origin={} station={}\"; }",
+                    "com/letsgofishing/spots/Other.java",
+                    "class Other { String m = \"origin={}\"; }"));
+
+            List<String> problems = problems(GlossaryLoader.loadAll(dir), codebase);
+
+            // 材料のソースに via= は無いので、場所が見つからない誤りも出る。使わない語の誤りは範囲の中（conditions）の 1 件だけ
+            assertThat(problems).anyMatch(p -> p.endsWith("コード上の場所が見つかりません: log-key:via"));
+            List<String> avoidedProblems =
+                    problems.stream().filter(p -> p.contains("使わない語")).toList();
+            assertThat(avoidedProblems).hasSize(1);
+            assertThat(avoidedProblems.getFirst())
+                    .contains("使わない語 \"origin\"（完全一致）がログのキー「origin」に現れています")
+                    .contains("com/letsgofishing/conditions/application/TideTableSource.java:1");
+        }
+
+        @Test
         void 同じ語を単語の列で照合すると完全一致より広く当たる() throws IOException {
             write(
                     "conditions.yaml",
@@ -719,6 +827,20 @@ class GlossaryCodeConsistencyTest {
             assertThat(StringLiteral.extract(source))
                     .containsExactly(
                             new StringLiteral("say \"hi\"", 1), new StringLiteral("x\\", 2), new StringLiteral("y", 2));
+        }
+
+        @Test
+        void ログのキーは先頭か空白の後の英字で始まる語の直後に等号があるもの() {
+            assertThat(new StringLiteral(
+                                    "JMA tide table is malformed: source=jma-tide-table problem={} via={} detail={}", 1)
+                            .logKeys())
+                    .containsExactly("source", "problem", "via", "detail");
+            assertThat(new StringLiteral("stationCode=", 1).logKeys()).containsExactly("stationCode");
+            assertThat(new StringLiteral(" year=", 1).logKeys()).containsExactly("year");
+            // URL の問い合わせのパラメーター、数字で始まる語、値の中の等号、比較の等号はログのキーにしない
+            assertThat(new StringLiteral("/spots?notice=", 1).logKeys()).isEmpty();
+            assertThat(new StringLiteral("&latitude=1", 1).logKeys()).isEmpty();
+            assertThat(new StringLiteral("1st=x a=b=c p==q", 1).logKeys()).containsExactly("a");
         }
 
         @Test

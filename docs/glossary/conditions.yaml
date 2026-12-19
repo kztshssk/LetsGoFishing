@@ -443,17 +443,6 @@ terms:
     avoid: []
     legacyNames: []
 
-  - ja: 潮位の極大・極小
-    en: "Extrema"
-    definition: 代替の潮位の 1 時間ごとの値から推定した満潮（極大）と干潮（極小）の組。満干（highTides・lowTides）を推定するときの途中の結果で、1 日に最大 4 回ずつ
-    kind: concept
-    exposure: internal
-    code:
-      - "java:com.letsgofishing.conditions.domain.TideExtremaEstimator.Extrema"
-      - "java:com.letsgofishing.conditions.domain.TideExtremaEstimator#estimate"
-    avoid: []
-    legacyNames: []
-
   - ja: 潮位のソース
     en: "TideSource"
     definition: 結果の潮位と満干を作ったソース。気象庁の潮位表、代替の潮位（Open-Meteo の海面高度）、潮位なし（NONE。どちらも得られない）のどれか
@@ -554,6 +543,7 @@ terms:
       - "java:com.letsgofishing.conditions.TideStationRef"
       - "java:com.letsgofishing.conditions.TideInfo#station"
       - "db:tide_station"
+      - "log-key:station"
     avoid: []
     legacyNames: []
 
@@ -569,6 +559,7 @@ terms:
       - "java:com.letsgofishing.conditions.domain.TideTableYear#stationCode"
       - "db:tide_station.code"
       - "db:tide_table_cache.station_code"
+      - "log-key:stationCode"
     avoid: []
     legacyNames: []
 
@@ -728,6 +719,7 @@ terms:
     exposure: operational
     code:
       - "db:tide_table_cache.status"
+      - "log-key:status"
     avoid: []
     legacyNames: []
 
@@ -793,14 +785,15 @@ terms:
     legacyNames: []
 
   - ja: 潮位表の取得の経路
-    en: null
-    definition: 解析した潮位表の本文が、保存していたもの（cached）か、取り直したもの（fetched）か。潮位表が想定外の形式だったときのログのキー via= の値として出す。ログのキーはコード上の場所の書式（log はソース名）で表せないので、英語名は持たせず、ここに書く
+    en: "via"
+    definition: 解析した潮位表の本文が、保存していたもの（cached）か、取り直したもの（fetched）か。潮位表が想定外の形式だったときのログのキー via= の値として出す
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "log-key:via"
     avoid:
       - word: "origin"
-        note: 改名した元のログのキー（R12）。一般語で、幾何の起点（引数名）にも使うので完全一致で記録する。ログのキーは文字列リテラルの一部なので照合には当たらず、記録だけする
+        note: 改名した元のログのキー（R12）。一般語で、幾何の起点（引数名）にも使うので完全一致で照合する（文字列リテラルの中のログのキー origin= にも当たる）
         match: exact
     legacyNames: []
 
@@ -813,6 +806,7 @@ terms:
     code:
       - "java:com.letsgofishing.conditions.domain.ForecastKind"
       - "db:forecast_cache.kind"
+      - "log-key:kind"
     avoid: []
     legacyNames: []
 
@@ -893,6 +887,7 @@ terms:
     exposure: internal
     code:
       - "java:com.letsgofishing.conditions.domain.ForecastKey"
+      - "log-key:key"
     avoid: []
     legacyNames: []
 
@@ -1070,7 +1065,7 @@ terms:
 
   - ja: 正常
     en: "OK"
-    definition: 値を得られたこと。予報の保存期間内の保存した予報、新しく取得した値、古いデータの許容期間内の保存した予報（古いデータ）のどれかを使った
+    definition: 値を得られたこと。予報の保存期間内の保存した予報、新しく取得した値、古いデータの許容期間内の保存した予報（古いデータ）のどれかを使った。潮汐では、気象庁の潮位表を保存した潮位表から返したときも、新しく取得したときも正常
     kind: concept
     exposure: internal
     code:
@@ -1129,6 +1124,7 @@ terms:
       - "java:com.letsgofishing.conditions.SourceProblem"
       - "java:com.letsgofishing.conditions.SourceStatus#problem"
       - "java:com.letsgofishing.conditions.application.FetchResult.Failed#problem"
+      - "log-key:problem"
     avoid:
       - word: "reason"
         note: 改名した元の名前（取得の失敗の項目と、潮位表の取得の内部の結果の項目、ログのキー reason=。R13）。一般語なので完全一致で照合する。公開 API の fallbackReason・unavailableReason は改名しない名前で、完全一致なので当たらない。引数名・ローカル変数名の reason は照合の対象外

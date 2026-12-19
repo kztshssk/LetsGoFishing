@@ -62,6 +62,7 @@ class GlossaryLoaderTest {
                       - "db:forecast_cache"
                       - "db-value:tide_table_cache.status=NOT_PUBLISHED"
                       - "log:jma-tide-table"
+                      - "log-key:via"
                       - "error:conditions.out-of-window"
                     avoid:
                       - word: "not found"
@@ -105,6 +106,7 @@ class GlossaryLoaderTest {
                         new CodeLocation.DbObject("forecast_cache", null),
                         new CodeLocation.DbValue("tide_table_cache", "status", "NOT_PUBLISHED"),
                         new CodeLocation.LogSource("jma-tide-table"),
+                        new CodeLocation.LogKey("via"),
                         new CodeLocation.ErrorCode("conditions.out-of-window"));
         // 使わない語の scope と match は、書かなければコンテキストの範囲・単語の列での照合になる
         assertThat(term.avoid())
@@ -250,6 +252,27 @@ class GlossaryLoaderTest {
                 .hasMessageContaining("取得元の状態")
                 .hasMessageContaining("table:tide_table_cache")
                 .hasMessageContaining("db-value:tide_table_cache.status");
+    }
+
+    @Test
+    void ログのキーが英字で始まる語でなければ誤りにする() throws IOException {
+        write("conditions.yaml", HEADER + """
+                terms:
+                  - ja: 潮位表の取得の経路
+                    en: "via"
+                    definition: 保存していたものか、取り直したものか
+                    kind: concept
+                    exposure: operational
+                    code: ["log-key:1via", "log-key:via=", "log-key:"]
+                    avoid: []
+                    legacyNames: []
+                """);
+
+        assertThatThrownBy(() -> GlossaryLoader.loadAll(dir))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("潮位表の取得の経路")
+                .hasMessageContaining("log-key:1via")
+                .hasMessageContaining("log-key:via=");
     }
 
     @Test

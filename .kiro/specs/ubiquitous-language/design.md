@@ -284,7 +284,7 @@ terms:
 | `db-value` | `db-value:tide_table_cache.status=NOT_PUBLISHED` | その列の CHECK 制約の定義に値がある |
 | `log` | `log:jma-tide-table` | `src/main/java` の文字列リテラルにある |
 | `error` | `error:conditions.out-of-window` | `src/main/java` の文字列リテラルにある |
-| `log-key` | `log-key:via` | `src/main/java` の文字列リテラルの中に `via=` の形（英字で始まる語の直後に `=`）で現れる。ログの 1 行に並ぶ `キー=値` のキー |
+| `log-key` | `log-key:via` | `src/main/java` の文字列リテラルの中に `via=` の形（英字で始まる語の直後に `=`）で現れる。ログの 1 行に並ぶ `キー=値` のキー。キーはリテラルの先頭か空白の直後から始まるものだけを集め（`(?<!\S)[A-Za-z][A-Za-z0-9_]*=`、`==` は除く）、URL の問い合わせの引数（`?notice=`）は集めない |
 
 - **英語名との対応**: すべての場所が実在することに加え、場所のうち少なくとも 1 つが英語名の単語の列を連続して含むことを確かめる。照合する名前は、`java` なら型の単純名と項目名をつないだもの（`TideStation#code` → tide, station, code）、`config` ならキー全体、`db` ならテーブル名と列名、`db-value`・`log`・`error` なら値そのもの、`log-key` ならキーそのもの。これにより、型の中で型名を繰り返さない書き方（`TideStation.code`）や、conditions の中の略（`station_code`）も、英語名どおりの代表の場所が 1 つあれば許される
 - **使わない語の照合のしかた**: `match: tokens`（既定）は、識別子を単語に分けて単語の列が連続して含まれれば当たる。`match: exact` は、識別子（クラス名・項目名・設定キー・列名・文字列リテラル全体・文字列リテラルの中のログのキー）が語と完全に一致したときだけ当たる。新しい名前に元の名前の単語の列が含まれる場合（`jma-tide` と `jma-tide-table`、`bearingDeg` と `seawardBearingDeg`）や、一般語の元の名前（`from`、`reason` など）は `exact` で記録する（要件 5.7 を誤検出なしで満たすため）
@@ -320,6 +320,7 @@ sealed interface CodeLocation {
     record DbObject(String table, @Nullable String column) implements CodeLocation {}
     record DbValue(String table, String column, String value) implements CodeLocation {}
     record LogSource(String name) implements CodeLocation {}
+    record LogKey(String key) implements CodeLocation {}
     record ErrorCode(String code) implements CodeLocation {}
 }
 

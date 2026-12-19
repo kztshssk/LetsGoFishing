@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -84,7 +85,7 @@ final class Glossary {
 
     /**
      * コード上の場所。YAML では {@code 種類:名前} の文字列で書く（{@code java:クラス#項目}、{@code config:キー}、{@code db:テーブル.列}、
-     * {@code db-value:テーブル.列=値}、{@code log:ソース名}、{@code error:コード}）。
+     * {@code db-value:テーブル.列=値}、{@code log:ソース名}、{@code log-key:キー}、{@code error:コード}）。
      */
     sealed interface CodeLocation {
 
@@ -131,6 +132,14 @@ final class Glossary {
             }
         }
 
+        /** ログの 1 行に並ぶ {@code キー=値} のキー（{@code via=} の {@code via}）。英字で始まり、英字・数字・{@code _} だけからなる。 */
+        record LogKey(String key) implements CodeLocation {
+            @Override
+            public String notation() {
+                return "log-key:" + key;
+            }
+        }
+
         /** エラーコード。 */
         record ErrorCode(String code) implements CodeLocation {
             @Override
@@ -156,10 +165,14 @@ final class Glossary {
                 case "db" -> splitOnce(name, '.', DbObject::new);
                 case "db-value" -> parseDbValue(name);
                 case "log" -> Optional.of(new LogSource(name));
+                case "log-key" -> LOG_KEY.matcher(name).matches() ? Optional.of(new LogKey(name)) : Optional.empty();
                 case "error" -> Optional.of(new ErrorCode(name));
                 default -> Optional.empty();
             };
         }
+
+        /** ログのキーの書式。{@code GlossaryCodeConsistencyTest} が文字列リテラルから集めるキーと同じ形。 */
+        Pattern LOG_KEY = Pattern.compile("[A-Za-z][A-Za-z0-9_]*");
 
         private static Optional<CodeLocation> parseDbValue(String name) {
             int equals = name.indexOf('=');

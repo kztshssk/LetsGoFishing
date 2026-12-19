@@ -80,11 +80,11 @@
           "enum": ["internal", "operational", "external-contract"]
         },
         "code": {
-          "description": "コード上の場所（種類:名前）。java:クラス[#項目]、config:キー、db:テーブル[.列]、db-value:テーブル.列=値、log:ソース名、error:コード。英語名が null なら空",
+          "description": "コード上の場所（種類:名前）。java:クラス[#項目]、config:キー、db:テーブル[.列]、db-value:テーブル.列=値、log:ソース名、log-key:ログのキー（キー=値 のキー）、error:コード。英語名が null なら空",
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(java:[^#\\s]+(#[^#\\s]+)?|config:\\S+|db:[^.\\s]+(\\.[^.\\s]+)?|db-value:[^.=\\s]+\\.[^.=\\s]+=\\S.*|log:\\S+|error:\\S+)$"
+            "pattern": "^(java:[^#\\s]+(#[^#\\s]+)?|config:\\S+|db:[^.\\s]+(\\.[^.\\s]+)?|db-value:[^.=\\s]+\\.[^.=\\s]+=\\S.*|log:\\S+|log-key:[A-Za-z][A-Za-z0-9_]*|error:\\S+)$"
           },
           "uniqueItems": true
         },

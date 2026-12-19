@@ -97,7 +97,7 @@ class GlossaryFormatTest {
 
     /**
      * 場所の文字列から、英語名と照らす名前を単語の列にして取り出す。{@code java} は型の単純名（入れ子の型は内側の型）と項目名、{@code config} はキー全体、
-     * {@code db} はテーブル名と列名、{@code db-value}・{@code log}・{@code error} は値そのもの。
+     * {@code db} はテーブル名と列名、{@code db-value}・{@code log}・{@code error} は値そのもの、{@code log-key} はキーそのもの。
      */
     static List<String> matchName(CodeLocation location) {
         return switch (location) {
@@ -107,6 +107,7 @@ class GlossaryFormatTest {
             case CodeLocation.DbObject db -> concat(IdentifierTokens.split(db.table()), db.column());
             case CodeLocation.DbValue dbValue -> IdentifierTokens.split(dbValue.value());
             case CodeLocation.LogSource log -> IdentifierTokens.split(log.name());
+            case CodeLocation.LogKey logKey -> IdentifierTokens.split(logKey.key());
             case CodeLocation.ErrorCode error -> IdentifierTokens.split(error.code());
         };
     }
@@ -194,6 +195,7 @@ class GlossaryFormatTest {
                             + term("掲載なし", "NOT_PUBLISHED", "db-value:tide_table_cache.status=NOT_PUBLISHED")
                             + term("気象庁の潮位表", "jmaTideTable", "log:jma-tide-table")
                             + term("予報の期間の外", "outOfWindow", "error:conditions.out-of-window")
+                            + term("潮位表の取得の経路", "via", "log-key:via")
                             + term("予報のキャッシュ", "forecastCache", "db:forecast_cache"));
             // 同じ日本語が別のコンテキストで別の意味を持ってよい（1.8）
             write("comparison.yaml", COMPARISON_HEADER + undecided("運用者") + undecided("取得状態"));
@@ -432,6 +434,11 @@ class GlossaryFormatTest {
             assertThat(matchName(new CodeLocation.LogSource("jma-tide-table"))).containsExactly("jma", "tide", "table");
             assertThat(matchName(new CodeLocation.ErrorCode("conditions.out-of-window")))
                     .containsExactly("conditions", "out", "of", "window");
+        }
+
+        @Test
+        void log_keyはキーそのもの() {
+            assertThat(matchName(new CodeLocation.LogKey("stationCode"))).containsExactly("station", "code");
         }
     }
 }

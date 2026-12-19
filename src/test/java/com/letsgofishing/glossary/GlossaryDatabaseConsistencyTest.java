@@ -533,6 +533,7 @@ class GlossaryDatabaseConsistencyTest {
                 case CodeLocation.JavaMember java -> true;
                 case CodeLocation.ConfigKey config -> true;
                 case CodeLocation.LogSource log -> true;
+                case CodeLocation.LogKey logKey -> true;
                 case CodeLocation.ErrorCode error -> true;
             };
         }
