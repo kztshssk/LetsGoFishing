@@ -1,5 +1,5 @@
 @startuml
-title <size:24>LetsFishingApplication</size>
+title <size:24>LetsGoFishingApplication</size>
 
 set separator none
 top to bottom direction
@@ -15,17 +15,17 @@ top to bottom direction
 !include <C4/C4_Context>
 !include <C4/C4_Component>
 
-System_Boundary("LetsFishingApplication_boundary", "LetsFishingApplication", $tags="") {
-  Container_Boundary("LetsFishingApplication.LetsFishingApplication_boundary", "LetsFishingApplication", $tags="") {
-    Component(LetsFishingApplication.LetsFishingApplication.Core, "Core", $techn="Module", $descr="", $tags="", $link="")
-    Component(LetsFishingApplication.LetsFishingApplication.Conditions, "Conditions", $techn="Module", $descr="", $tags="", $link="")
-    Component(LetsFishingApplication.LetsFishingApplication.Spots, "Spots", $techn="Module", $descr="", $tags="", $link="")
+System_Boundary("LetsGoFishingApplication_boundary", "LetsGoFishingApplication", $tags="") {
+  Container_Boundary("LetsGoFishingApplication.LetsGoFishingApplication_boundary", "LetsGoFishingApplication", $tags="") {
+    Component(LetsGoFishingApplication.LetsGoFishingApplication.Core, "Core", $techn="Module", $descr="", $tags="", $link="")
+    Component(LetsGoFishingApplication.LetsGoFishingApplication.Conditions, "Conditions", $techn="Module", $descr="", $tags="", $link="")
+    Component(LetsGoFishingApplication.LetsGoFishingApplication.Spots, "Spots", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
 
-Rel(LetsFishingApplication.LetsFishingApplication.Conditions, LetsFishingApplication.LetsFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
-Rel(LetsFishingApplication.LetsFishingApplication.Spots, LetsFishingApplication.LetsFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
+Rel(LetsGoFishingApplication.LetsGoFishingApplication.Conditions, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
+Rel(LetsGoFishingApplication.LetsGoFishingApplication.Spots, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)
 hide stereotypes

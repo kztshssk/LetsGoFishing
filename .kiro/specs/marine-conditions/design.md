@@ -26,8 +26,8 @@
 ### この spec が持つもの
 - **`conditions` モジュール**: 外部ソースからの取得と正規化、キャッシュ、観測地点マスタ、潮位表の解析、日の出・日の入りと潮回りの算出、結果の組み立て
 - **公開 API**: `MarineConditionsUseCase`、受け渡し用の `ConditionsQuery`、`MarineConditions` とそれを構成する `record`・列挙、`InvalidConditionsQueryException`。他のモジュールには名前付きインターフェース `conditions::query` で渡す（`@NamedInterface("query")`。名前なしのインターフェースも公開されたまま残る）
-- **保存領域**: `forecast_cache`、`tide_table_cache`、`tide_station` の 3 つの表とマイグレーション（V2、V3）
-- **設定**: `letsfishing.conditions.*`（保存期間、許容期間、警告距離、選択上限距離、控える期間、時間切れ、接続先 URL）
+- **保存領域**: `forecast_cache`、`tide_table_cache`、`tide_station` の 3 つの表とマイグレーション（V2、V3。列名の変更は V4）
+- **設定**: `letsgofishing.conditions.*`（保存期間、許容期間、警告距離、選択上限距離、控える期間、時間切れ、接続先 URL）
 - **人向けの文書**: 条件データの形式と潮回りの対応表（`docs/architecture/conditions-data-format.md`）
 
 ### 対象外
@@ -129,7 +129,7 @@ graph TB
 
 ## ファイル構成の計画
 
-Java のパスは `src/main/java/com/letsfishing/` からの相対で示す。
+Java のパスは `src/main/java/com/letsgofishing/` からの相対で示す。
 
 ### ディレクトリ構成
 
@@ -208,13 +208,14 @@ conditions/
 │           └── SeriesJson.java        # WeatherSeries / MarineSeries と JSON の文字列の変換（Jackson）
 └── config/
     ├── ConditionsConfig.java          # ユースケースの Bean、RestClient（時間切れ）、設定の受け渡し
-    └── ConditionsProperties.java      # @ConfigurationProperties("letsfishing.conditions")、起動時に検証
+    └── ConditionsProperties.java      # @ConfigurationProperties("letsgofishing.conditions")、起動時に検証
 
 src/main/resources/db/migration/
 ├── V2__create_conditions_cache.sql    # forecast_cache、tide_table_cache
-└── V3__create_tide_station.sql        # tide_station と、2026 年版の掲載地点の初期データ（一覧表の度・分をそのまま写す）
+├── V3__create_tide_station.sql        # tide_station と、2026 年版の掲載地点の初期データ（一覧表の度・分をそのまま写す）
+└── V4__rename_conditions_columns.sql # 列名と CHECK 制約の名前を略さない名前に変える（ubiquitous-language の改名）
 
-src/test/java/com/letsfishing/conditions/
+src/test/java/com/letsgofishing/conditions/
 ├── domain/        # 各ドメインの部品の単体テスト
 ├── application/   # MarineConditionsServiceTest、CachedForecastSourceTest、TideTableSourceTest（出力 port のフェイク）
 ├── adapter/out/   # 外部 API（MockRestServiceServer）、永続化（Testcontainers）
@@ -229,7 +230,7 @@ docs/operations/tide-stations.md             # 人向け: 観測地点マスタ�
 
 ### 変更するファイル
 - `build.gradle.kts` — commons-suncalc を `implementation` に追加する
-- `src/main/resources/application.yml` — `letsfishing.conditions.*` の既定値を足す（画面を持たないので文言のファイルは足さない）
+- `src/main/resources/application.yml` — `letsgofishing.conditions.*` の既定値を足す（画面を持たないので文言のファイルは足さない）
 - `docs/architecture/data-model.md` — ER 図に conditions の 3 つの表を足す
 - `docs/architecture/generated/` — `./gradlew architectureDocs` で生成し直す（ADR-0018）
 - `.kiro/steering/tech.md` — 天文計算のライブラリ（commons-suncalc）を記す
@@ -253,18 +254,18 @@ sequenceDiagram
         R-->>C: InvalidConditionsQueryException
     end
     par 気象
-        S->>F: weatherSource.get(window, from, to)
+        S->>F: weatherSource.get(window, startDate, endDate)
     and 海洋
-        S->>F: marineSource.get(window, from, to)
+        S->>F: marineSource.get(window, startDate, endDate)
     and 潮位表
-        S->>T: get(location, stationCode, from, to)
+        S->>T: get(location, stationCode, startDate, endDate)
     end
     S->>A: assemble(query, weather, marine, tide)
     A-->>C: MarineConditions
 ```
 
 - 3 つの取得は仮想スレッドで並行に行い、どれかが失敗しても他を待って結果を組み立てる（要件 8.2）
-- `window` は Service が今日から作る取得の 4 日分（`ForecastWindow.startingOn(location, today)`）。`from`・`to` は要求の期間
+- `window` は Service が今日から作る取得の 4 日分（`ForecastWindow.startingOn(location, today)`）。`startDate`・`endDate` は要求の期間（初日・最終日）
 - 日の出・日の入りと月齢は外部ソースに依存しない計算なので、`ConditionsAssembler` の中で求め、取得の成否にかかわらず結果に入る（要件 6.5、8.4）
 
 ### 予報の取得の方針（CachedForecastSource）
@@ -283,7 +284,7 @@ flowchart TB
     Stale -->|いいえ| Missing[値なし MISSING]
 ```
 
-- 「保存結果がある」は、保存した 4 日分が要求の期間をすべて含む場合に限る（`ForecastWindow.covers(from, to)` で判定する）。前日に保存した 4 日分でも、保存期間内で要求の期間を含めば使う。日付が変わって要求の最終日を含まなくなれば取り直しになる
+- 「保存結果がある」は、保存した 4 日分が要求の期間をすべて含む場合に限る（`ForecastWindow.covers(requestedStartDate, requestedEndDate)` で判定する）。前日に保存した 4 日分でも、保存期間内で要求の期間を含めば使う。日付が変わって要求の最終日を含まなくなれば取り直しになる
 - 許容期間内の古い保存結果が要求の期間の一部しか含まない（前日に保存した 4 日分など）ときは、含まれる日の値だけを使い、残りの時刻は値なしにする。要求の期間と 1 日も重ならなければ `MISSING`
 - 古い保存結果を使うとき（控える期間内、または取得の失敗の後）は、保存期間内の保存結果でも常に `OK`・`stale = true`
 - 各期間は「今 < 基準の時刻 + 期間」で判定し、ちょうど期間に達した時点で期間切れとする
@@ -348,11 +349,11 @@ flowchart TB
 | 7.2 | 保存期間の設定（1〜3 時間、既定 2 時間） | ConditionsProperties | `forecast-ttl` | – |
 | 7.3 | 期間切れは取り直す | CachedForecastSource | – | 予報の取得の方針 |
 | 7.4 | 潮位表は地点・年ごとに 1 回 | TideTableSource、TideTableCache | – | – |
-| 7.5 | 掲載なしの記録（既定 24 時間） | TideTableSource、TideTableCache | `tide-not-found-ttl` | – |
+| 7.5 | 掲載なしの記録（既定 24 時間） | TideTableSource、TideTableCache | `tide-not-published-ttl` | – |
 | 7.6 | 許容期間内の古い保存結果 | CachedForecastSource | `stale-allowance`、`stale=true` | 予報の取得の方針 |
 | 7.7 | 再起動後も再利用 | ForecastCacheAdapter、TideTableCacheAdapter | PostgreSQL | – |
 | 8.1 | ソースごとの取得状態 | SourceStatuses、SourceStatus | `state`、`fetchedAt`、`stale` | – |
-| 8.2 | 失敗しても全体を失敗させない | MarineConditionsService、FetchResult | `Failed(reason)` | 条件データの要求 |
+| 8.2 | 失敗しても全体を失敗させない | MarineConditionsService、FetchResult | `Failed(problem)` | 条件データの要求 |
 | 8.3 | 10 秒で打ち切る | ConditionsConfig、ExternalFailures | `http-timeout`、`TIMEOUT` | – |
 | 8.4 | 全ソースが使えないときも算出値を返す | ConditionsAssembler | 全ソース MISSING | 条件データの要求 |
 | 8.5 | 想定外の形式は欠損 | 各外部クライアント | `MALFORMED_RESPONSE` | – |
@@ -396,7 +397,7 @@ flowchart TB
 
 ##### サービスのインターフェース
 ```java
-package com.letsfishing.conditions;
+package com.letsgofishing.conditions;
 
 @PrimaryPort
 public interface MarineConditionsUseCase {
@@ -464,7 +465,7 @@ public record SourceStatuses(SourceStatus weather, SourceStatus waves, SourceSta
 public record SourceStatus(
         SourceState state,                 // OK / MISSING / FALLBACK
         @Nullable ZonedDateTime fetchedAt, // 使ったデータの取得時刻
-        boolean stale,                     // 保存期間切れの古いデータなら true
+        boolean stale,                     // 予報を取り直せず、保存していた予報で代用したなら true（保存期間内でも）
         @Nullable SourceProblem problem)   // MISSING・FALLBACK・stale の理由
 {}
 
@@ -594,7 +595,7 @@ public final class InvalidConditionsQueryException extends BusinessException {
 | 要件 | 7.1、7.2、7.3、7.6、8.1、8.2 |
 
 ```java
-package com.letsfishing.conditions.application;
+package com.letsgofishing.conditions.application;
 
 /** T は WeatherSeries か MarineSeries。ForecastCache が種類ごとに find・save を持つので、種類ごとのファクトリで作る。 */
 public final class CachedForecastSource<T> {
@@ -603,8 +604,8 @@ public final class CachedForecastSource<T> {
     public static CachedForecastSource<MarineSeries> marine(
             MarineForecastFetcher fetcher, ForecastCache cache, ConditionsSettings settings, Clock clock);
 
-    /** window（取得する 4 日分）の保存結果か取得結果のうち、要求の期間 from〜to をまかなえる系列と取得状態を返す。値がなければ series は null。 */
-    public SourcedSeries<T> get(ForecastWindow window, LocalDate from, LocalDate to);
+    /** window（取得する 4 日分）の保存結果か取得結果のうち、要求の期間 startDate〜endDate をまかなえる系列と取得状態を返す。値がなければ series は null。 */
+    public SourcedSeries<T> get(ForecastWindow window, LocalDate startDate, LocalDate endDate);
 }
 
 // domain に置く（ConditionsAssembler の入力のため）
@@ -612,11 +613,11 @@ public record SourcedSeries<T>(@Nullable T series, SourceStatus status) {}
 
 public sealed interface FetchResult<T> {
     record Fetched<T>(T value, ZonedDateTime fetchedAt) implements FetchResult<T> {}
-    record Failed<T>(SourceProblem reason, @Nullable Duration retryAfter) implements FetchResult<T> {}
+    record Failed<T>(SourceProblem problem, @Nullable Duration retryAfter) implements FetchResult<T> {}
 }
 ```
 
-- 方針は「予報の取得の方針」の図のとおり。`fetchedAt` は保存結果の取得時刻、`stale` は古い保存結果で代用したとき `true`（保存期間切れのとき、または期間の一部しか含まない保存結果を使ったとき）
+- 方針は「予報の取得の方針」の図のとおり。`fetchedAt` は保存結果の取得時刻、`stale` は予報を取り直せず（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用したとき `true`。保存期間内の保存結果でも、要求の期間の一部しか含まないために代用したなら `true`
 - 失敗の後に次に問い合わせてよい時刻は「今 + max(控える期間, 429 の `Retry-After`)」
 - ログは出さない（外部の失敗の WARN はクライアントで 1 回出す）
 
@@ -627,7 +628,7 @@ public sealed interface FetchResult<T> {
 | 役割 | 観測地点を決め、必要な年の潮位表を保存結果か外部から得る |
 | 要件 | 4.1、4.2、4.3、4.4、7.4、7.5 |
 
-- `new TideTableSource(TideTableFetcher, TideTableCache, TideStationRepository, ConditionsSettings, Clock)`、`get(Coordinates location, @Nullable String stationCode, LocalDate from, LocalDate to) → TideTableResult`
+- `new TideTableSource(TideTableFetcher, TideTableCache, TideStationRepository, ConditionsSettings, Clock)`、`get(Coordinates location, @Nullable String stationCode, LocalDate startDate, LocalDate endDate) → TideTableResult`
 - 地点の決定: 指定があればそれ（マスタにあれば `TideStation.toRef` で名称・座標・距離も付ける。マスタにない・読めないときは地点記号だけで使う）。なければ `NearestStationSelector`（上限 50 km、ちょうどを含む、同じ距離なら地点記号の昇順）。上限内に地点がなければ `NO_STATION_NEARBY`、マスタを読めなければ `UPSTREAM_ERROR`
 - 年ごと: 保存済みならそれを使う。掲載なしの記録が 24 時間以内なら問い合わせない（`NOT_PUBLISHED`）。失敗の直後で控える期間内なら問い合わせない（`BACKING_OFF`。潮位表の 429 の `Retry-After` は使わない）
 - 取得した 404 は掲載なしとして記録する。その他の失敗は失敗時刻を記録する
@@ -637,7 +638,7 @@ public sealed interface FetchResult<T> {
 #### 出力 port
 
 ```java
-package com.letsfishing.conditions.application;
+package com.letsgofishing.conditions.application;
 
 @SecondaryPort
 public interface WeatherForecastFetcher {
@@ -657,7 +658,7 @@ public interface TideTableFetcher {
     sealed interface TideTableFetch {
         record Found(String text, ZonedDateTime fetchedAt) implements TideTableFetch {}
         record NotPublished() implements TideTableFetch {}            // 404
-        record Failed(SourceProblem reason) implements TideTableFetch {}
+        record Failed(SourceProblem problem) implements TideTableFetch {}
     }
 }
 
@@ -730,16 +731,16 @@ public interface TideStationRepository {
 
 | キー | 既定値 | 検証 | 要件 |
 |---|---|---|---|
-| `letsfishing.conditions.forecast-ttl` | `2h` | 1 時間以上 3 時間以下 | 7.2 |
-| `letsfishing.conditions.stale-allowance` | `12h` | 保存期間より長い | 7.6 |
-| `letsfishing.conditions.failure-backoff` | `5m` | 正 | error-handling.md |
-| `letsfishing.conditions.tide-not-found-ttl` | `24h` | 正 | 7.5 |
-| `letsfishing.conditions.wave-grid-warning-distance-km` | `5` | 正 | 3.3 |
-| `letsfishing.conditions.station-max-distance-km` | `50` | 正 | 4.3 |
-| `letsfishing.conditions.http-timeout` | `10s` | 正 | 8.3 |
-| `letsfishing.conditions.weather-base-url` | `https://api.open-meteo.com` | URL | 10.4 |
-| `letsfishing.conditions.marine-base-url` | `https://marine-api.open-meteo.com` | URL | 10.4 |
-| `letsfishing.conditions.jma-base-url` | `https://www.data.jma.go.jp` | URL | 10.4 |
+| `letsgofishing.conditions.forecast-ttl` | `2h` | 1 時間以上 3 時間以下 | 7.2 |
+| `letsgofishing.conditions.stale-allowance` | `12h` | 保存期間より長い | 7.6 |
+| `letsgofishing.conditions.failure-backoff` | `5m` | 正 | error-handling.md |
+| `letsgofishing.conditions.tide-not-published-ttl` | `24h` | 正 | 7.5 |
+| `letsgofishing.conditions.wave-grid-warning-distance-km` | `5` | 正 | 3.3 |
+| `letsgofishing.conditions.station-max-distance-km` | `50` | 正 | 4.3 |
+| `letsgofishing.conditions.http-timeout` | `10s` | 正 | 8.3 |
+| `letsgofishing.conditions.weather-base-url` | `https://api.open-meteo.com` | URL | 10.4 |
+| `letsgofishing.conditions.marine-base-url` | `https://marine-api.open-meteo.com` | URL | 10.4 |
+| `letsgofishing.conditions.jma-base-url` | `https://www.data.jma.go.jp` | URL | 10.4 |
 
 - `@Validated` で起動時に検証し、誤りがあれば起動を失敗させる（error-handling.md「設定の誤りは起動時に止める」）
 - ユースケースには `ConditionsSettings`（素の Java の `record`）にして渡す
@@ -753,13 +754,13 @@ public interface TideStationRepository {
 
 ### 物理データモデル
 
-**`forecast_cache`（V2）**
+**`forecast_cache`（V2、列名は V4 で変更）**
 
 | 列 | 型 | 制約 | 内容 |
 |---|---|---|---|
 | kind | varchar(10) | PK の一部、CHECK IN ('WEATHER', 'MARINE') | 予報の種類 |
-| lat_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた緯度 |
-| lon_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた経度 |
+| latitude_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた緯度 |
+| longitude_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた経度 |
 | window_start | date | NULL 可 | 保存した 4 日分の初日 |
 | fetched_at | timestamptz | NULL 可 | 取得時刻 |
 | payload | text | NULL 可 | 系列の JSON |
@@ -776,16 +777,16 @@ public interface TideStationRepository {
 | checked_at | timestamptz | NOT NULL | 取得・確認・失敗の時刻 |
 | content | text | NULL 可 | 潮位表のテキスト（FOUND のとき） |
 
-**`tide_station`（V3）**
+**`tide_station`（V3、列名と CHECK 制約の名前は V4 で変更）**
 
 | 列 | 型 | 制約 | 内容 |
 |---|---|---|---|
 | code | varchar(2) | PK | 地点記号 |
 | name | varchar(50) | NOT NULL | 地点名 |
-| latitude_deg | smallint | NOT NULL、CHECK 0〜90 | 緯度の度（一覧表の表記どおり、北緯） |
-| latitude_min | smallint | NOT NULL、CHECK 0〜59 | 緯度の分 |
-| longitude_deg | smallint | NOT NULL、CHECK 0〜180 | 経度の度（東経） |
-| longitude_min | smallint | NOT NULL、CHECK 0〜59 | 経度の分 |
+| latitude_degrees | smallint | NOT NULL、CHECK 0〜90 | 緯度の度（一覧表の表記どおり、北緯） |
+| latitude_minutes | smallint | NOT NULL、CHECK 0〜59 | 緯度の分 |
+| longitude_degrees | smallint | NOT NULL、CHECK 0〜180 | 経度の度（東経） |
+| longitude_minutes | smallint | NOT NULL、CHECK 0〜59 | 経度の分 |
 | source_year | smallint | NOT NULL | 元にした掲載地点一覧表の年版（例: 2026） |
 
 - 3 つの表は `conditions` の永続化アダプタだけが読み書きする。他モジュールの表への外部キーは張らない

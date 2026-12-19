@@ -2,7 +2,7 @@
 
 `conditions` モジュールが返す条件データ（`MarineConditions`）の読み方。下流の機能（spot-comparison の比較画面と採点）は、この文書と公開 API の型だけを頼りにし、`conditions` の内部の実装に依存しない。
 
-- 形式の正本はコードの公開 API（`com.letsfishing.conditions` パッケージ直下の record と列挙）。設計は `.kiro/specs/marine-conditions/design.md`（「conditions の公開 API」）、調べた根拠は `.kiro/specs/marine-conditions/research.md` にある
+- 形式の正本はコードの公開 API（`com.letsgofishing.conditions` パッケージ直下の record と列挙）。設計は `.kiro/specs/marine-conditions/design.md`（「conditions の公開 API」）、調べた根拠は `.kiro/specs/marine-conditions/research.md` にある
 - この文書に公開 API の型の名前、record の項目名、列挙の値がすべて載っていることは、単体テスト（`ConditionsDataFormatDocumentTest`）が確かめる。型や項目を変えるときは、この文書も同じ変更で直す
 
 ## 形式の版
@@ -168,7 +168,7 @@
 |---|---|---|---|
 | `state` | `SourceState` | なし | 正常・欠損・代替 |
 | `fetchedAt` | `ZonedDateTime` | 使ったデータがない | 使ったデータを外部から取得した時刻 |
-| `stale` | `boolean` | なし | 保存期間切れの古いデータを使ったなら true |
+| `stale` | `boolean` | なし | 予報を取り直せず（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用したなら true。保存期間内の予報でも true |
 | `problem` | `SourceProblem` | 問題がない | 欠損・代替・古いデータの理由 |
 
 `SourceState`:
@@ -179,7 +179,7 @@
 | `MISSING` | 値を取得できなかった。そのソースの項目は `null` | `null` | 理由 |
 | `FALLBACK` | 本来のソースの代わりに代替のソースを使った（潮汐だけ。気象庁の代わりに海洋予報の海面高度） | 代替に使った海洋予報の取得時刻 | 気象庁の潮位を使えなかった理由（`tide.fallbackReason` と同じ） |
 
-- **古いデータ（`stale`）**: 気象・波の予報の再取得に失敗し、保存期間（既定 2 時間）は過ぎたが許容期間（既定 12 時間）内の保存結果があれば、それを使って `stale` を true にする。保存結果に含まれない日の時刻は `null` になる。`fetchedAt` で何時間前のデータかを示せる
+- **古いデータ（`stale`）**: 気象・波の予報を取り直せず（再取得を控えている間か、取得に失敗した後）、取得から許容期間（既定 12 時間）内の保存結果が要求の期間の 1 日以上を含めば、それで代用して `stale` を true にする。保存期間（既定 2 時間）内の保存結果でも、要求の期間の一部しか含まないために代用したなら `stale` は true になる。保存結果に含まれない日の時刻は `null` になる。`fetchedAt` で何時間前のデータかを示せる
 - 潮汐が `OK`（気象庁）のとき、`fetchedAt` は使った年の潮位表のうち最も古い取得時刻で、`stale` は常に false。潮汐が `FALLBACK` のとき、`fetchedAt` と `stale` は海洋予報のもの
 - 潮汐が `MISSING`（気象庁の潮位も代替もない）のとき、`problem` は気象庁の潮位を使えなかった理由
 

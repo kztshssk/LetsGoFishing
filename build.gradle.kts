@@ -5,7 +5,7 @@ plugins {
     id("com.diffplug.spotless") version "8.12.0"
 }
 
-group = "com.letsfishing"
+group = "com.letsgofishing"
 version = "0.0.1-SNAPSHOT"
 
 java {
@@ -78,6 +78,10 @@ dependencies {
     testImplementation("org.jmolecules.integrations:jmolecules-archunit")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
+    // 用語集の検査と生成（ADR-0019）。YAML は Spring Boot の BOM が管理する版を使う
+    testImplementation("tools.jackson.dataformat:jackson-dataformat-yaml")
+    testImplementation("com.networknt:json-schema-validator:3.0.9")
+
     // E2E テスト（ADR-0017）
     "e2eTestImplementation"("com.microsoft.playwright:playwright:1.65.2")
 
@@ -109,10 +113,18 @@ tasks.withType<Test> {
 val architectureDocsTag = "architecture-docs"
 val architectureDocsDir = layout.projectDirectory.dir("docs/architecture/generated")
 
+// ---- 用語集（ADR-0019）----
+// 正本（YAML とスキーマ）と生成した Markdown は docs/glossary/ に置く。生成は通常の test では行わない（タグで除外する）
+val glossaryDocsTag = "glossary-docs"
+val glossaryDir = layout.projectDirectory.dir("docs/glossary")
+
 tasks.test {
     useJUnitPlatform {
-        excludeTags(architectureDocsTag)
+        excludeTags(architectureDocsTag, glossaryDocsTag)
     }
+    // 用語集だけを変えても、検査（形式・生成物との一致・コードとの照合）が流れるようにする
+    // ファイルの木として渡す（ディレクトリがまだ無いときも誤りにしない）
+    inputs.files(fileTree(glossaryDir)).withPropertyName("glossary").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 val generateArchitectureDocs = tasks.register<Test>("generateArchitectureDocs") {
@@ -166,6 +178,18 @@ tasks.register<JavaExec>("architectureDocs") {
                 outputDir.listFiles { file -> file.name.endsWith(".puml") }!!.sorted().map { it.absolutePath }
         },
     )
+}
+
+tasks.register<Test>("generateGlossaryDocs") {
+    description = "用語集の正本（docs/glossary/*.yaml）から、人が読む Markdown（コンテキストごとと索引）を docs/glossary/ に書き出す。"
+    group = "documentation"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags(glossaryDocsTag)
+    }
+    // 毎回生成し直す（正本の変化を文書に必ず反映する）
+    outputs.upToDateWhen { false }
 }
 
 // ---- E2E テスト（ADR-0017）----

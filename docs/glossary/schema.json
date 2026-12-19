@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://letsgofishing.example/glossary/schema.json",
+  "title": "用語集（コンテキストごとのファイル）",
+  "description": "docs/glossary/<コンテキスト>.yaml の形。正本は YAML で、人が読む Markdown は ./gradlew generateGlossaryDocs で生成する（ADR-0019）",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["context", "title", "module", "specs", "scope", "terms"],
+  "properties": {
+    "context": {
+      "description": "コンテキストの id。ファイル名（拡張子を除く）と同じ",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "title": {
+      "description": "表示名",
+      "$ref": "#/$defs/text"
+    },
+    "module": {
+      "description": "コードのモジュール（パッケージ）。コードを持たないコンテキスト（comparison）は null",
+      "type": ["string", "null"],
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+    },
+    "specs": {
+      "description": "このコンテキストの語を持つ spec",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "uniqueItems": true
+    },
+    "scope": {
+      "description": "使わない語を照合する既定の範囲。コードを持たないコンテキストは空",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["packages", "configPrefixes", "tables"],
+      "properties": {
+        "packages": { "$ref": "#/$defs/names" },
+        "configPrefixes": { "$ref": "#/$defs/names" },
+        "tables": { "$ref": "#/$defs/names" }
+      }
+    },
+    "terms": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/term" }
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "names": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/text" },
+      "uniqueItems": true
+    },
+    "term": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ja", "en", "definition", "kind", "exposure", "code", "avoid", "legacyNames"],
+      "properties": {
+        "ja": {
+          "description": "日本語の用語（正）",
+          "$ref": "#/$defs/text"
+        },
+        "en": {
+          "description": "英語名。英字で始まり、Java の名前・列挙値・ログ名の書き方のまま書く。未定なら null",
+          "type": ["string", "null"],
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]*$"
+        },
+        "definition": {
+          "description": "定義。期間なら長さ、期限なら何の境目の時刻かを書く",
+          "$ref": "#/$defs/text"
+        },
+        "kind": {
+          "description": "duration（期間）、instant（期限・時刻）、concept（それ以外）",
+          "enum": ["duration", "instant", "concept"]
+        },
+        "exposure": {
+          "description": "公開の範囲。internal（内部）、operational（運用）、external-contract（外部契約）",
+          "enum": ["internal", "operational", "external-contract"]
+        },
+        "code": {
+          "description": "コード上の場所（種類:名前）。java:クラス[#項目]、config:キー、db:テーブル[.列]、db-value:テーブル.列=値、log:ソース名、log-key:ログのキー（キー=値 のキー）、error:コード。英語名が null なら空",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(java:[^#\\s]+(#[^#\\s]+)?|config:\\S+|db:[^.\\s]+(\\.[^.\\s]+)?|db-value:[^.=\\s]+\\.[^.=\\s]+=\\S.*|log:\\S+|log-key:[A-Za-z][A-Za-z0-9_]*|error:\\S+)$"
+          },
+          "uniqueItems": true
+        },
+        "avoid": {
+          "description": "使わない語",
+          "type": "array",
+          "items": { "$ref": "#/$defs/avoidedWord" }
+        },
+        "legacyNames": {
+          "description": "変えられない旧名",
+          "type": "array",
+          "items": { "$ref": "#/$defs/legacyName" }
+        }
+      }
+    },
+    "avoidedWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["word", "note"],
+      "properties": {
+        "word": { "$ref": "#/$defs/text" },
+        "note": {
+          "description": "使わない理由",
+          "$ref": "#/$defs/text"
+        },
+        "scope": {
+          "description": "照合する範囲。context（既定: ファイルの scope）か all（全体）",
+          "enum": ["context", "all"]
+        },
+        "match": {
+          "description": "照合のしかた。tokens（既定: 単語の列が連続して含まれる）か exact（識別子全体と一致）",
+          "enum": ["tokens", "exact"]
+        },
+        "target": {
+          "description": "照合する識別子の種類。log-key ならログのキー（キー=値 のキー）とだけ照合する。省けばすべての種類（クラス・項目・設定キー・文字列リテラル・ログのキー・DB の表名と列名）",
+          "enum": ["log-key"]
+        }
+      }
+    },
+    "legacyName": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "where"],
+      "properties": {
+        "name": { "$ref": "#/$defs/text" },
+        "where": {
+          "description": "旧名が残る場所（例: DB の列）",
+          "$ref": "#/$defs/text"
+        }
+      }
+    }
+  }
+}

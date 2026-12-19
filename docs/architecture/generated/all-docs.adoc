@@ -1,4 +1,4 @@
-== LetsFishingApplication
+== LetsGoFishingApplication
 plantuml::components.puml[,,format=svg]
 
 == Core

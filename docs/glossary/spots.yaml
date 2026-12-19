@@ -1,0 +1,300 @@
+# 用語集の正本（spots）。形は schema.json、人が読む文書は ./gradlew generateGlossaryDocs で生成する
+context: spots
+title: 釣り場
+module: com.letsgofishing.spots
+specs: [spot-registry]
+scope:
+  packages: [com.letsgofishing.spots]
+  configPrefixes: []
+  tables: [spot]
+terms:
+  - ja: 釣り場
+    en: "Spot"
+    definition: 利用者が登録する海釣りの候補地。名前・位置・種別・海側の方位・メモ・比較対象かどうか・潮位観測地点コードの上書きを持つ。登録した釣り場は、すべての利用者が同じものを見る
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.domain.Spot"
+      - "java:com.letsgofishing.spots.SpotView"
+      - "java:com.letsgofishing.spots.SpotDraft"
+      - "db:spot"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の登録
+    en: "register"
+    definition: 利用者が入力した名前・位置・種別・海側の方位（任意でメモと潮位観測地点コードの上書き）で、新しい釣り場を保存すること。名前の長さと重複、日本周辺の範囲、メモの長さ、観測地点コードの形式を確かめる。比較対象の初期値は「含める」
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.ManageSpotsUseCase#register"
+      - "java:com.letsgofishing.spots.domain.Spot#register"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の編集
+    en: "revise"
+    definition: 登録済みの釣り場の、識別子以外の項目をすべて入力した値で置き換えること。登録と同じ業務ルールを確かめ直す（名前の重複では、その釣り場自身の名前を除く）。潮位観測地点コードの上書きを空にすると、上書きを解除する
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.ManageSpotsUseCase#revise"
+      - "java:com.letsgofishing.spots.domain.Spot#revise"
+    avoid:
+      - word: "update"
+        note: 改名した元の名前（編集のユースケースのメソッド。4.7）。ドメインの Spot#revise にそろえた。一般語なので完全一致で照合する
+        match: exact
+    legacyNames: []
+
+  - ja: 釣り場の削除
+    en: "delete"
+    definition: 利用者が確認に同意した後、釣り場を保存先から取り除くこと。一覧と地図からも消える。確認を取り消したときは何も変えない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.ManageSpotsUseCase#delete"
+    avoid: []
+    legacyNames: []
+
+  - ja: 比較対象の切り替え
+    en: "changeComparisonTarget"
+    definition: 一覧画面で、釣り場の比較対象かどうかだけを変えること。ほかの項目は変えず、業務ルールも確かめ直さない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.ManageSpotsUseCase#changeComparisonTarget"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の識別子
+    en: "SpotId"
+    definition: 釣り場を見分ける値（UUID）。登録のときに決まり、編集しても変わらない
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotId"
+      - "java:com.letsgofishing.spots.SpotView#id"
+      - "db:spot.id"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の名前
+    en: "SpotName"
+    definition: 釣り場を呼ぶ名前。前後の空白を除いた 1〜50 文字（コードポイント）で、前後の空白を除いて同じ名前の釣り場は 2 つ登録できない
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.domain.SpotName"
+      - "java:com.letsgofishing.spots.SpotView#name"
+      - "db:spot.name"
+    avoid: []
+    legacyNames: []
+
+  - ja: 名前の最大の長さ
+    en: "NAME_MAX_LENGTH"
+    definition: 登録・編集で受け付ける釣り場の名前の長さの上限。50 文字（コードポイント）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.SpotConstraints#NAME_MAX_LENGTH"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の名前の重複
+    en: "DuplicateSpotName"
+    definition: 登録・編集しようとした名前と、前後の空白を除いて同じ名前の別の釣り場がすでにあること。編集中の釣り場自身の名前は重複としない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.DuplicateSpotNameException"
+      - "error:spots.duplicate-name"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場が見つからない
+    en: "SpotNotFound"
+    definition: 編集・削除・比較対象の切り替えで指定した識別子の釣り場がないこと（別の利用者がすでに削除した場合など）。他機能が識別子で釣り場を求めたときは、この誤りではなく「該当なし」を返す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.SpotNotFoundException"
+      - "error:spots.not-found"
+    avoid: []
+    legacyNames: []
+
+  - ja: 保存先の障害
+    en: "SpotStorageException"
+    definition: 釣り場を保存先（DB）に書き込めないこと。業務ルールの違反ではない。登録・編集の保存で起きたときは、保存できなかったことを利用者に伝え、入力した値を保ったままフォームを出し直す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.SpotStorageException"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の位置
+    en: "location"
+    definition: 釣り場の座標（緯度・経度、度）。登録・編集では日本周辺の範囲に限る
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotView#location"
+      - "java:com.letsgofishing.spots.domain.Spot#location"
+      - "db:spot.latitude"
+      - "db:spot.longitude"
+    avoid: []
+    legacyNames: []
+
+  - ja: 日本周辺の範囲
+    en: "withinJapan"
+    definition: 登録・編集で受け付ける釣り場の位置の範囲。緯度 20〜46 度、経度 122〜154 度。業務ルールなので DB の制約には入れない（保存済みの釣り場を読み出すときは確かめない）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.domain.Spot#requireWithinJapan"
+      - "java:com.letsgofishing.spots.SpotConstraints#LATITUDE_MIN"
+      - "java:com.letsgofishing.spots.SpotConstraints#LATITUDE_MAX"
+      - "java:com.letsgofishing.spots.SpotConstraints#LONGITUDE_MIN"
+      - "java:com.letsgofishing.spots.SpotConstraints#LONGITUDE_MAX"
+    avoid: []
+    legacyNames: []
+
+  - ja: 釣り場の種別
+    en: "SpotType"
+    definition: 釣り場の岸の形。堤防・磯・サーフの 3 つのどれか 1 つ。表示言語に依存しない識別子と日本語の表記を持つ
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotType"
+      - "java:com.letsgofishing.spots.SpotView#type"
+      - "db:spot.spot_type"
+    avoid: []
+    legacyNames: []
+
+  - ja: 堤防
+    en: "BREAKWATER"
+    definition: 釣り場の種別の 1 つ。表示言語に依存しない識別子は breakwater
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotType#BREAKWATER"
+      - "db-value:spot.spot_type=BREAKWATER"
+    avoid: []
+    legacyNames: []
+
+  - ja: 磯
+    en: "ROCKY"
+    definition: 釣り場の種別の 1 つ。表示言語に依存しない識別子は rocky
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotType#ROCKY"
+      - "db-value:spot.spot_type=ROCKY"
+    avoid: []
+    legacyNames: []
+
+  - ja: サーフ
+    en: "SURF"
+    definition: 釣り場の種別の 1 つ。表示言語に依存しない識別子は surf
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotType#SURF"
+      - "db-value:spot.spot_type=SURF"
+    avoid: []
+    legacyNames: []
+
+  - ja: 種別の識別子
+    en: "spotTypeId"
+    definition: 表示言語に依存せずに種別を表す英小文字の文字列（breakwater・rocky・surf）。他機能は種別をこの値か列挙で扱い、日本語の表記で判定しない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.SpotType#id"
+    avoid: []
+    legacyNames: []
+
+  - ja: 種別の日本語の表記
+    en: "spotTypeLabel"
+    definition: 種別を画面に出すときの日本語（堤防・磯・サーフ）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.SpotType#label"
+    avoid: []
+    legacyNames: []
+
+  - ja: 海側の方位
+    en: "seawardBearingDeg"
+    definition: 釣り場の岸から海へ向かう方向。北を 0 度とし、時計回りに増える 0〜359 の整数度（例：南に開けた海岸は 180 度）。風向・波向（その方向から吹いてくる・寄せてくる向き）とは別の概念
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotView#seawardBearingDeg"
+      - "java:com.letsgofishing.spots.SpotDraft#seawardBearingDeg"
+      - "java:com.letsgofishing.spots.domain.SeawardBearing"
+      - "java:com.letsgofishing.spots.adapter.in.web.SpotMapMarker#seawardBearingDeg"
+      - "java:com.letsgofishing.spots.SpotConstraints#BEARING_MIN_DEG"
+      - "java:com.letsgofishing.spots.SpotConstraints#BEARING_MAX_DEG"
+      - "db:spot.seaward_bearing_deg"
+    avoid:
+      - word: "bearingDeg"
+        note: 改名した元の名前（一覧の地図に渡す情報の項目）。「海側」を省くと、どこから見た方位か分からない。新しい名前 seawardBearingDeg に単語の列で含まれるので、完全一致で照合する
+        match: exact
+    legacyNames: []
+
+  - ja: メモ
+    en: "memo"
+    definition: 利用者が釣り場に付ける自由な書き込み。任意で、1000 文字（コードポイント）以下。空白だけならなしにする。ログには出さない
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotView#memo"
+      - "db:spot.memo"
+    avoid: []
+    legacyNames: []
+
+  - ja: メモの最大の長さ
+    en: "MEMO_MAX_LENGTH"
+    definition: 登録・編集で受け付けるメモの長さの上限。1000 文字（コードポイント）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.SpotConstraints#MEMO_MAX_LENGTH"
+    avoid: []
+    legacyNames: []
+
+  - ja: 比較対象
+    en: "comparisonTarget"
+    definition: 釣り場を、釣り場の比較（spot-comparison）に含めるかどうか。新規登録の初期値は「含める」。一覧画面で釣り場ごとに切り替えられる
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotView#comparisonTarget"
+      - "java:com.letsgofishing.spots.FindSpotsUseCase#findComparisonTargets"
+      - "db:spot.comparison_target"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位観測地点コードの上書き
+    en: "tideStationCode"
+    definition: 釣り場の潮位を取る気象庁の潮位観測地点を、利用者が指定するときの地点記号。入力は前後の空白を除いた英字・数字の 2 文字を受け付け、英小文字は英大文字にそろえて保存する（保存する値は英大文字・数字の 2 文字）。空欄なら上書きなし（編集では解除）で、そのときは conditions が最寄りの観測地点を選ぶ。形式だけを確かめ、その地点が実在するかは確かめない
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.spots.SpotView#tideStationCode"
+      - "java:com.letsgofishing.spots.domain.TideStationCode"
+      - "java:com.letsgofishing.spots.SpotConstraints#TIDE_STATION_CODE_PATTERN"
+      - "db:spot.tide_station_code"
+    avoid: []
+    legacyNames: []
+
+  - ja: 名前順
+    en: "BY_NAME"
+    definition: 釣り場の並び順。名前を日本語の照合順序で比べ、同じ順位なら識別子で決める。一覧と、他機能に渡す釣り場の一覧はいつもこの順
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.spots.domain.SpotOrder#BY_NAME"
+    avoid: []
+    legacyNames: []

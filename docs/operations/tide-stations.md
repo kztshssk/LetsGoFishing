@@ -22,8 +22,8 @@
 |---|---|---|
 | `code` | 地点記号（英大文字と数字の 2 文字、主キー） | 地点記号 |
 | `name` | 地点名（50 文字まで） | 掲載地点名（括弧も一覧表どおり。例: `八丈島（八重根）`） |
-| `latitude_deg`、`latitude_min` | 緯度の度（0〜90）と分（0〜59） | 緯度（北緯） |
-| `longitude_deg`、`longitude_min` | 経度の度（0〜180）と分（0〜59） | 経度（東経） |
+| `latitude_degrees`、`latitude_minutes` | 緯度の度（0〜90）と分（0〜59） | 緯度（北緯） |
+| `longitude_degrees`、`longitude_minutes` | 経度の度（0〜180）と分（0〜59） | 経度（東経） |
 | `source_year` | 元にした一覧表の年版 | ページの見出しの年 |
 
 アプリ（`TideStationAdapter`）は要求のたびに表を読むので、表の更新はアプリの再起動なしで反映される。
@@ -66,7 +66,7 @@
 5. 値の行を、次の INSERT 文の後ろにつなぐ
 
    ```sql
-   INSERT INTO tide_station (code, name, latitude_deg, latitude_min, longitude_deg, longitude_min, source_year) VALUES
+   INSERT INTO tide_station (code, name, latitude_degrees, latitude_minutes, longitude_degrees, longitude_minutes, source_year) VALUES
        ('WN', '稚内', 45, 24, 141, 41, 2026),
        ('KE', '枝幸', 44, 56, 142, 35, 2026),
        -- ……一覧表の番号の順にすべての地点……
@@ -90,7 +90,7 @@ PostgreSQL では、Flyway は 1 つのマイグレーションを 1 つのト�
 -- 気象庁「潮位表掲載地点一覧表（2027年）」で観測地点マスタを置き換える
 DELETE FROM tide_station;
 
-INSERT INTO tide_station (code, name, latitude_deg, latitude_min, longitude_deg, longitude_min, source_year) VALUES
+INSERT INTO tide_station (code, name, latitude_degrees, latitude_minutes, longitude_degrees, longitude_minutes, source_year) VALUES
     ('WN', '稚内', 45, 24, 141, 41, 2027),
     -- ……新しい一覧表のすべての地点……
     ('FK', '深浦', 40, 39, 139, 56, 2027);
@@ -102,7 +102,7 @@ INSERT INTO tide_station (code, name, latitude_deg, latitude_min, longitude_deg,
 
 ```sql
 -- 追加された地点
-INSERT INTO tide_station (code, name, latitude_deg, latitude_min, longitude_deg, longitude_min, source_year)
+INSERT INTO tide_station (code, name, latitude_degrees, latitude_minutes, longitude_degrees, longitude_minutes, source_year)
 VALUES ('XX', '新しい地点', 35, 0, 139, 0, 2027);
 
 -- 一覧表からなくなった地点
@@ -110,7 +110,7 @@ DELETE FROM tide_station WHERE code IN ('YY');
 
 -- 名称や座標が変わった地点
 UPDATE tide_station
-SET name = '変更後の名称', latitude_deg = 35, latitude_min = 1, longitude_deg = 139, longitude_min = 2
+SET name = '変更後の名称', latitude_degrees = 35, latitude_minutes = 1, longitude_degrees = 139, longitude_minutes = 2
 WHERE code = 'ZZ';
 
 -- 残った地点を新しい版にそろえる

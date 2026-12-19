@@ -103,7 +103,7 @@
 1. If ある釣り場の波の予報地点が遠方警告の対象である場合, the Spot Comparison Service shall その釣り場の行に、波の値が沖合の状況を表すことと、予報地点までの距離（km）を表示する
 2. While 遠方警告の対象である釣り場の波高で採点するとき, the Spot Comparison Service shall 波高の根拠に予報地点が遠いことを併記する
 3. If ある釣り場の条件データのうち気象（風・降水・天気）・波・潮汐のいずれかの取得状態が欠損である場合, the Spot Comparison Service shall その釣り場の行に欠けているデータの種類を表示する
-4. If ある釣り場の条件データに、保存期限を過ぎた古いデータが使われている場合, the Spot Comparison Service shall その釣り場の行に古いデータであることと、そのデータの取得時刻を表示する
+4. If ある釣り場の条件データに、予報の失効時刻（保存期限）を過ぎ、失効した予報で代用したデータが使われている場合, the Spot Comparison Service shall その釣り場の行に古いデータであることと、そのデータの取得時刻を表示する
 
 ### Requirement 9: 採点パラメータの設定
 **Objective:** As a 運用者, I want 採点のしきい値と重みをプログラムを変えずに調整したい, so that 実際の釣行の感覚に合わせてスコアを育てられる

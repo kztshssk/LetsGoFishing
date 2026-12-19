@@ -6,9 +6,9 @@ services:
   postgres:
     image: postgres:17.12
     environment:
-      POSTGRES_DB: letsfishing
-      POSTGRES_USER: letsfishing
-      POSTGRES_PASSWORD: letsfishing
+      POSTGRES_DB: letsgofishing
+      POSTGRES_USER: letsgofishing
+      POSTGRES_PASSWORD: letsgofishing
     ports:
       - "127.0.0.1:5432:5432"
     volumes:

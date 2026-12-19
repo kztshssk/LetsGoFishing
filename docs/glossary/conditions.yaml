@@ -1,0 +1,1320 @@
+# 用語集の正本（conditions）。形は schema.json、人が読む文書は ./gradlew generateGlossaryDocs で生成する
+context: conditions
+title: 海の条件
+module: com.letsgofishing.conditions
+specs: [marine-conditions]
+scope:
+  packages: [com.letsgofishing.conditions]
+  configPrefixes: [letsgofishing.conditions]
+  tables: [forecast_cache, tide_table_cache, tide_station]
+terms:
+  # ---- 関わる人
+  - ja: 呼び出し元
+    en: null
+    definition: 条件データを要求する他機能（釣り場の比較の画面など）。座標・期間・任意の潮位観測地点コードを渡し、条件データ・取得状態・出典だけを使う。conditions は釣り場の登録情報を直接参照しない
+    kind: concept
+    exposure: internal
+    code: []
+    avoid: []
+    legacyNames: []
+
+  - ja: 運用者
+    en: null
+    definition: 潮位観測地点マスタと、予報の保存期間などの設定（letsgofishing.conditions.*）を管理する人。プログラムを変えずに観測地点マスタを更新できる
+    kind: concept
+    exposure: internal
+    code: []
+    avoid: []
+    legacyNames: []
+
+  # ---- 要求
+  - ja: 条件データの要求
+    en: "ConditionsQuery"
+    definition: 呼び出し元が渡す、座標（緯度・経度、度）・要求の期間の初日と最終日・任意の潮位観測地点コードの組。結果にもそのまま含める
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.ConditionsQuery"
+      - "java:com.letsgofishing.conditions.MarineConditions#query"
+    avoid: []
+    legacyNames: []
+
+  - ja: 要求の期間の初日
+    en: "startDate"
+    definition: 条件データを求める期間（要求の期間）の最初の日（含む）。Asia/Tokyo の暦日。今日から 3 日後までで、最終日より後にはできない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.ConditionsQuery#startDate"
+    avoid:
+      - word: "from"
+        note: 改名した元の名前（要求の期間を受け取る内部の引数。R20）。一般語なので完全一致で照合する。引数名はクラスファイルから読めないので照合には当たらず、記録だけする
+        match: exact
+    legacyNames: []
+
+  - ja: 要求の期間の最終日
+    en: "endDate"
+    definition: 条件データを求める期間（要求の期間）の最後の日（含む）。Asia/Tokyo の暦日。今日から 3 日後までで、初日より前にはできない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.ConditionsQuery#endDate"
+    avoid:
+      - word: "to"
+        note: 改名した元の名前（要求の期間を受け取る内部の引数。R20）。一般語なので完全一致で照合する。引数名はクラスファイルから読めないので照合には当たらず、記録だけする
+        match: exact
+    legacyNames: []
+
+  - ja: 受け付ける最も先の日
+    en: "MAX_DAYS_AHEAD"
+    definition: 要求の期間に含めてよい最も先の日を、今日（Asia/Tokyo）から何日後かで表した値。3（今日から 3 日後まで）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.ConditionsQueryRule#MAX_DAYS_AHEAD"
+    avoid: []
+    legacyNames: []
+
+  - ja: 日本周辺の対象範囲
+    en: "isInArea"
+    definition: 条件データを求められる座標の範囲。北緯 20〜46 度、東経 122〜154 度（両端を含む）。spots の「日本周辺の範囲」と同じ値を conditions も持つ。定数の Min・Max は最小・最大の意味で、観測地点の「分」とは別
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.ConditionsQueryRule#isInArea"
+      - "java:com.letsgofishing.conditions.domain.ConditionsQueryRule#LATITUDE_MIN"
+      - "java:com.letsgofishing.conditions.domain.ConditionsQueryRule#LATITUDE_MAX"
+      - "java:com.letsgofishing.conditions.domain.ConditionsQueryRule#LONGITUDE_MIN"
+      - "java:com.letsgofishing.conditions.domain.ConditionsQueryRule#LONGITUDE_MAX"
+    avoid: []
+    legacyNames: []
+
+  - ja: 条件データの要求の誤り
+    en: "InvalidConditionsQueryException"
+    definition: 条件データの要求が、期間・座標・潮位観測地点コードの決まりに合わないこと。期間の順序、期間の範囲、座標、地点コードの順に確かめ、最初の違反をエラーコード付きで呼び出し元に知らせる
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.InvalidConditionsQueryException"
+    avoid: []
+    legacyNames: []
+
+  - ja: 期間が対象範囲外
+    en: "OUT_OF_WINDOW"
+    definition: 要求の期間が、今日（Asia/Tokyo）より前の日か、今日から 3 日後より先の日を含むこと
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.InvalidConditionsQueryException#OUT_OF_WINDOW"
+      - "error:conditions.out-of-window"
+    avoid: []
+    legacyNames: []
+
+  - ja: 期間の指定の誤り
+    en: "INVALID_PERIOD"
+    definition: 要求の期間の初日が最終日より後であること
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.InvalidConditionsQueryException#INVALID_PERIOD"
+      - "error:conditions.invalid-period"
+    avoid: []
+    legacyNames:
+      - name: "INVALID_PERIOD"
+        where: conditions の公開 API の定数 InvalidConditionsQueryException#INVALID_PERIOD。新しく付ける期間（長さ）の名前には Period を使わないが、公開 API の値として残す
+      - name: "conditions.invalid-period"
+        where: 呼び出し元に返すエラーコード。InvalidConditionsQueryException#INVALID_PERIOD の値で、公開 API の値として残す
+
+  - ja: 座標が対象範囲外
+    en: "OUT_OF_AREA"
+    definition: 要求の座標が日本周辺の対象範囲（北緯 20〜46 度、東経 122〜154 度）の外にあること
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.InvalidConditionsQueryException#OUT_OF_AREA"
+      - "error:conditions.out-of-area"
+    avoid: []
+    legacyNames: []
+
+  - ja: 地点コードの形式の誤り
+    en: "INVALID_STATION_CODE"
+    definition: 指定された潮位観測地点コードが、英大文字・数字の 2 文字の形式に合わないこと
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.InvalidConditionsQueryException#INVALID_STATION_CODE"
+      - "error:conditions.invalid-station-code"
+    avoid: []
+    legacyNames: []
+
+  # ---- 結果
+  - ja: 条件データ
+    en: "MarineConditions"
+    definition: 要求の期間の各日について、1 時間ごとの条件と 1 日ごとの条件、ソースごとの取得状態、波の格子点、潮汐の情報、出典をまとめた結果。名前の Marine は条件データ全体を指し、海洋予報（MARINE）とは別の意味
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.MarineConditions"
+      - "java:com.letsgofishing.conditions.MarineConditionsUseCase#get"
+    avoid: []
+    legacyNames: []
+
+  - ja: 結果の形式の版
+    en: "schemaVersion"
+    definition: 条件データの形式の版。形・単位・値なしの表し方を変えるときに上げる。今は "1"
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.MarineConditions#schemaVersion"
+      - "java:com.letsgofishing.conditions.MarineConditions#SCHEMA_VERSION"
+    avoid: []
+    legacyNames: []
+
+  - ja: 時間別の条件
+    en: "HourlyConditions"
+    definition: 要求の期間の各日 0〜23 時の 1 時間ごとの値（風・降水・天気・波・うねり・潮位）。時刻は Asia/Tokyo。取得元が値を返さなかった項目は値なしにし、0 や番兵値で代用しない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions"
+      - "java:com.letsgofishing.conditions.MarineConditions#hourly"
+    avoid: []
+    legacyNames: []
+
+  - ja: 日別の条件
+    en: "DailyConditions"
+    definition: 要求の期間の各日の値（満潮・干潮、日の出・日の入り、月齢、潮回り）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions"
+      - "java:com.letsgofishing.conditions.MarineConditions#daily"
+    avoid: []
+    legacyNames: []
+
+  # ---- 気象
+  - ja: 風速
+    en: "windSpeedMs"
+    definition: 1 時間ごとの風の速さ（m/s）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#windSpeedMs"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#windSpeedMs"
+    avoid: []
+    legacyNames: []
+
+  - ja: 風向
+    en: "windDirectionDeg"
+    definition: 風が吹いてくる方位。北を 0 度とし、時計回りに増える度。釣り場の海側の方位（岸から海へ向かう方向）とは別の概念
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#windDirectionDeg"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#windDirectionDeg"
+    avoid: []
+    legacyNames: []
+
+  - ja: 最大瞬間風速
+    en: "windGustMs"
+    definition: 1 時間ごとの最大瞬間風速（m/s）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#windGustMs"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#windGustMs"
+    avoid: []
+    legacyNames: []
+
+  - ja: 降水量
+    en: "precipitationMm"
+    definition: 1 時間ごとの降水量（mm）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#precipitationMm"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#precipitationMm"
+    avoid: []
+    legacyNames: []
+
+  - ja: 天気コード
+    en: "weatherCode"
+    definition: 1 時間ごとの天気を表す WMO 天気コード。表示用の日本語の名前への変換は spot-comparison が行う
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#weatherCode"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#weatherCode"
+    avoid: []
+    legacyNames: []
+
+  # ---- 波
+  - ja: 有義波高
+    en: "waveHeightM"
+    definition: 1 時間ごとの有義波高（m）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#waveHeightM"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#waveHeightM"
+    avoid: []
+    legacyNames: []
+
+  - ja: 波向
+    en: "waveDirectionDeg"
+    definition: 波が寄せてくる方位（度）。北を 0 度とし、時計回りに増える
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#waveDirectionDeg"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#waveDirectionDeg"
+    avoid: []
+    legacyNames: []
+
+  - ja: 波の周期
+    en: "wavePeriodS"
+    definition: 1 時間ごとの波の周期（秒）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#wavePeriodS"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#wavePeriodS"
+    avoid: []
+    legacyNames: []
+
+  - ja: うねりの波高
+    en: "swellWaveHeightM"
+    definition: 1 時間ごとのうねりの波高（m）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#swellWaveHeightM"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#swellWaveHeightM"
+    avoid: []
+    legacyNames: []
+
+  - ja: うねりの波向
+    en: "swellWaveDirectionDeg"
+    definition: うねりが寄せてくる方位（度）。北を 0 度とし、時計回りに増える
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#swellWaveDirectionDeg"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#swellWaveDirectionDeg"
+    avoid: []
+    legacyNames: []
+
+  - ja: うねりの周期
+    en: "swellWavePeriodS"
+    definition: 1 時間ごとのうねりの周期（秒）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#swellWavePeriodS"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#swellWavePeriodS"
+    avoid: []
+    legacyNames: []
+
+  - ja: 波の格子点
+    en: "WaveGrid"
+    definition: 波の値がどの地点の予報かを示す情報。海洋予報が実際に値を返した格子点、要求の座標からの距離、遠方の格子点かどうかを持つ。spot-comparison の「予報地点」はこれを指す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.WaveGrid"
+      - "java:com.letsgofishing.conditions.MarineConditions#waveGrid"
+    avoid: []
+    legacyNames: []
+
+  - ja: 格子点
+    en: "gridPoint"
+    definition: 海洋予報が実際に値を返した地点の座標（緯度・経度、度）。要求の座標とは一致しないことがある。値がなければなし
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.WaveGrid#gridPoint"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries#gridPoint"
+    avoid: []
+    legacyNames: []
+
+  - ja: 要求の座標からの距離
+    en: "distanceKm"
+    definition: 要求の座標から、波の格子点または潮位観測地点までの大圏距離（km）。相手の座標がなければなし
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.WaveGrid#distanceKm"
+      - "java:com.letsgofishing.conditions.TideStationRef#distanceKm"
+      - "java:com.letsgofishing.conditions.domain.GeoDistance#distanceKm"
+    avoid: []
+    legacyNames: []
+
+  - ja: 遠方の格子点
+    en: "farFromLocation"
+    definition: 格子点までの距離が遠方とみなす距離以上であること（警告）。そのとき波の値は釣り場の前ではなく沖合の状況を表す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.WaveGrid#farFromLocation"
+    avoid: []
+    legacyNames: []
+
+  - ja: 遠方とみなす距離
+    en: "waveGridWarningDistanceKm"
+    definition: 波の格子点を遠方の格子点とみなす、要求の座標からの距離（km）。既定 5 km。運用者が設定できる
+    kind: concept
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.wave-grid-warning-distance-km"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#waveGridWarningDistanceKm"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#waveGridWarningDistanceKm"
+    avoid: []
+    legacyNames: []
+
+  # ---- 潮汐
+  - ja: 潮汐の情報
+    en: "TideInfo"
+    definition: 結果の潮位と満干をどこから作ったかを示す情報。潮位のソース、潮位の基準面、潮位観測地点、観測地点の選ばれ方、潮位の代替の理由を持つ。1 つの結果の潮位と満干は、すべて 1 つのソースから作る（気象庁の潮位と代替の潮位を混ぜない）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideInfo"
+      - "java:com.letsgofishing.conditions.MarineConditions#tide"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位
+    en: "tideCm"
+    definition: 1 時間ごとの海面の高さ（cm）。気象庁の潮位表なら潮位表基準面からの天文潮位、代替なら海面高度を cm に換算した平均海面からの高さ。どちらかは潮位の基準面で示す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#tideCm"
+      - "java:com.letsgofishing.conditions.TideEvent#tideCm"
+      - "java:com.letsgofishing.conditions.domain.TideTableYear.Day#tideCm"
+    avoid: []
+    legacyNames: []
+
+  - ja: 海面高度
+    en: "seaLevelHeightMslM"
+    definition: 海洋予報が返す、平均海面からの海面の高さ（m）。気象庁の潮位表を使えないときに、cm に換算して代替の潮位にする
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.MarineSeries.Hour#seaLevelHeightMslM"
+    avoid: []
+    legacyNames: []
+
+  - ja: 満潮
+    en: "highTides"
+    definition: その日の満潮の時刻と潮位。1 日に最大 4 回、時刻の昇順。潮位表の空き枠は含めない。潮汐が欠損なら空
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions#highTides"
+      - "java:com.letsgofishing.conditions.domain.TideTableYear.Day#highTides"
+    avoid: []
+    legacyNames: []
+
+  - ja: 干潮
+    en: "lowTides"
+    definition: その日の干潮の時刻と潮位。1 日に最大 4 回、時刻の昇順。潮位表の空き枠は含めない。潮汐が欠損なら空
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions#lowTides"
+      - "java:com.letsgofishing.conditions.domain.TideTableYear.Day#lowTides"
+    avoid: []
+    legacyNames: []
+
+  - ja: 満潮・干潮の 1 回
+    en: "TideEvent"
+    definition: 満潮または干潮の 1 回分の、時刻（Asia/Tokyo）と潮位（cm）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideEvent"
+    avoid: []
+    legacyNames: []
+
+  - ja: 満干が推定値
+    en: "tideEventsEstimated"
+    definition: その日の満潮・干潮を、代替の潮位の 1 時間ごとの値の極大・極小から推定したこと。代替の潮位を使ったときだけ true
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions#tideEventsEstimated"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位のソース
+    en: "TideSource"
+    definition: 結果の潮位と満干を作ったソース。気象庁の潮位表、代替の潮位（Open-Meteo の海面高度）、潮位なし（NONE。どちらも得られない）のどれか
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideSource"
+      - "java:com.letsgofishing.conditions.TideInfo#source"
+      - "java:com.letsgofishing.conditions.TideSource#NONE"
+    avoid: []
+    legacyNames: []
+
+  - ja: 気象庁の潮位表
+    en: "JMA_TIDE_TABLE"
+    definition: 気象庁が公開する、観測地点・年ごとの潮位表（毎時の天文潮位と満干）。潮位の主なソース。ログのソース名は jma-tide-table
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.TideSource#JMA_TIDE_TABLE"
+      - "java:com.letsgofishing.conditions.domain.SourceAttributions#JMA_TIDE_TABLE"
+      - "java:com.letsgofishing.conditions.adapter.out.external.JmaTideTableClient"
+      - "log:jma-tide-table"
+    avoid:
+      - word: "jma-tide"
+        note: 改名した元のログのソース名（R2）。ソース名は外部の API の名前（潮位表）にそろえる。新しい名前 jma-tide-table に単語の列で含まれるので、完全一致で照合する
+        match: exact
+    legacyNames: []
+
+  - ja: 代替の潮位
+    en: "OPEN_METEO_SEA_LEVEL"
+    definition: 気象庁の潮位表から要求の期間の全日の値が得られないとき（観測地点がない、掲載なし、取得の失敗など）に使う、海洋予報の海面高度を cm に換算した潮位。基準面は平均海面で、満干は推定値になる
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideSource#OPEN_METEO_SEA_LEVEL"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位の基準面
+    en: "TideDatum"
+    definition: 潮位が何からの高さかを示す面。潮位表基準面か平均海面のどちらか。潮位のソースが潮位なしなら、なし
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideDatum"
+      - "java:com.letsgofishing.conditions.TideInfo#datum"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位表基準面
+    en: "TIDE_TABLE_DATUM"
+    definition: 気象庁の潮位表の潮位の基準面。平均海面ではない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideDatum#TIDE_TABLE_DATUM"
+    avoid: []
+    legacyNames: []
+
+  - ja: 平均海面
+    en: "MEAN_SEA_LEVEL"
+    definition: 代替の潮位（Open-Meteo の海面高度）の基準面
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideDatum#MEAN_SEA_LEVEL"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位の代替の理由
+    en: "fallbackReason"
+    definition: 気象庁の潮位を使えなかった理由（取得元の問題の値）。使えたならなし。公開 API の名前で、改名しない。使わない語の reason は完全一致で照合するので、この名前には当たらない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TideInfo#fallbackReason"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位表を得られなかった理由
+    en: "unavailableReason"
+    definition: 期間に必要な年の潮位表を得られなかった理由（地点がない、掲載なし、取得の失敗など。取得元の問題の値）。潮位の代替の理由のもとになる。潮位の代替の理由（fallbackReason）に合わせた名前で、改名しない。使わない語の reason は完全一致で照合するので、この名前には当たらない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.TideTableResult#unavailableReason"
+    avoid: []
+    legacyNames: []
+
+  # ---- 潮位観測地点
+  - ja: 潮位観測地点
+    en: "TideStation"
+    definition: 気象庁が潮位表を出している観測地点。地点記号・名称・座標を持つ。全地点の一覧（潮位観測地点マスタ、239 地点）は気象庁の「潮位表掲載地点一覧表」の表記どおりに DB に持ち、運用者が更新する。conditions の中では略して station とも書く
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.domain.TideStation"
+      - "java:com.letsgofishing.conditions.TideStationRef"
+      - "java:com.letsgofishing.conditions.TideInfo#station"
+      - "db:tide_station"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位観測地点コード
+    en: "tideStationCode"
+    definition: 気象庁が潮位観測地点に付けた英大文字・数字の 2 文字の地点記号。呼び出し元は要求で任意に指定でき、指定があればその地点の潮位表を使う。指定のコードは潮位観測地点マスタになくても使う。conditions の中では型の中で型名を繰り返さず code・stationCode とも書く
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.ConditionsQuery#tideStationCode"
+      - "java:com.letsgofishing.conditions.domain.TideStation#code"
+      - "java:com.letsgofishing.conditions.TideStationRef#code"
+      - "java:com.letsgofishing.conditions.domain.TideTableYear#stationCode"
+      - "db:tide_station.code"
+      - "db:tide_table_cache.station_code"
+      - "log-key:stationCode"
+    avoid:
+      - word: "station"
+        note: 改名した元のログのキー（R26）。ログでは stationCode= にそろえる。record の要素の station（潮位観測地点）は正当な名前なので、ログのキーとだけ照合する
+        match: exact
+        target: log-key
+      - word: "code"
+        note: 改名した元のログのキー（R26）。ログでは stationCode= にそろえる。型の中の項目の code（TideStation#code など）は正当な名前なので、ログのキーとだけ照合する
+        match: exact
+        target: log-key
+    legacyNames: []
+
+  - ja: 観測地点の名称
+    en: "name"
+    definition: 潮位観測地点の日本語の名前（例：稚内）。潮位観測地点マスタにない指定のコードなら、なし
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.TideStationRef#name"
+      - "java:com.letsgofishing.conditions.domain.TideStation#name"
+      - "db:tide_station.name"
+    avoid: []
+    legacyNames: []
+
+  - ja: 観測地点の緯度の度
+    en: "latitudeDegrees"
+    definition: 潮位観測地点マスタが一覧表の表記どおりに持つ緯度の度の部分（0〜90）。度への換算（度 + 分 / 60）は conditions が行う
+    kind: concept
+    exposure: operational
+    code:
+      - "db:tide_station.latitude_degrees"
+      - "java:com.letsgofishing.conditions.adapter.out.persistence.TideStationJpaEntity#latitudeDegrees"
+    avoid:
+      - word: "latitude deg"
+        note: 改名した元の列名 latitude_deg（R16）。単位は略さず degrees にする
+    legacyNames: []
+
+  - ja: 観測地点の緯度の分
+    en: "latitudeMinutes"
+    definition: 潮位観測地点マスタが一覧表の表記どおりに持つ緯度の分の部分（0〜59）
+    kind: concept
+    exposure: operational
+    code:
+      - "db:tide_station.latitude_minutes"
+      - "java:com.letsgofishing.conditions.adapter.out.persistence.TideStationJpaEntity#latitudeMinutes"
+    avoid:
+      - word: "latitude_min"
+        note: 改名した元の列名（R16）。Min は最小の意味に読める。最小値の定数（ConditionsQueryRule#LATITUDE_MIN）に当たらないよう、完全一致で照合する
+        match: exact
+      - word: "latitudeMin"
+        note: 改名した元のエンティティの項目名（R16）。完全一致で照合する
+        match: exact
+    legacyNames: []
+
+  - ja: 観測地点の経度の度
+    en: "longitudeDegrees"
+    definition: 潮位観測地点マスタが一覧表の表記どおりに持つ経度の度の部分（0〜180）
+    kind: concept
+    exposure: operational
+    code:
+      - "db:tide_station.longitude_degrees"
+      - "java:com.letsgofishing.conditions.adapter.out.persistence.TideStationJpaEntity#longitudeDegrees"
+    avoid:
+      - word: "longitude deg"
+        note: 改名した元の列名 longitude_deg（R16）。単位は略さず degrees にする
+    legacyNames: []
+
+  - ja: 観測地点の経度の分
+    en: "longitudeMinutes"
+    definition: 潮位観測地点マスタが一覧表の表記どおりに持つ経度の分の部分（0〜59）
+    kind: concept
+    exposure: operational
+    code:
+      - "db:tide_station.longitude_minutes"
+      - "java:com.letsgofishing.conditions.adapter.out.persistence.TideStationJpaEntity#longitudeMinutes"
+    avoid:
+      - word: "longitude_min"
+        note: 改名した元の列名（R16）。Min は最小の意味に読める。最小値の定数（ConditionsQueryRule#LONGITUDE_MIN）に当たらないよう、完全一致で照合する
+        match: exact
+      - word: "longitudeMin"
+        note: 改名した元のエンティティの項目名（R16）。完全一致で照合する
+        match: exact
+    legacyNames: []
+
+  - ja: 一覧表の年版
+    en: "sourceYear"
+    definition: 潮位観測地点マスタの元にした気象庁の「潮位表掲載地点一覧表」の年（例：2026）。翌年の版に更新するときの手がかりで、conditions のコードは使わない
+    kind: concept
+    exposure: operational
+    code:
+      - "db:tide_station.source_year"
+    avoid: []
+    legacyNames: []
+
+  - ja: 観測地点の選ばれ方
+    en: "StationSelection"
+    definition: 結果の潮位観測地点をどう決めたか。要求で指定された地点、要求の座標の最寄りの地点、地点なし（NONE。上限距離の内に地点がない）のどれか
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.StationSelection"
+      - "java:com.letsgofishing.conditions.TideInfo#selection"
+      - "java:com.letsgofishing.conditions.StationSelection#NONE"
+    avoid: []
+    legacyNames: []
+
+  - ja: 指定された地点
+    en: "SPECIFIED"
+    definition: 要求の潮位観測地点コードで指定された地点を使ったこと
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.StationSelection#SPECIFIED"
+    avoid: []
+    legacyNames: []
+
+  - ja: 最寄りの地点
+    en: "NEAREST"
+    definition: 地点の指定がないとき、潮位観測地点マスタから要求の座標に最も近い地点を選んだこと。選択上限距離より遠い地点は選ばない。同じ距離なら地点記号の昇順で先の地点
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.StationSelection#NEAREST"
+      - "java:com.letsgofishing.conditions.domain.NearestStationSelector"
+    avoid: []
+    legacyNames: []
+
+  - ja: 選択上限距離
+    en: "stationMaxDistanceKm"
+    definition: 最寄りの潮位観測地点として選ぶ、要求の座標からの距離の上限（km）。ちょうどの距離の地点は選ぶ。既定 50 km。運用者が設定できる
+    kind: concept
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.station-max-distance-km"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#stationMaxDistanceKm"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#stationMaxDistanceKm"
+    avoid: []
+    legacyNames: []
+
+  # ---- 潮位表の保存
+  - ja: 潮位表
+    en: "TideTableYear"
+    definition: 気象庁の潮位表の 1 地点・1 年分。日ごとの毎時の潮位（潮位表基準面からの cm）と満干を持つ。地点・年ごとに 1 度だけ取得し、以後は保存した本文を使う
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.TideTableYear"
+    avoid: []
+    legacyNames: []
+
+  - ja: 保存した潮位表
+    en: "CachedTideTable"
+    definition: 地点・年ごとに 1 件保存する、潮位表の最後の記録。本文あり・掲載なし・取得の失敗のどれかと、その時刻を持つ。作り直せるデータなので失ってよい
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.application.CachedTideTable"
+      - "db:tide_table_cache"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位表の記録の状態
+    en: "status"
+    definition: 保存した潮位表の記録がどれか。本文あり（FOUND）・掲載なし（NOT_PUBLISHED）・取得の失敗（FAILED）。ログのキー status= はこの意味だけに使う（外部の取得の HTTP の状態コードは httpStatus=）
+    kind: concept
+    exposure: operational
+    code:
+      - "db:tide_table_cache.status"
+      - "log-key:status"
+    avoid: []
+    legacyNames: []
+
+  - ja: 本文あり
+    en: "FOUND"
+    definition: 潮位表の本文を取得でき、保存したこと
+    kind: concept
+    exposure: operational
+    code:
+      - "db-value:tide_table_cache.status=FOUND"
+      - "java:com.letsgofishing.conditions.application.CachedTideTable.Found"
+      - "java:com.letsgofishing.conditions.application.TideTableFetcher.TideTableFetch.Found"
+    avoid: []
+    legacyNames: []
+
+  - ja: 掲載なし
+    en: "NOT_PUBLISHED"
+    definition: その年の潮位表にその地点が掲載されていないこと（取得元が 404 を返した）。潮位表が「無い」のではなく「掲載されていない」。掲載なしの再確認を控える長さのあいだ記録し、同じ潮位表を問い合わせない
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#NOT_PUBLISHED"
+      - "db-value:tide_table_cache.status=NOT_PUBLISHED"
+      - "java:com.letsgofishing.conditions.application.CachedTideTable.NotPublished"
+      - "java:com.letsgofishing.conditions.application.TideTableFetcher.TideTableFetch.NotPublished"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位表の取得の失敗
+    en: "FAILED"
+    definition: 潮位表を取得できなかったこと（時間切れ、取得元の障害、想定外の形式など）。失敗した時刻を記録し、再取得を控える長さのあいだ問い合わせない
+    kind: concept
+    exposure: operational
+    code:
+      - "db-value:tide_table_cache.status=FAILED"
+      - "java:com.letsgofishing.conditions.application.CachedTideTable.Failed"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位表の記録の時刻
+    en: "checkedAt"
+    definition: 保存した潮位表の記録を書いた時刻。本文ありなら取得時刻、掲載なしなら掲載なしを確かめた時刻、取得の失敗なら失敗した時刻
+    kind: instant
+    exposure: operational
+    code:
+      - "db:tide_table_cache.checked_at"
+      - "java:com.letsgofishing.conditions.application.CachedTideTable.NotPublished#checkedAt"
+    avoid: []
+    legacyNames: []
+
+  - ja: 掲載なしの再確認を控える長さ
+    en: "tideNotPublishedTtl"
+    definition: 潮位表が掲載されていなかった地点・年を、もう一度問い合わせるまで待つ長さ。既定 24 時間。掲載なしを確かめた時刻からこの長さが過ぎるちょうどの時刻で、再確認してよくなる
+    kind: duration
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.tide-not-published-ttl"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#tideNotPublishedTtl"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#tideNotPublishedTtl"
+    avoid:
+      - word: "not found"
+        note: 改名した元の名前（設定キー tide-not-found-ttl と項目 tideNotFoundTtl。R6）。潮位表が「無い」のではなく「掲載されていない」。404 の意味に引きずられない
+    legacyNames: []
+
+  - ja: 潮位表の取得の経路
+    en: "via"
+    definition: 解析した潮位表の本文が、保存していたもの（cached）か、取り直したもの（fetched）か。潮位表が想定外の形式だったときのログのキー via= の値として出す
+    kind: concept
+    exposure: operational
+    code:
+      - "log-key:via"
+    avoid:
+      - word: "origin"
+        note: 改名した元のログのキー（R12）。一般語で、幾何の起点（引数名）にも使うので完全一致で照合する（文字列リテラルの中のログのキー origin= にも当たる）
+        match: exact
+    legacyNames: []
+
+  # ---- 予報と保存
+  - ja: 予報の種類
+    en: "ForecastKind"
+    definition: 保存する予報の種類。気象予報か海洋予報
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastKind"
+      - "db:forecast_cache.kind"
+      - "log-key:kind"
+    avoid: []
+    legacyNames: []
+
+  - ja: 気象予報
+    en: "WEATHER"
+    definition: Open-Meteo の気象予報（風・降水・天気）。取得状態では weather（気象）として示す
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastKind#WEATHER"
+      - "db-value:forecast_cache.kind=WEATHER"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries"
+      - "java:com.letsgofishing.conditions.SourceStatuses#weather"
+    avoid: []
+    legacyNames: []
+
+  - ja: 海洋予報
+    en: "MARINE"
+    definition: Open-Meteo の海洋予報（波・うねり・海面高度）。取得状態では waves（波）として示す。条件データ（MarineConditions）の Marine とは別の意味
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastKind#MARINE"
+      - "db-value:forecast_cache.kind=MARINE"
+      - "java:com.letsgofishing.conditions.domain.MarineSeries"
+      - "java:com.letsgofishing.conditions.SourceStatuses#waves"
+    avoid: []
+    legacyNames: []
+
+  - ja: Open-Meteo の気象予報 API
+    en: "open-meteo-forecast"
+    definition: 気象予報を取得する外部の API。ログのソース名は API の名前（forecast）にそろえるので、予報の種類の WEATHER とは名前が違う
+    kind: concept
+    exposure: operational
+    code:
+      - "log:open-meteo-forecast"
+      - "java:com.letsgofishing.conditions.adapter.out.external.OpenMeteoWeatherClient"
+    avoid: []
+    legacyNames: []
+
+  - ja: Open-Meteo の海洋予報 API
+    en: "open-meteo-marine"
+    definition: 海洋予報を取得する外部の API
+    kind: concept
+    exposure: operational
+    code:
+      - "log:open-meteo-marine"
+      - "java:com.letsgofishing.conditions.adapter.out.external.OpenMeteoMarineClient"
+    avoid: []
+    legacyNames: []
+
+  - ja: 予報の取得期間
+    en: "ForecastWindow"
+    definition: 予報を取得して保存する 4 日分の期間。初日（取得するときは今日）から 3 日後まで。毎日ずれる。要求の期間ごとではなく常にこの期間で取得して地点ごとに 1 件保存し、要求の期間は保存した予報から切り出す
+    kind: duration
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastWindow"
+      - "java:com.letsgofishing.conditions.domain.ForecastWindow#covers"
+    avoid: []
+    legacyNames: []
+
+  - ja: 保存した予報の取得期間の初日
+    en: "windowStart"
+    definition: 保存した予報の 4 日分（予報の取得期間）の初日。保存した予報が要求の期間をすべて含むかは、この日からの 4 日分で判定する
+    kind: concept
+    exposure: operational
+    code:
+      - "db:forecast_cache.window_start"
+      - "java:com.letsgofishing.conditions.application.CachedForecast.Saved#windowStart"
+    avoid: []
+    legacyNames: []
+
+  - ja: 同じ地点とみなす座標のキー
+    en: "ForecastKey"
+    definition: 予報を保存するときの地点のキー。緯度・経度を 0.01 度（小数第 2 位）に四捨五入した値で、近接した座標を同じ地点とみなす。予報の種類とこのキーごとに 1 件保存する
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastKey"
+      - "log-key:key"
+    avoid: []
+    legacyNames: []
+
+  - ja: 緯度のキー
+    en: "latitudeKey"
+    definition: 同じ地点とみなす座標のキーの緯度（0.01 度に丸めた値）
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastKey#latitudeKey"
+      - "db:forecast_cache.latitude_key"
+    avoid:
+      - word: "lat key"
+        note: 改名した元の列名 lat_key（R15）。略語は定着したものだけ使う
+    legacyNames: []
+
+  - ja: 経度のキー
+    en: "longitudeKey"
+    definition: 同じ地点とみなす座標のキーの経度（0.01 度に丸めた値）
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.domain.ForecastKey#longitudeKey"
+      - "db:forecast_cache.longitude_key"
+    avoid:
+      - word: "lon key"
+        note: 改名した元の列名 lon_key（R15）。略語は定着したものだけ使う
+    legacyNames: []
+
+  - ja: 保存した予報
+    en: "CachedForecast"
+    definition: 予報の種類と同じ地点とみなす座標のキーごとに 1 件保存する、予報（4 日分の値と取得時刻）と失敗の記録。失敗だけを記録した場合は予報を持たない。作り直せるデータなので失ってよい
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.application.CachedForecast"
+      - "db:forecast_cache"
+    avoid: []
+    legacyNames: []
+
+  - ja: 予報の保存期間
+    en: "forecastTtl"
+    definition: 予報を取得してから、取得元に問い合わせずに保存した予報を再利用する長さ。1〜3 時間で、既定 2 時間。運用者が設定できる
+    kind: duration
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.forecast-ttl"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#forecastTtl"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#forecastTtl"
+    avoid: []
+    legacyNames: []
+
+  - ja: 予報の失効時刻
+    en: "expiry"
+    definition: 保存した予報を再利用できなくなる時刻。取得時刻に予報の保存期間を足して求め、保存はしない。この時刻より前なら（要求の期間をすべて含めば）保存した予報を使う。spot-comparison の「保存期限」はこの時刻
+    kind: instant
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.application.CachedForecastSource#isBeforeExpiry"
+    avoid:
+      - word: "is fresh"
+        note: 改名した元のメソッド名 isFresh（R4）。「新しい」ではなく、失効時刻より前かを判定することを名前で示す
+    legacyNames: []
+
+  - ja: 古いデータの許容期間
+    en: "staleAllowance"
+    definition: 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの長さ。既定 12 時間で、予報の保存期間より長くする。運用者が設定できる
+    kind: duration
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.stale-allowance"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#staleAllowance"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#staleAllowance"
+    avoid: []
+    legacyNames: []
+
+  - ja: 再取得を控える長さ
+    en: "failureBackoff"
+    definition: 取得に失敗した後、同じ予報・潮位表を取得元に問い合わせずに控える長さ。既定 5 分。運用者が設定できる。控える終わりの時刻（期限）や、控えている状態とは別の用語
+    kind: duration
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.failure-backoff"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#failureBackoff"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#failureBackoff"
+    avoid: []
+    legacyNames: []
+
+  - ja: 再取得を控える終わりの時刻
+    en: "retryNotBefore"
+    definition: 予報の取得に失敗したとき、失敗した時刻に再取得を控える長さ（利用上限の待ち時間のほうが長ければそちら）を足した時刻。この時刻より前は、同じ予報を取得元に問い合わせない。潮位表は記録せず、失敗した時刻と再取得を控える長さから判定する
+    kind: instant
+    exposure: operational
+    code:
+      - "db:forecast_cache.retry_not_before"
+      - "java:com.letsgofishing.conditions.application.CachedForecast#retryNotBefore"
+    avoid: []
+    legacyNames: []
+
+  - ja: 再取得を控えている状態
+    en: "BACKING_OFF"
+    definition: 取得に失敗した直後で、再取得を控える終わりの時刻より前（または最後に失敗した時刻から再取得を控える長さが過ぎる前）なので、取得元に問い合わせなかったこと。取得元の問題の値の 1 つとして示す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#BACKING_OFF"
+    avoid: []
+    legacyNames: []
+
+  - ja: 最後に取得に失敗した時刻
+    en: "lastFailedAt"
+    definition: その予報の取得に最後に失敗した時刻。失敗しても保存した予報は消さない
+    kind: instant
+    exposure: operational
+    code:
+      - "db:forecast_cache.last_failed_at"
+      - "java:com.letsgofishing.conditions.application.CachedForecast#lastFailedAt"
+    avoid: []
+    legacyNames: []
+
+  - ja: 利用上限の待ち時間
+    en: "retryAfter"
+    definition: 取得元が利用上限（429）で拒否したとき、Retry-After で示した、次に問い合わせてよいまでの長さ。再取得を控える長さより長ければ、再取得を控える終わりの時刻をこの長さで決める
+    kind: duration
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.application.FetchResult.Failed#retryAfter"
+    avoid: []
+    legacyNames: []
+
+  - ja: 取得の時間切れの長さ
+    en: "httpTimeout"
+    definition: 外部の API の接続と読み取りを待つ長さ。これを過ぎたら取得を打ち切り、時間切れの失敗にする。既定 10 秒
+    kind: duration
+    exposure: operational
+    code:
+      - "config:letsgofishing.conditions.http-timeout"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#httpTimeout"
+    avoid: []
+    legacyNames: []
+
+  # ---- 取得状態
+  - ja: ソースごとの取得状態
+    en: "SourceStatuses"
+    definition: 気象（weather）・波（waves）・潮汐（tide）のソースごとの取得状態の組
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceStatuses"
+      - "java:com.letsgofishing.conditions.MarineConditions#statuses"
+      - "java:com.letsgofishing.conditions.SourceStatuses#tide"
+    avoid: []
+    legacyNames: []
+
+  - ja: 取得状態
+    en: "SourceStatus"
+    definition: 1 つのソースについて、取得状態の種類、使ったデータの取得時刻、古いデータかどうか、取得元の問題をまとめたもの
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceStatus"
+    avoid: []
+    legacyNames: []
+
+  - ja: 取得状態の種類
+    en: "SourceState"
+    definition: 1 つのソースの値を得られたかどうか。正常・欠損・代替のどれか
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceState"
+      - "java:com.letsgofishing.conditions.SourceStatus#state"
+    avoid: []
+    legacyNames: []
+
+  - ja: 正常
+    en: "OK"
+    definition: 値を得られたこと。予報の保存期間内の保存した予報、新しく取得した値、古いデータの許容期間内の保存した予報（古いデータ）のどれかを使った。潮汐では、気象庁の潮位表を保存した潮位表から返したときも、新しく取得したときも正常
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceState#OK"
+    avoid: []
+    legacyNames: []
+
+  - ja: 欠損
+    en: "MISSING"
+    definition: 値を得られなかったこと。そのソースの値はすべて値なしになる
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceState#MISSING"
+    avoid: []
+    legacyNames: []
+
+  - ja: 代替
+    en: "FALLBACK"
+    definition: 本来のソースの代わりに代替のソースを使ったこと。今は潮汐だけで、気象庁の潮位表の代わりに代替の潮位を使ったとき
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceState#FALLBACK"
+    avoid: []
+    legacyNames: []
+
+  - ja: 取得時刻
+    en: "fetchedAt"
+    definition: 使ったデータを取得元から取得した時刻。データがなければなし。潮汐が気象庁の潮位表なら、使った年の潮位表のうち最も古い取得時刻
+    kind: instant
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceStatus#fetchedAt"
+      - "db:forecast_cache.fetched_at"
+      - "java:com.letsgofishing.conditions.application.CachedForecast.Saved#fetchedAt"
+    avoid: []
+    legacyNames: []
+
+  - ja: 古いデータ
+    en: "stale"
+    definition: 予報を取り直せず（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用したこと。古いデータの許容期間内で、要求の期間の 1 日以上を含む保存した予報に限る。予報の保存期間内の予報でも、要求の期間の一部しか含まないために代用したなら古いデータになる。気象庁の潮位表では常に false
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceStatus#stale"
+    avoid: []
+    legacyNames: []
+
+  - ja: 取得元の問題
+    en: "SourceProblem"
+    definition: 欠損・代替・古いデータになった理由。外部の障害（時間切れ・利用上限・取得元の障害・想定外の形式）、再取得を控えている状態、潮位表を使えない理由（近くに観測地点がない・掲載なし・潮位表に期間の一部しかない）のどれか。ログではキー problem= の値として出す
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem"
+      - "java:com.letsgofishing.conditions.SourceStatus#problem"
+      - "java:com.letsgofishing.conditions.application.FetchResult.Failed#problem"
+      - "log-key:problem"
+    avoid:
+      - word: "reason"
+        note: 改名した元の名前（取得の失敗の項目と、潮位表の取得の内部の結果の項目、ログのキー reason=。R13）。一般語なので完全一致で照合する。公開 API の fallbackReason・unavailableReason は改名しない名前で、完全一致なので当たらない。引数名・ローカル変数名の reason は照合の対象外
+        match: exact
+    legacyNames: []
+
+  - ja: 時間切れ
+    en: "TIMEOUT"
+    definition: 外部の障害の 1 つ。取得の時間切れの長さ（既定 10 秒）の内に応答がなかった
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#TIMEOUT"
+    avoid: []
+    legacyNames: []
+
+  - ja: 利用上限
+    en: "RATE_LIMITED"
+    definition: 外部の障害の 1 つ。取得元が利用上限（429）で拒否した
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#RATE_LIMITED"
+    avoid: []
+    legacyNames: []
+
+  - ja: 取得元の障害
+    en: "UPSTREAM_ERROR"
+    definition: 外部の障害の 1 つ。5xx や接続の失敗など。潮位観測地点マスタを読めなかったときにも使う
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#UPSTREAM_ERROR"
+    avoid: []
+    legacyNames: []
+
+  - ja: 想定外の形式
+    en: "MALFORMED_RESPONSE"
+    definition: 外部の障害の 1 つ。取得元の応答が想定した形式でなかった。不正な値は結果に含めない
+    kind: concept
+    exposure: operational
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#MALFORMED_RESPONSE"
+    avoid: []
+    legacyNames: []
+
+  - ja: 近くに観測地点がない
+    en: "NO_STATION_NEARBY"
+    definition: 潮位表を使えない理由の 1 つ。地点の指定がなく、選択上限距離の内に潮位観測地点がない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#NO_STATION_NEARBY"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮位表に期間の一部しかない
+    en: "INCOMPLETE_TABLE"
+    definition: 潮位表を使えない理由の 1 つ。得られた潮位表に、要求の期間の一部の日・時刻しかない
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.SourceProblem#INCOMPLETE_TABLE"
+    avoid: []
+    legacyNames: []
+
+  # ---- 日の出入りと潮回り
+  - ja: 日の出
+    en: "sunrise"
+    definition: 要求の座標での、その日の日の出の時刻（Asia/Tokyo）。計算で求め、外部のソースに依存しない。算出できなければなし
+    kind: instant
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions#sunrise"
+    avoid: []
+    legacyNames: []
+
+  - ja: 日の入り
+    en: "sunset"
+    definition: 要求の座標での、その日の日の入りの時刻（Asia/Tokyo）。計算で求め、外部のソースに依存しない。算出できなければなし
+    kind: instant
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions#sunset"
+    avoid: []
+    legacyNames: []
+
+  - ja: 月齢
+    en: "moonAgeDays"
+    definition: その日の正午（Asia/Tokyo）の、直前の新月からの経過日数（日）。計算で求める
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.DailyConditions#moonAgeDays"
+      - "java:com.letsgofishing.conditions.domain.SunMoonCalculator#moonAgeDays"
+    avoid: []
+    legacyNames: []
+
+  - ja: 潮回り
+    en: "TidePhase"
+    definition: 月齢から決める、その日の潮の大きさの区分。大潮・中潮・小潮・長潮・若潮のどれか。日本語の表記（label）を持つ
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TidePhase"
+      - "java:com.letsgofishing.conditions.DailyConditions#tidePhase"
+    avoid: []
+    legacyNames: []
+
+  - ja: 月齢と潮回りの対応表
+    en: "TidePhaseTable"
+    definition: 月齢（整数に切り捨て、0〜29）から潮回りを引く表。29 以上は大潮。同じ表を docs/architecture/conditions-data-format.md に載せ、一致をテストで確かめる
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.domain.TidePhaseTable"
+    avoid: []
+    legacyNames: []
+
+  - ja: 大潮
+    en: "OOSHIO"
+    definition: 潮回りの 1 つ。満干の差が大きい（月齢 0〜2、14〜17、29 以上）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TidePhase#OOSHIO"
+    avoid: []
+    legacyNames: []
+
+  - ja: 中潮
+    en: "NAKASHIO"
+    definition: 潮回りの 1 つ（月齢 3〜6、12〜13、18〜21、27〜28）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TidePhase#NAKASHIO"
+    avoid: []
+    legacyNames: []
+
+  - ja: 小潮
+    en: "KOSHIO"
+    definition: 潮回りの 1 つ。満干の差が小さい（月齢 7〜9、22〜24）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TidePhase#KOSHIO"
+    avoid: []
+    legacyNames: []
+
+  - ja: 長潮
+    en: "NAGASHIO"
+    definition: 潮回りの 1 つ。小潮の後で、潮の動きがゆるやか（月齢 10、25）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TidePhase#NAGASHIO"
+    avoid: []
+    legacyNames: []
+
+  - ja: 若潮
+    en: "WAKASHIO"
+    definition: 潮回りの 1 つ。長潮の翌日で、潮が大きくなり始める（月齢 11、26）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.TidePhase#WAKASHIO"
+    avoid: []
+    legacyNames: []
+
+  # ---- 出典
+  - ja: 出典
+    en: "Attribution"
+    definition: 条件データの作成に使ったソースの出典。ソース名（Open-Meteo・気象庁）、表示する文、リンク、ライセンス名を持つ。結果には使ったソースの出典を含め、別に本機能が使い得るすべてのソースの出典の一覧も返す
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.Attribution"
+      - "java:com.letsgofishing.conditions.MarineConditions#attributions"
+      - "java:com.letsgofishing.conditions.MarineConditionsUseCase#attributions"
+      - "java:com.letsgofishing.conditions.domain.SourceAttributions"
+    avoid: []
+    legacyNames: []

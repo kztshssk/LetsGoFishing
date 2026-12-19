@@ -62,7 +62,7 @@ erDiagram
 - **作成日時・更新日時の列がない理由**: 要件にないため持たない。必要になったら後方互換のマイグレーションで追加する（[ADR-0016](../adr/0016-flyway-backward-compatible-migration.md)）
 - **同時に編集したときは後勝ち**: 版の列（楽観ロック）は持たない。上書きが問題になったら要件を追加して列を足す
 
-## conditions: 予報・潮位表のキャッシュと観測地点マスタ（`V2__create_conditions_cache.sql`、`V3__create_tide_station.sql`）
+## conditions: 予報・潮位表のキャッシュと観測地点マスタ（`V2__create_conditions_cache.sql`、`V3__create_tide_station.sql`、列名の変更は `V4__rename_conditions_columns.sql`）
 
 3 つの表は `conditions` の永続化アダプタだけが読み書きする。釣り場の表（`spot`）は参照しない。
 
@@ -70,8 +70,8 @@ erDiagram
 erDiagram
   forecast_cache {
     varchar_10 kind PK "WEATHER / MARINE"
-    numeric_5_2 lat_key PK "0.01 度に丸めた緯度"
-    numeric_5_2 lon_key PK "0.01 度に丸めた経度"
+    numeric_5_2 latitude_key PK "0.01 度に丸めた緯度"
+    numeric_5_2 longitude_key PK "0.01 度に丸めた経度"
     date window_start "保存した 4 日分の初日。任意"
     timestamptz fetched_at "取得時刻。任意"
     text payload "系列の JSON。任意"
@@ -88,10 +88,10 @@ erDiagram
   tide_station {
     varchar_2 code PK "地点記号"
     varchar_50 name "地点名"
-    smallint latitude_deg "緯度の度 0〜90（北緯）"
-    smallint latitude_min "緯度の分 0〜59"
-    smallint longitude_deg "経度の度 0〜180（東経）"
-    smallint longitude_min "経度の分 0〜59"
+    smallint latitude_degrees "緯度の度 0〜90（北緯）"
+    smallint latitude_minutes "緯度の分 0〜59"
+    smallint longitude_degrees "経度の度 0〜180（東経）"
+    smallint longitude_minutes "経度の分 0〜59"
     smallint source_year "元にした掲載地点一覧表の年版"
   }
 ```
@@ -100,7 +100,7 @@ erDiagram
 
 | 列 | 意味 | 制約 | 補足 |
 |---|---|---|---|
-| `kind`、`lat_key`、`lon_key` | 予報の種類と、0.01 度に丸めた座標 | 主キー。`kind` は `WEATHER`・`MARINE` の CHECK | 丸めると同じになる近い座標を同じ地点とみなし、外部への問い合わせを減らす（要件 7.1） |
+| `kind`、`latitude_key`、`longitude_key` | 予報の種類と、0.01 度に丸めた座標 | 主キー。`kind` は `WEATHER`・`MARINE` の CHECK | 丸めると同じになる近い座標を同じ地点とみなし、外部への問い合わせを減らす（要件 7.1） |
 | `window_start` | 保存した 4 日分（今日〜3 日後）の初日 | 任意 | 要求の期間を含むかの判定に使う |
 | `fetched_at` | 取得時刻 | 任意 | 保存期間（既定 2 時間）と許容期間（既定 12 時間）の判定に使う。結果の `fetchedAt` になる |
 | `payload` | 時間別の系列の JSON | 任意 | 下の「系列の JSON の形が変わったとき」 |
@@ -121,7 +121,7 @@ erDiagram
 |---|---|---|---|
 | `code` | 地点記号（2 文字） | 主キー | |
 | `name` | 地点名 | NOT NULL | |
-| `latitude_deg`、`latitude_min`、`longitude_deg`、`longitude_min` | 緯度・経度の度と分 | NOT NULL、度と分の範囲の CHECK | 一覧表の表記どおり度・分で持ち、度への換算はアダプタで行う |
+| `latitude_degrees`、`latitude_minutes`、`longitude_degrees`、`longitude_minutes` | 緯度・経度の度と分 | NOT NULL、度と分の範囲の CHECK | 一覧表の表記どおり度・分で持ち、度への換算はアダプタで行う |
 | `source_year` | 元にした掲載地点一覧表の年版 | NOT NULL | 作り方と翌年の版への更新は [潮位観測地点マスタの運用](../operations/tide-stations.md) |
 
 ### 設計上の判断

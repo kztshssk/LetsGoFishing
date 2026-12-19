@@ -1,7 +1,7 @@
 [%autowidth.stretch, cols="h,a"]
 |===
 |Base package
-|`com.letsfishing.spots`
+|`com.letsgofishing.spots`
 |Spring components
 |_Primary ports_
 
