@@ -88,6 +88,30 @@ class GlossaryMarkdownRendererTest {
     }
 
     @Test
+    void モジュールを持つコンテキストの英語名がない用語はコードに名前を持たないと表示する() {
+        GlossaryFile spots = new GlossaryFile(
+                "spots",
+                "釣り場",
+                "com.letsgofishing.spots",
+                List.of("spot-registry"),
+                new Scope(List.of("com.letsgofishing.spots"), List.of(), List.of("spot")),
+                List.of(new Term(
+                        "利用者",
+                        null,
+                        "釣り場を登録して見る人",
+                        TermKind.CONCEPT,
+                        Exposure.INTERNAL,
+                        List.of(),
+                        List.of(),
+                        List.of())));
+
+        String markdown = GlossaryMarkdownRenderer.renderContext(spots);
+
+        assertThat(markdown).contains("| 利用者 | なし（コードに名前を持たない） |");
+        assertThat(markdown).doesNotContain("未定").doesNotContain("null");
+    }
+
+    @Test
     void 用語の表に8項目をYAMLに書いた順に出す() {
         String markdown = GlossaryMarkdownRenderer.renderContext(CONDITIONS);
 

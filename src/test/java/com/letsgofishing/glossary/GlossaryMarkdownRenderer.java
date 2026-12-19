@@ -30,7 +30,11 @@ final class GlossaryMarkdownRenderer {
 
     static final String GENERATE_COMMAND = "./gradlew generateGlossaryDocs";
 
+    /** 英語名が null の用語の表示。モジュールを持たないコンテキスト（comparison）では、design で決めるまで未定。 */
     private static final String UNDECIDED = "未定（spot-comparison の design で決める）";
+
+    /** 英語名が null の用語の表示。モジュールを持つコンテキストでは、コードに名前を持たない業務の概念（出典表示、利用者など）。 */
+    private static final String NO_CODE_NAME = "なし（コードに名前を持たない）";
 
     private static final String NO_MODULE = "なし（コードを持たない）";
 
@@ -71,7 +75,7 @@ final class GlossaryMarkdownRenderer {
             for (Term term : file.terms()) {
                 lines.add(row(
                         cell(term.ja()),
-                        term.en() == null ? UNDECIDED : code(term.en()),
+                        englishName(file, term),
                         kind(term.kind()),
                         cell(term.definition()),
                         exposure(term.exposure()),
@@ -145,6 +149,13 @@ final class GlossaryMarkdownRenderer {
 
     private static String link(GlossaryFile file) {
         return "[%s](%s)".formatted(file.context(), documentFile(file));
+    }
+
+    private static String englishName(GlossaryFile file, Term term) {
+        if (term.en() != null) {
+            return code(term.en());
+        }
+        return file.module() == null ? UNDECIDED : NO_CODE_NAME;
     }
 
     private static String module(GlossaryFile file) {

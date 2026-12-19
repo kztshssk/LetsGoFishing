@@ -96,7 +96,7 @@
   - _Requirements: 5.1, 5.5, 5.6_
 
 - [ ] 5. 用語集の初版
-- [ ] 5.1 core と spots の用語集を書く
+- [x] 5.1 core と spots の用語集を書く
   - research の付録の core・spots の業務の概念を、具体的な日本語・英語名・定義・種類・公開の範囲・コード上の場所・scope で載せる。技術の用語は載せない
   - 改名した元の名前 `bearingDeg` を、完全一致（match: exact）の使わない語として記録する（`seawardBearingDeg` に単語の列で含まれるため）
   - 生成のタスクで文書を作り、書式・照合の検査が成功する
@@ -147,3 +147,4 @@
 - 4.4: 用語集のテストの見本（GlossaryDatabaseConsistencyTest など）と ConditionsMigrationTest の V3 時点の INSERT には、旧い列名が文字列として残る。照合は本番のソースだけなので当たらないが、5.2 で確かめる
 - 4.6: （2026-12-19 に承認を得て、下記を実装に合わせて直した）marine-conditions の requirements 7.6 と、`staleAllowance` の Javadoc（ConditionsSettings、ConditionsProperties）は「再取得に失敗し、保存期間切れ」の狭い言い方のまま。実装は控える期間内の代用と、保存期間内で要求の期間の一部しか含まない場合も stale にする。矛盾ではなく書き漏れ
 - 5.1: レビューでの決定（2026-12-19）。出典表示は core、利用者は spots に `en: null` で載せる。登録・編集・削除・比較対象の切り替えの操作も spots に載せ、編集は `revise`。英語名 `id`・`label` は `spotTypeId`・`spotTypeLabel`、「アプリの時刻の基準」は「アプリのタイムゾーン」、潮位観測地点コードの上書きの定義に英小文字を英大文字にそろえることを書く、保存先の障害（SpotStorageException）を載せる
+- 5.1: 例外の英語名は、照合できる場所に合わせて接尾辞の Exception を付ける場合がある（`SpotStorageException`）。そろえる規則は 6.1 の命名の規約で決める論点

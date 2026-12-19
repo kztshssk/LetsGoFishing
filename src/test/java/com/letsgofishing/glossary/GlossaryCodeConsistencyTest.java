@@ -3,7 +3,6 @@ package com.letsgofishing.glossary;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
@@ -53,8 +52,6 @@ class GlossaryCodeConsistencyTest {
 
     @Test
     void 用語集とコードが食い違わない() {
-        assumeTrue(GlossaryFormatTest.hasYaml(GlossaryLoader.GLOSSARY_DIR), "用語集の YAML がまだありません（初版はタスク 5.x で書く）");
-
         assertConsistent(GlossaryLoader.GLOSSARY_DIR);
     }
 

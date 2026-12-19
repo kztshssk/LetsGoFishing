@@ -4,13 +4,11 @@ import static java.util.stream.Collectors.joining;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.letsgofishing.glossary.Glossary.CodeLocation;
 import com.letsgofishing.glossary.Glossary.GlossaryFile;
 import com.letsgofishing.glossary.Glossary.Term;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,7 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -42,9 +39,6 @@ class GlossaryFormatTest {
 
     @Test
     void 用語集の書式と重複と英語名との対応が正しい() {
-        // 初版の用語集（タスク 5.x）を書くまでは YAML が無いので、検査を飛ばす。書いた後は必ず検査する
-        assumeTrue(hasYaml(GlossaryLoader.GLOSSARY_DIR), "用語集の YAML がまだありません（初版はタスク 5.x で書く）");
-
         assertWellFormed(GlossaryLoader.GLOSSARY_DIR);
     }
 
@@ -147,17 +141,6 @@ class GlossaryFormatTest {
         return term.code().isEmpty()
                 ? "なし"
                 : term.code().stream().map(CodeLocation::notation).collect(joining("、"));
-    }
-
-    static boolean hasYaml(Path dir) {
-        if (!Files.isDirectory(dir)) {
-            return false;
-        }
-        try (Stream<Path> paths = Files.list(dir)) {
-            return paths.anyMatch(p -> p.getFileName().toString().endsWith(".yaml"));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
     }
 
     /** 検査そのものを、一時ディレクトリに置いたテスト用の用語集で確かめる。 */
