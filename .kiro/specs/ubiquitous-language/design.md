@@ -395,7 +395,7 @@ record LegacyName(String name, String where) {}
 
 ## 改名の一覧（要件 5）
 
-承認済みの方針（業界で定着した英語は保ち、日本語を具体化する。期間と期限を区別する）で仕分けた結果。番号は research.md の揺れの候補の番号。
+承認済みの方針（業界で定着した英語は保ち、日本語を具体化する。期間と期限を区別する）で仕分けた結果。番号は research.md の揺れの候補の番号（R24 は初版を作る過程で見つけたもので、research.md にはない）。
 
 | R | 用語（日本語） | 変更 | 範囲 | 主なファイル |
 |---|---|---|---|---|
@@ -410,7 +410,7 @@ record LegacyName(String name, String where) {}
 | R16 | 緯度・経度の度の部分と分の部分 | 列 `latitude_deg`・`latitude_min`・`longitude_deg`・`longitude_min` → `latitude_degrees`・`latitude_minutes`・`longitude_degrees`・`longitude_minutes`。CHECK 制約の名前も列名に合わせて変える。エンティティの項目名も同じ | DB の列と制約、内部 | `V4`、`TideStationJpaEntity`、`TideStationAdapter`、`ConditionsMigrationTest`、`docs/operations/tide-stations.md` の SQL、`data-model.md`、marine-conditions の design.md |
 | R17 | 海側の方位（地図に渡す JSON） | `SpotMapMarker.bearingDeg` → `seawardBearingDeg` | 内部（画面の JSON） | `SpotMapMarker`、`static/js/spots/spot-list-map.js`、関係するテスト |
 | R20 | 要求の期間の初日・最終日 | 内部の引数 `from`・`to` → `startDate`・`endDate`。ただし `ForecastWindow.covers` は、予報の取得期間（`ForecastWindow` 自身の `startDate`・`endDate()`）と区別するため `requestedStartDate`・`requestedEndDate` にする | 内部 | `CachedForecastSource.get`、`TideTableSource.get`、`ForecastWindow.covers`、`MarineConditionsService` |
-| R21 | 釣り場の編集（編集画面の入力で、識別子以外の項目をすべて置き換え、業務ルールを検査し直す） | ユースケースの `update` → `revise`（ドメインの `Spot#revise` にそろえる）。画面の URL `/spots/{id}/edit` と文言のキーの `edit` は「編集画面」の名前なので変えない | 内部 | `ManageSpotsUseCase`、`ManageSpotsService`、`SpotFormController`、テスト、spot-registry の design.md |
+| R24 | 釣り場の編集（編集画面の入力で、識別子以外の項目をすべて置き換え、業務ルールを検査し直す） | ユースケースの `update` → `revise`（ドメインの `Spot#revise` にそろえる）。画面の URL `/spots/{id}/edit` と文言のキーの `edit` は「編集画面」の名前なので変えない | 内部 | `ManageSpotsUseCase`、`ManageSpotsService`、`SpotFormController`、テスト、spot-registry の design.md |
 
 **直さないもの**（用語集に定義を書き分けるだけ）: R5（保存期限 = 予報の失効時刻。spot-comparison の要件 8.4 は承認済みの修正で対応済み）、R7〜R11、R14、R18、R19、R21〜R23。いずれも `naming.md` の規則か用語集の定義で区別する。
 

@@ -90,7 +90,7 @@
   - _Requirements: 5.1, 5.2, 5.6_
 
 - [ ] 4.7 釣り場の編集の英語名を revise にそろえる
-  - ユースケース・サービス・画面のコントローラーの `update` を、ドメインの `Spot#revise` にそろえて `revise` にする（R21）。URL の `/edit` と文言のキーの `edit` は変えない
+  - ユースケース・サービス・画面のコントローラーの `update` を、ドメインの `Spot#revise` にそろえて `revise` にする（R24）。URL の `/edit` と文言のキーの `edit` は変えない
   - spot-registry の design など、改名した名前を参照する文書を直す
   - 全テストと地図の E2E テストが成功し、`update` が spots の本番のコードとテストに残っていない
   - _Requirements: 5.1, 5.5, 5.6_
