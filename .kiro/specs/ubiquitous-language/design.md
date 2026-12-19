@@ -269,7 +269,7 @@ terms:
 | `kind` | ○ | `duration`（期間）、`instant`（期限・時刻）、`concept`（それ以外） |
 | `exposure` | ○ | `internal`（内部）、`operational`（運用）、`external-contract`（外部契約） |
 | `code` | ○（空可） | コード上の場所の一覧（下の書式）。`en` が null なら空 |
-| `avoid` | ○（空可） | 使わない語。`word`、`note`（理由）、任意で `scope`（下）と `match`（`tokens` か `exact`、既定は `tokens`） |
+| `avoid` | ○（空可） | 使わない語。`word`、`note`（理由）、任意で `scope`（下）と `match`（`tokens` か `exact`、既定は `tokens`）と `target`（照合する識別子の種類を絞る。`log-key` ならログのキーとだけ照合する。省けばすべての種類） |
 | `legacyNames` | ○（空可） | 変えられない旧名。`name` と `where`（例: DB の列） |
 
 ファイルの先頭には `context`・`title`・`module`・`specs`・`scope`（`packages`・`configPrefixes`・`tables`）を置く。`scope` は使わない語を照合する既定の範囲で、コンテキストとコード・テーブルの対応を機械的に決める（推測させない）。
@@ -288,7 +288,7 @@ terms:
 
 - **英語名との対応**: すべての場所が実在することに加え、場所のうち少なくとも 1 つが英語名の単語の列を連続して含むことを確かめる。照合する名前は、`java` なら型の単純名と項目名をつないだもの（`TideStation#code` → tide, station, code）、`config` ならキー全体、`db` ならテーブル名と列名、`db-value`・`log`・`error` なら値そのもの、`log-key` ならキーそのもの。これにより、型の中で型名を繰り返さない書き方（`TideStation.code`）や、conditions の中の略（`station_code`）も、英語名どおりの代表の場所が 1 つあれば許される
 - **使わない語の照合のしかた**: `match: tokens`（既定）は、識別子を単語に分けて単語の列が連続して含まれれば当たる。`match: exact` は、識別子（クラス名・項目名・設定キー・列名・文字列リテラル全体・文字列リテラルの中のログのキー）が語と完全に一致したときだけ当たる。新しい名前に元の名前の単語の列が含まれる場合（`jma-tide` と `jma-tide-table`、`bearingDeg` と `seawardBearingDeg`）や、一般語の元の名前（`from`、`reason` など）は `exact` で記録する（要件 5.7 を誤検出なしで満たすため）
-- **使わない語の範囲**: 既定はファイルの `scope`（`packages` の下の本番のクラスとそのソースの文字列リテラル、`configPrefixes` で始まる設定キー、`tables` のテーブル名と列名）。使わない語に `scope: all` を付けると全体を対象にする。一般語（`stale`、`source` など）は使わない語にしない
+- **使わない語の範囲**: 既定はファイルの `scope`（`packages` の下の本番のクラスとそのソースの文字列リテラル、`configPrefixes` で始まる設定キー、`tables` のテーブル名と列名）。使わない語に `scope: all` を付けると全体を対象にする。一般語（`stale`、`source` など）は使わない語にしない。元の名前が、ほかの種類の識別子では正当な名前として残る場合（ログのキーの `station`・`code` と、Java の要素の `station`・`code`）は、`target` で照合する種類を絞る
 
 #### スキーマ（`schema.json`）
 - JSON Schema 2020-12。上の表の必須・型・列挙を定める。`$id` を付けてレジストリに登録する
@@ -397,7 +397,7 @@ record LegacyName(String name, String where) {}
 
 ## 改名の一覧（要件 5）
 
-承認済みの方針（業界で定着した英語は保ち、日本語を具体化する。期間と期限を区別する）で仕分けた結果。番号は research.md の揺れの候補の番号（R24 は初版を作る過程で見つけたもので、research.md にはない）。
+承認済みの方針（業界で定着した英語は保ち、日本語を具体化する。期間と期限を区別する）で仕分けた結果。番号は research.md の揺れの候補の番号（R24〜R26 は初版を作る過程で見つけたもので、research.md にはない）。
 
 | R | 用語（日本語） | 変更 | 範囲 | 主なファイル |
 |---|---|---|---|---|
@@ -413,6 +413,8 @@ record LegacyName(String name, String where) {}
 | R17 | 海側の方位（地図に渡す JSON） | `SpotMapMarker.bearingDeg` → `seawardBearingDeg` | 内部（画面の JSON） | `SpotMapMarker`、`static/js/spots/spot-list-map.js`、関係するテスト |
 | R20 | 要求の期間の初日・最終日 | 内部の引数 `from`・`to` → `startDate`・`endDate`。ただし `ForecastWindow.covers` は、予報の取得期間（`ForecastWindow` 自身の `startDate`・`endDate()`）と区別するため `requestedStartDate`・`requestedEndDate` にする | 内部 | `CachedForecastSource.get`、`TideTableSource.get`、`ForecastWindow.covers`、`MarineConditionsService` |
 | R24 | 釣り場の編集（編集画面の入力で、識別子以外の項目をすべて置き換え、業務ルールを検査し直す） | ユースケースの `update` → `revise`（ドメインの `Spot#revise` にそろえる）。画面の URL `/spots/{id}/edit` と文言のキーの `edit` は「編集画面」の名前なので変えない | 内部 | `ManageSpotsUseCase`、`ManageSpotsService`、`SpotFormController`、テスト、spot-registry の design.md |
+| R25 | HTTP の状態コード（外部の取得のログ） | ExternalCall のログのキー `status=` → `httpStatus=`。`status=` は潮位表の記録の状態（`FOUND`・`NOT_PUBLISHED`・`FAILED`）だけに使う | ログ | `ExternalCall`、各クライアントのテスト |
+| R26 | 潮位観測地点コード（ログのキー） | ログのキー `station=`・`code=` → `stationCode=`（`JmaTideTableClient` の `stationCode=` にそろえる） | ログ | `TideTableSource`、`TideTableCacheAdapter`、`TideStationAdapter`、テスト |
 
 **直さないもの**（用語集に定義を書き分けるだけ）: R5（保存期限 = 予報の失効時刻。spot-comparison の要件 8.4 は承認済みの修正で対応済み）、R7〜R11、R14、R18、R19、R21〜R23。いずれも `naming.md` の規則か用語集の定義で区別する。
 
