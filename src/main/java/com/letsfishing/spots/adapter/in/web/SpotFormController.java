@@ -109,7 +109,7 @@ class SpotFormController {
     }
 
     @PostMapping("/spots/{id}")
-    ModelAndView update(
+    ModelAndView revise(
             @PathVariable UUID id,
             @Valid @ModelAttribute(FORM_ATTRIBUTE) SpotForm form,
             BindingResult bindingResult,
@@ -122,7 +122,7 @@ class SpotFormController {
         }
         try {
             // 観測地点コードの空欄は null として渡し、上書きを解除する（5.3）。対象がなければ 404（5.4）
-            manageSpots.update(spotId, form.toDraft());
+            manageSpots.revise(spotId, form.toDraft());
         } catch (DuplicateSpotNameException e) {
             addEditTarget(model, findSpot(spotId));
             return rejectDuplicateName(bindingResult);

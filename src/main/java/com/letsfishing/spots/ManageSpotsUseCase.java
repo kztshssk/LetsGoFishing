@@ -26,7 +26,7 @@ public interface ManageSpotsUseCase {
      * @throws DuplicateSpotNameException 名前が重複している（自分自身は除く）
      * @throws SpotStorageException 保存先の障害
      */
-    void update(SpotId id, SpotDraft draft);
+    void revise(SpotId id, SpotDraft draft);
 
     /**
      * 比較対象フラグを切り替える。

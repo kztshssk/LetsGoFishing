@@ -98,14 +98,14 @@ class ManageSpotsServiceTest {
         assertThat(repository.findAll()).hasSize(1);
     }
 
-    // ---- update ----
+    // ---- revise ----
 
     @Test
     void 編集すると識別子を変えずに内容を置き換える() {
         Spot original = spot("あじ浜");
         repository.with(original);
 
-        service.update(original.id(), draft("さば港", "テトラ帯", true, "tk"));
+        service.revise(original.id(), draft("さば港", "テトラ帯", true, "tk"));
 
         Spot saved = stored(original.id());
         assertThat(saved.name().value()).isEqualTo("さば港");
@@ -120,7 +120,7 @@ class ManageSpotsServiceTest {
         Spot original = spot("あじ浜");
         repository.with(original);
 
-        service.update(original.id(), draft(" あじ浜", "メモ", false, null));
+        service.revise(original.id(), draft(" あじ浜", "メモ", false, null));
 
         assertThat(stored(original.id()).memo()).isEqualTo("メモ");
     }
@@ -130,7 +130,7 @@ class ManageSpotsServiceTest {
         Spot target = spot("あじ浜");
         repository.with(target, spot("さば港"));
 
-        assertThatThrownBy(() -> service.update(target.id(), draft("さば港")))
+        assertThatThrownBy(() -> service.revise(target.id(), draft("さば港")))
                 .isInstanceOf(DuplicateSpotNameException.class);
         assertThat(stored(target.id()).name().value()).isEqualTo("あじ浜");
     }
@@ -139,7 +139,7 @@ class ManageSpotsServiceTest {
     void 編集対象がなければ見つからない例外にする() {
         SpotId missing = SpotId.generate();
 
-        assertThatThrownBy(() -> service.update(missing, draft("あじ浜"))).isInstanceOf(SpotNotFoundException.class);
+        assertThatThrownBy(() -> service.revise(missing, draft("あじ浜"))).isInstanceOf(SpotNotFoundException.class);
         assertThat(repository.findAll()).isEmpty();
     }
 
@@ -148,7 +148,7 @@ class ManageSpotsServiceTest {
         Spot original = Spot.register(SpotId.generate(), draft("あじ浜", "メモ", false, "TK"));
         repository.with(original);
 
-        service.update(original.id(), draft("あじ浜", "", false, ""));
+        service.revise(original.id(), draft("あじ浜", "", false, ""));
 
         assertThat(stored(original.id()).tideStationCode()).isNull();
         assertThat(stored(original.id()).memo()).isNull();

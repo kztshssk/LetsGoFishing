@@ -280,7 +280,7 @@ sequenceDiagram
         C->>M: isNameAvailable
         C-->>B: 422 フォームを入力値付きで再表示
     else 入力の誤りがない
-        C->>M: register or update
+        C->>M: register or revise
         M->>R: existsByName
         alt 名前が重複
             M-->>C: DuplicateSpotNameException
@@ -302,7 +302,7 @@ sequenceDiagram
     end
 ```
 
-- 編集で対象がすでに削除されていたときは、`ManageSpotsUseCase.update` が `SpotNotFoundException` を投げ、`SpotWebExceptionHandler` が 404 の「見つかりません」画面を返す（5.4）
+- 編集で対象がすでに削除されていたときは、`ManageSpotsUseCase.revise` が `SpotNotFoundException` を投げ、`SpotWebExceptionHandler` が 404 の「見つかりません」画面を返す（5.4）
 - 入力の誤りがあるときも重複を確かめるのは、エラーのある項目をすべて示すため（2.9）
 
 ### 地図による方位の指定（ブラウザの中）
@@ -355,7 +355,7 @@ stateDiagram-v2
 | 4.5 | 比較対象フラグの切り替え | SpotListController、comparison-toggle.html | `ManageSpotsUseCase.changeComparisonTarget`、PUT /spots/{id}/comparison-target | – |
 | 4.6 | 他の利用者の変更が見える | SpotPersistenceAdapter、PostgreSQL | 要求ごとに DB から読む | – |
 | 5.1 | 現在の値のフォームと地図 | SpotFormController、form.html、spot-form-map.js | GET /spots/{id}/edit | – |
-| 5.2 | 編集の検証と保存 | SpotFormController、ManageSpotsService | `ManageSpotsUseCase.update` | 登録と編集の保存 |
+| 5.2 | 編集の検証と保存 | SpotFormController、ManageSpotsService | `ManageSpotsUseCase.revise` | 登録と編集の保存 |
 | 5.3 | 観測地点コードの解除 | SpotForm、ManageSpotsService | 空欄 → `null` | 登録と編集の保存 |
 | 5.4 | 編集対象がない | ManageSpotsService、SpotWebExceptionHandler、not-found.html | `SpotNotFoundException` | 登録と編集の保存 |
 | 5.5 | 自分の名前は重複にしない | ManageSpotsService、SpotRepository | `existsByName(name, excluding)` | 登録と編集の保存 |
@@ -499,7 +499,7 @@ public interface ManageSpotsUseCase {
     /** @throws SpotNotFoundException 対象がない
      *  @throws DuplicateSpotNameException 名前が重複している（自分自身は除く）
      *  @throws SpotStorageException 保存先の障害 */
-    void update(SpotId id, SpotDraft draft);
+    void revise(SpotId id, SpotDraft draft);
 
     /** @throws SpotNotFoundException 対象がない */
     SpotView changeComparisonTarget(SpotId id, boolean comparisonTarget);
@@ -542,7 +542,7 @@ public final class SpotStorageException extends RuntimeException {
 }
 ```
 - 事前条件: `SpotDraft` は入力アダプタの検証を通っている。通っていない値はドメインの生成で `IllegalArgumentException`（想定外の失敗）になる
-- 事後条件: `register` は新しい `SpotId` を返す。`update` と `changeComparisonTarget` はコミット後に他の利用者の読み取りに反映される（4.6）
+- 事後条件: `register` は新しい `SpotId` を返す。`revise` と `changeComparisonTarget` はコミット後に他の利用者の読み取りに反映される（4.6）
 
 **実装メモ**
 - 連携: `ManageSpotsService` は `config/SpotsConfig` で `@Bean` として生成する。`@Transactional` の代理（CGLIB）のため、クラスと公開メソッドを `final` にしない

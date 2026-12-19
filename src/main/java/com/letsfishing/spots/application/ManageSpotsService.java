@@ -42,7 +42,7 @@ public class ManageSpotsService implements ManageSpotsUseCase {
     }
 
     @Override
-    public void update(SpotId id, SpotDraft draft) {
+    public void revise(SpotId id, SpotDraft draft) {
         Spot current = find(id);
         requireNameNotUsed(SpotName.of(draft.name()), id);
         repository.save(current.revise(draft));

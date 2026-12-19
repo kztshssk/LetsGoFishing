@@ -359,7 +359,7 @@ class SpotFormControllerTest {
                 .doesNotContain("同じ名前の釣り場がすでにあります")
                 .contains("hx-delete=\"/spots/" + ID_A + "\"");
         verify(manageSpots).isNameAvailable("城ヶ島の磯", new SpotId(ID_A));
-        verify(manageSpots, never()).update(any(), any());
+        verify(manageSpots, never()).revise(any(), any());
     }
 
     @Test
@@ -445,7 +445,7 @@ class SpotFormControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.SEE_OTHER).hasHeader("Location", "/spots");
         verify(manageSpots)
-                .update(
+                .revise(
                         new SpotId(ID_A),
                         new SpotDraft(
                                 "相模湾の堤防", new Coordinates(35.1, 139.6), SpotType.BREAKWATER, 180, null, true, "QS"));
@@ -458,7 +458,7 @@ class SpotFormControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.SEE_OTHER);
         ArgumentCaptor<SpotDraft> draft = ArgumentCaptor.forClass(SpotDraft.class);
-        verify(manageSpots).update(eq(new SpotId(ID_A)), draft.capture());
+        verify(manageSpots).revise(eq(new SpotId(ID_A)), draft.capture());
         assertThat(draft.getValue().tideStationCode()).isNull();
     }
 
@@ -483,7 +483,7 @@ class SpotFormControllerTest {
     @Test
     void 編集の保存のときの重複は編集の送信先と削除の操作を保って422で再表示する() {
         given(findSpots.findById(new SpotId(ID_A))).willReturn(Optional.of(savedSpotA()));
-        willThrow(new DuplicateSpotNameException("相模湾の堤防")).given(manageSpots).update(eq(new SpotId(ID_A)), any());
+        willThrow(new DuplicateSpotNameException("相模湾の堤防")).given(manageSpots).revise(eq(new SpotId(ID_A)), any());
 
         MvcTestResult result = validPost("/spots/" + ID_A).exchange();
 
@@ -526,7 +526,7 @@ class SpotFormControllerTest {
     void 編集の保存先の障害も入力値を保ったまま編集の送信先で503で再表示する() {
         willThrow(new SpotStorageException("failed to save spot", new IllegalStateException("db down")))
                 .given(manageSpots)
-                .update(eq(new SpotId(ID_A)), any());
+                .revise(eq(new SpotId(ID_A)), any());
 
         MvcTestResult result = validPost("/spots/" + ID_A).exchange();
 
@@ -541,7 +541,7 @@ class SpotFormControllerTest {
     void 存在しない釣り場の編集の保存は見つからない旨を404で出す() {
         willThrow(new SpotNotFoundException(new SpotId(ID_A)))
                 .given(manageSpots)
-                .update(eq(new SpotId(ID_A)), any());
+                .revise(eq(new SpotId(ID_A)), any());
 
         MvcTestResult result = validPost("/spots/" + ID_A).exchange();
 
