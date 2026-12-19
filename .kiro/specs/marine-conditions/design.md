@@ -27,7 +27,7 @@
 - **`conditions` モジュール**: 外部ソースからの取得と正規化、キャッシュ、観測地点マスタ、潮位表の解析、日の出・日の入りと潮回りの算出、結果の組み立て
 - **公開 API**: `MarineConditionsUseCase`、受け渡し用の `ConditionsQuery`、`MarineConditions` とそれを構成する `record`・列挙、`InvalidConditionsQueryException`。他のモジュールには名前付きインターフェース `conditions::query` で渡す（`@NamedInterface("query")`。名前なしのインターフェースも公開されたまま残る）
 - **保存領域**: `forecast_cache`、`tide_table_cache`、`tide_station` の 3 つの表とマイグレーション（V2、V3。列名の変更は V4）
-- **設定**: `letsfishing.conditions.*`（保存期間、許容期間、警告距離、選択上限距離、控える期間、時間切れ、接続先 URL）
+- **設定**: `letsgofishing.conditions.*`（保存期間、許容期間、警告距離、選択上限距離、控える期間、時間切れ、接続先 URL）
 - **人向けの文書**: 条件データの形式と潮回りの対応表（`docs/architecture/conditions-data-format.md`）
 
 ### 対象外
@@ -129,7 +129,7 @@ graph TB
 
 ## ファイル構成の計画
 
-Java のパスは `src/main/java/com/letsfishing/` からの相対で示す。
+Java のパスは `src/main/java/com/letsgofishing/` からの相対で示す。
 
 ### ディレクトリ構成
 
@@ -208,14 +208,14 @@ conditions/
 │           └── SeriesJson.java        # WeatherSeries / MarineSeries と JSON の文字列の変換（Jackson）
 └── config/
     ├── ConditionsConfig.java          # ユースケースの Bean、RestClient（時間切れ）、設定の受け渡し
-    └── ConditionsProperties.java      # @ConfigurationProperties("letsfishing.conditions")、起動時に検証
+    └── ConditionsProperties.java      # @ConfigurationProperties("letsgofishing.conditions")、起動時に検証
 
 src/main/resources/db/migration/
 ├── V2__create_conditions_cache.sql    # forecast_cache、tide_table_cache
 ├── V3__create_tide_station.sql        # tide_station と、2026 年版の掲載地点の初期データ（一覧表の度・分をそのまま写す）
 └── V4__rename_conditions_columns.sql # 列名と CHECK 制約の名前を略さない名前に変える（ubiquitous-language の改名）
 
-src/test/java/com/letsfishing/conditions/
+src/test/java/com/letsgofishing/conditions/
 ├── domain/        # 各ドメインの部品の単体テスト
 ├── application/   # MarineConditionsServiceTest、CachedForecastSourceTest、TideTableSourceTest（出力 port のフェイク）
 ├── adapter/out/   # 外部 API（MockRestServiceServer）、永続化（Testcontainers）
@@ -230,7 +230,7 @@ docs/operations/tide-stations.md             # 人向け: 観測地点マスタ�
 
 ### 変更するファイル
 - `build.gradle.kts` — commons-suncalc を `implementation` に追加する
-- `src/main/resources/application.yml` — `letsfishing.conditions.*` の既定値を足す（画面を持たないので文言のファイルは足さない）
+- `src/main/resources/application.yml` — `letsgofishing.conditions.*` の既定値を足す（画面を持たないので文言のファイルは足さない）
 - `docs/architecture/data-model.md` — ER 図に conditions の 3 つの表を足す
 - `docs/architecture/generated/` — `./gradlew architectureDocs` で生成し直す（ADR-0018）
 - `.kiro/steering/tech.md` — 天文計算のライブラリ（commons-suncalc）を記す
@@ -397,7 +397,7 @@ flowchart TB
 
 ##### サービスのインターフェース
 ```java
-package com.letsfishing.conditions;
+package com.letsgofishing.conditions;
 
 @PrimaryPort
 public interface MarineConditionsUseCase {
@@ -595,7 +595,7 @@ public final class InvalidConditionsQueryException extends BusinessException {
 | 要件 | 7.1、7.2、7.3、7.6、8.1、8.2 |
 
 ```java
-package com.letsfishing.conditions.application;
+package com.letsgofishing.conditions.application;
 
 /** T は WeatherSeries か MarineSeries。ForecastCache が種類ごとに find・save を持つので、種類ごとのファクトリで作る。 */
 public final class CachedForecastSource<T> {
@@ -638,7 +638,7 @@ public sealed interface FetchResult<T> {
 #### 出力 port
 
 ```java
-package com.letsfishing.conditions.application;
+package com.letsgofishing.conditions.application;
 
 @SecondaryPort
 public interface WeatherForecastFetcher {
@@ -731,16 +731,16 @@ public interface TideStationRepository {
 
 | キー | 既定値 | 検証 | 要件 |
 |---|---|---|---|
-| `letsfishing.conditions.forecast-ttl` | `2h` | 1 時間以上 3 時間以下 | 7.2 |
-| `letsfishing.conditions.stale-allowance` | `12h` | 保存期間より長い | 7.6 |
-| `letsfishing.conditions.failure-backoff` | `5m` | 正 | error-handling.md |
-| `letsfishing.conditions.tide-not-published-ttl` | `24h` | 正 | 7.5 |
-| `letsfishing.conditions.wave-grid-warning-distance-km` | `5` | 正 | 3.3 |
-| `letsfishing.conditions.station-max-distance-km` | `50` | 正 | 4.3 |
-| `letsfishing.conditions.http-timeout` | `10s` | 正 | 8.3 |
-| `letsfishing.conditions.weather-base-url` | `https://api.open-meteo.com` | URL | 10.4 |
-| `letsfishing.conditions.marine-base-url` | `https://marine-api.open-meteo.com` | URL | 10.4 |
-| `letsfishing.conditions.jma-base-url` | `https://www.data.jma.go.jp` | URL | 10.4 |
+| `letsgofishing.conditions.forecast-ttl` | `2h` | 1 時間以上 3 時間以下 | 7.2 |
+| `letsgofishing.conditions.stale-allowance` | `12h` | 保存期間より長い | 7.6 |
+| `letsgofishing.conditions.failure-backoff` | `5m` | 正 | error-handling.md |
+| `letsgofishing.conditions.tide-not-published-ttl` | `24h` | 正 | 7.5 |
+| `letsgofishing.conditions.wave-grid-warning-distance-km` | `5` | 正 | 3.3 |
+| `letsgofishing.conditions.station-max-distance-km` | `50` | 正 | 4.3 |
+| `letsgofishing.conditions.http-timeout` | `10s` | 正 | 8.3 |
+| `letsgofishing.conditions.weather-base-url` | `https://api.open-meteo.com` | URL | 10.4 |
+| `letsgofishing.conditions.marine-base-url` | `https://marine-api.open-meteo.com` | URL | 10.4 |
+| `letsgofishing.conditions.jma-base-url` | `https://www.data.jma.go.jp` | URL | 10.4 |
 
 - `@Validated` で起動時に検証し、誤りがあれば起動を失敗させる（error-handling.md「設定の誤りは起動時に止める」）
 - ユースケースには `ConditionsSettings`（素の Java の `record`）にして渡す

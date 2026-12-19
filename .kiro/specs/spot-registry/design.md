@@ -140,7 +140,7 @@ graph TB
 
 ## ファイル構成の計画
 
-ベースパッケージは `com.letsfishing` とする。Java のパスは `src/main/java/com/letsfishing/` からの相対で示す。
+ベースパッケージは `com.letsgofishing` とする。Java のパスは `src/main/java/com/letsgofishing/` からの相対で示す。
 
 ### ディレクトリ構成
 
@@ -154,8 +154,8 @@ graph TB
 ├── compose.yaml                   # ローカルの PostgreSQL 17（名前付きボリュームでデータを残す）
 └── docs/architecture/generated/   # Documenter の出力（.puml、.adoc）と変換した SVG。手で編集しない
 
-src/main/java/com/letsfishing/
-├── LetsFishingApplication.java    # 起動クラス（@SpringBootApplication）
+src/main/java/com/letsgofishing/
+├── LetsGoFishingApplication.java    # 起動クラス（@SpringBootApplication）
 ├── core/
 │   ├── package-info.java          # @ApplicationModule(type = OPEN)
 │   ├── AppTime.java               # 時刻の基準（Asia/Tokyo の ZoneId）
@@ -163,7 +163,7 @@ src/main/java/com/letsfishing/
 │   ├── Coordinates.java           # 緯度・経度の値（地球上の範囲だけを守る）
 │   ├── config/
 │   │   ├── CoreConfig.java        # Clock、NavigationRegistry、RequestIdFilter の Bean
-│   │   └── LetsFishingWebProperties.java # letsfishing.web.*（トップページの遷移先）
+│   │   └── LetsGoFishingWebProperties.java # letsgofishing.web.*（トップページの遷移先）
 │   └── web/
 │       ├── NavigationItem.java    # ヘッダーのリンク（表示名、パス、並び順）
 │       ├── NavigationRegistry.java # NavigationItem の Bean を集めて並べる
@@ -236,7 +236,7 @@ src/main/resources/
         ├── spots/spot-form-map.js # フォームの地図（位置、ドラッグ、矢印、方位の指定）
         └── spots/spot-list-map.js # 一覧の地図（マーカー、ポップアップ、全体の表示）
 
-src/test/java/com/letsfishing/
+src/test/java/com/letsgofishing/
 ├── ModularityTest.java            # Spring Modulith の verify()、spots::query の構成
 ├── ArchitectureDocumentationTest.java # Documenter で図と Canvas を生成する（architectureDocs タスクだけで実行）
 ├── HexagonalArchitectureTest.java # jMolecules + ArchUnit の規約
@@ -248,7 +248,7 @@ src/test/java/com/letsfishing/
     ├── adapter/in/web/            # SpotFormControllerTest、SpotListControllerTest（@WebMvcTest）
     └── adapter/out/persistence/   # SpotPersistenceAdapterTest（Testcontainers）
 
-src/e2eTest/java/com/letsfishing/spots/
+src/e2eTest/java/com/letsgofishing/spots/
 └── SpotRegistryE2ETest.java       # Playwright for Java。地図の操作と一覧の動き
 ```
 
@@ -258,7 +258,7 @@ src/e2eTest/java/com/letsfishing/spots/
 ### 実装で追加したファイル（実装後に同期）
 上の計画に加えて、実装の中で次を足した。どれも計画の責務の範囲内で、境界は変えていない。
 - **テンプレート**: `templates/spots/fragments/delete-button.html`（一覧と編集画面で共有する削除の操作）、`templates/error/4xx.html`（404 以外の要求の誤り）
-- **テスト（src/test）**: `LetsFishingApplicationTests`、`core/web/ErrorPagesTest`（実サーバーでのエラー画面。MockMvc ではエラーの転送を再現できない）、`core/web/RequestIdFilterTest`、core の値と設定の単体テスト、`spots/` の公開 API の単体テスト、`spots/SpotsApplicationIntegrationTest`（アプリ全体の起動）、`SpotPersistenceAdapterFailureTest`（例外の変換）、`SpotPersistenceRestartTest`（再起動しても保持、8.6）
+- **テスト（src/test）**: `LetsGoFishingApplicationTests`、`core/web/ErrorPagesTest`（実サーバーでのエラー画面。MockMvc ではエラーの転送を再現できない）、`core/web/RequestIdFilterTest`、core の値と設定の単体テスト、`spots/` の公開 API の単体テスト、`spots/SpotsApplicationIntegrationTest`（アプリ全体の起動）、`SpotPersistenceAdapterFailureTest`（例外の変換）、`SpotPersistenceRestartTest`（再起動しても保持、8.6）
 - **E2E（src/e2eTest）**: `e2e/E2ETestBase`（外部への要求の遮断とタイルのスタブ）と、流れごとに分けた `SpotRegistrationE2ETest`、`SpotListE2ETest`
 - **ビルド**: `generateArchitectureDocs`・`architectureDocs`（PlantUML の専用の configuration）、`playwrightInstall`・`e2eTest`。e2e のソースのコンパイルは `check` に含める
 
@@ -376,7 +376,7 @@ stateDiagram-v2
 | 8.4 | 必要なタイルだけ取得 | base-map.js | 標準の TileLayer | – |
 | 8.5 | 初回起動で保存領域を用意 | Flyway、V1__create_spot.sql、compose.yaml | – | – |
 | 8.6 | 再起動しても保持 | PostgreSQL、compose.yaml の名前付きボリューム | – | – |
-| 8.7 | トップページは一覧 | HomeController、LetsFishingWebProperties | GET / → /spots | – |
+| 8.7 | トップページは一覧 | HomeController、LetsGoFishingWebProperties | GET / → /spots | – |
 | 8.8 | 認証なし | （Spring Security を入れない） | – | – |
 | 8.9 | 存在しない画面 | error/404.html、GlobalExceptionHandler | – | – |
 | 8.10 | 後続の画面も同じ骨格 | layout.html、NavigationRegistry | `layout(title, content, scripts)` | – |
@@ -420,7 +420,7 @@ stateDiagram-v2
 
 ##### サービスのインターフェース
 ```java
-package com.letsfishing.spots;
+package com.letsgofishing.spots;
 
 @PrimaryPort
 @NamedInterface("query")   // 他のモジュールに渡すのはこの型と SpotView、SpotId、SpotType だけ
@@ -488,7 +488,7 @@ public enum SpotType {
 
 ##### サービスのインターフェース
 ```java
-package com.letsfishing.spots;
+package com.letsgofishing.spots;
 
 @PrimaryPort
 public interface ManageSpotsUseCase {
@@ -605,7 +605,7 @@ public final class SpotStorageException extends RuntimeException {
 
 ##### サービスのインターフェース
 ```java
-package com.letsfishing.spots.application;
+package com.letsgofishing.spots.application;
 
 @SecondaryPort
 public interface SpotRepository {
@@ -712,7 +712,7 @@ public interface SpotRepository {
 - `<head>` で htmx、`htmx-setup.js`、`app.css` を読み込む。Leaflet は地図のある画面だけが `scripts` で読み込む
 
 ```java
-package com.letsfishing.core.web;
+package com.letsgofishing.core.web;
 
 public record NavigationItem(String label, String path, int order) {}
 
@@ -730,7 +730,7 @@ public final class NavigationRegistry {
 | 役割 | トップページ、存在しない画面、想定外の失敗、要求 ID |
 | 要件 | 8.7、8.9（あわせて steering の error-handling.md） |
 
-- `HomeController`: `GET /` を `letsfishing.web.home-path`（既定 `/spots`）へ相対リダイレクトする（8.7）。`core` は `spots` の型に依存しない
+- `HomeController`: `GET /` を `letsgofishing.web.home-path`（既定 `/spots`）へ相対リダイレクトする（8.7）。`core` は `spots` の型に依存しない
 - `error/404.html`: Spring Boot の既定のエラー処理（`BasicErrorController`）が、存在しない画面のときに描く。共通レイアウトの中に「ページが見つかりません」とトップへの導線を出す（8.9）
 - `GlobalExceptionHandler`: `@ControllerAdvice` の最も低い優先度で `Exception` を受け、ERROR のログ（スタックトレース付き）を1回出し、500 を返す。htmx の要求（`HX-Request` ヘッダー）なら `fragments/error-panel`、そうでなければ `error/5xx` を描き、要求 ID だけを表示する。Spring MVC の 4xx の例外（`ErrorResponse` を実装するもの）は扱わず、既定の処理に任せる
 - `RequestIdFilter`: `X-Amzn-Trace-Id` があればそれを、なければ新しい UUID を MDC の `requestId` と要求の属性に入れる。要求が終わったら MDC から消す
@@ -786,7 +786,7 @@ public final class NavigationRegistry {
 | `server.error.include-stacktrace`、`include-message` | `never` | error-handling.md |
 | `management.endpoint.health.probes.enabled` | `true` | ALB のヘルスチェック（`/actuator/health/readiness`） |
 | `logging.structured.format.console`（prod） | `ecs` | 構造化ログ（JSON）。`requestId` を含める |
-| `letsfishing.web.home-path` | `/spots` | トップページの遷移先（8.7） |
+| `letsgofishing.web.home-path` | `/spots` | トップページの遷移先（8.7） |
 
 - ローカル（`local`）: `spring-boot-docker-compose` が `compose.yaml` の PostgreSQL を起動して接続する。データは名前付きボリュームに残る（8.6）
 - 本番（`prod`）: DB の接続先と資格情報は環境変数（ECS のタスク定義の `secrets`）から受け取る

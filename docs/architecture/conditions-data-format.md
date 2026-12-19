@@ -2,7 +2,7 @@
 
 `conditions` モジュールが返す条件データ（`MarineConditions`）の読み方。下流の機能（spot-comparison の比較画面と採点）は、この文書と公開 API の型だけを頼りにし、`conditions` の内部の実装に依存しない。
 
-- 形式の正本はコードの公開 API（`com.letsfishing.conditions` パッケージ直下の record と列挙）。設計は `.kiro/specs/marine-conditions/design.md`（「conditions の公開 API」）、調べた根拠は `.kiro/specs/marine-conditions/research.md` にある
+- 形式の正本はコードの公開 API（`com.letsgofishing.conditions` パッケージ直下の record と列挙）。設計は `.kiro/specs/marine-conditions/design.md`（「conditions の公開 API」）、調べた根拠は `.kiro/specs/marine-conditions/research.md` にある
 - この文書に公開 API の型の名前、record の項目名、列挙の値がすべて載っていることは、単体テスト（`ConditionsDataFormatDocumentTest`）が確かめる。型や項目を変えるときは、この文書も同じ変更で直す
 
 ## 形式の版

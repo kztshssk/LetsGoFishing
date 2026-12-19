@@ -25,7 +25,7 @@
 ### この spec が持つもの
 - **用語集**: `docs/glossary/` の正本（コンテキストごとの YAML）、スキーマ（`schema.json`）、生成した Markdown（コンテキストごとと索引）
 - **命名の規約**: `.kiro/steering/naming.md`（訳し方、改名の規則、DB の命名規則、用語集の使い方）と、CLAUDE.md の既定の steering への登録
-- **用語集の検査**: `src/test/java/com/letsfishing/glossary/` のテストと、生成のための Gradle タスク `generateGlossaryDocs`
+- **用語集の検査**: `src/test/java/com/letsgofishing/glossary/` のテストと、生成のための Gradle タスク `generateGlossaryDocs`
 - **判断の記録**: ADR-0019
 - **改名**: 下の「改名の一覧」に挙げた名前の変更と、マイグレーション V4（列名と制約名の変更）
 
@@ -43,7 +43,7 @@
 ### 再検証が必要になる変更
 - `schema.json` の項目や「公開の範囲」の値を変えるとき — すべてのコンテキストの YAML と生成した文書
 - `naming.md` の改名の規則を変えるとき — 以後の spec の改名の進め方
-- 設定キー `letsfishing.conditions.tide-not-published-ttl` の名前 — deployment（本番の環境変数。今は既定値だけで、環境変数は設定していない）
+- 設定キー `letsgofishing.conditions.tide-not-published-ttl` の名前 — deployment（本番の環境変数。今は既定値だけで、環境変数は設定していない）
 - 列名の変更（V4）— deployment（ADR-0016 の後方互換のマイグレーション。リリース前なので 1 回で行う）
 - comparison の英語名を決めるとき — spot-comparison の design で `comparison.yaml` を更新する
 
@@ -52,7 +52,7 @@
 ### 既存のアーキテクチャとの関係
 - 文書とコードの照合は、既存の `ConditionsDataFormatDocumentTest`（ArchUnit で公開 API を集める）と `TidePhaseTableTest`（文書の表を読む）と同じ型で作る
 - 生成は、既存の `generateArchitectureDocs` と同じく「タグを付けたテストを、専用の Test 型のタスクで動かす」形にする。違いは、生成物と commit 済みの内容のずれを、通常の `test` で検出すること
-- 用語集の検査はアプリのモジュール（core・spots・conditions）に属さない。テストのパッケージ `com.letsfishing.glossary` に置く（`ModularityTest`・`HexagonalArchitectureTest` は本番のクラスだけを対象にするので影響しない）
+- 用語集の検査はアプリのモジュール（core・spots・conditions）に属さない。テストのパッケージ `com.letsgofishing.glossary` に置く（`ModularityTest`・`HexagonalArchitectureTest` は本番のクラスだけを対象にするので影響しない）
 
 ### 構成
 
@@ -134,7 +134,7 @@ docs/glossary/
 
 docs/adr/0019-ubiquitous-language-glossary.md  # 判断の記録
 
-src/test/java/com/letsfishing/glossary/
+src/test/java/com/letsgofishing/glossary/
 ├── Glossary.java                       # 用語集のモデル（record: GlossaryFile、Term、CodeLocation、AvoidedWord、Exposure）
 ├── GlossaryLoader.java                 # YAML を読み、スキーマで検査し、モデルにする
 ├── GlossaryMarkdownRenderer.java       # モデルから Markdown の文字列を作る（純粋な関数）
@@ -240,11 +240,11 @@ flowchart LR
 # docs/glossary/conditions.yaml
 context: conditions                # コンテキストの id（ファイル名と同じ）
 title: 海の条件                     # 表示名
-module: com.letsfishing.conditions # コードのモジュール。comparison は null
+module: com.letsgofishing.conditions # コードのモジュール。comparison は null
 specs: [marine-conditions]         # この語を持つ spec
 scope:                             # 使わない語を照合する既定の範囲（comparison は空）
-  packages: [com.letsfishing.conditions]
-  configPrefixes: [letsfishing.conditions]
+  packages: [com.letsgofishing.conditions]
+  configPrefixes: [letsgofishing.conditions]
   tables: [forecast_cache, tide_table_cache, tide_station]
 terms:
   - ja: 掲載なしの再確認を控える長さ
@@ -253,8 +253,8 @@ terms:
     kind: duration                 # 期間 / 期限 / それ以外（下の表）
     exposure: operational          # internal / operational / external-contract
     code:
-      - "config:letsfishing.conditions.tide-not-published-ttl"
-      - "java:com.letsfishing.conditions.config.ConditionsProperties#tideNotPublishedTtl"
+      - "config:letsgofishing.conditions.tide-not-published-ttl"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#tideNotPublishedTtl"
     avoid:
       - word: "not found"
         note: 潮位表が「無い」のではなく「掲載されていない」。404 の意味に引きずられない
@@ -278,8 +278,8 @@ terms:
 
 | 種類 | 例 | 検査のしかた |
 |---|---|---|
-| `java` | `java:com.letsfishing.conditions.SourceStatus#stale` | クラス（`#` なし）か、項目・record の要素・メソッド・列挙値（`#` 以降）が本番のクラスにある |
-| `config` | `config:letsfishing.conditions.failure-backoff` | `application.yml` を平らにしたキーにある |
+| `java` | `java:com.letsgofishing.conditions.SourceStatus#stale` | クラス（`#` なし）か、項目・record の要素・メソッド・列挙値（`#` 以降）が本番のクラスにある |
+| `config` | `config:letsgofishing.conditions.failure-backoff` | `application.yml` を平らにしたキーにある |
 | `db` | `db:forecast_cache.retry_not_before` | 適用後の DB にテーブル（`.` なし）か列がある |
 | `db-value` | `db-value:tide_table_cache.status=NOT_PUBLISHED` | その列の CHECK 制約の定義に値がある |
 | `log` | `log:jma-tide-table` | `src/main/java` の文字列リテラルにある |
@@ -299,7 +299,7 @@ terms:
 #### Glossary（モデル）
 
 ```java
-package com.letsfishing.glossary;
+package com.letsgofishing.glossary;
 
 record GlossaryFile(String context, String title, @Nullable String module, List<String> specs,
                     Scope scope, List<Term> terms) {}
@@ -363,7 +363,7 @@ record LegacyName(String name, String where) {}
 
 #### GlossaryCodeConsistencyTest
 - 要件 3.1、3.2、3.4。DB 以外を扱い、Spring を起動しない
-- 照合の材料: ArchUnit で `com.letsfishing` の本番のクラス（クラス名、項目、メソッド、列挙値）、`application.yml` を平らにした設定キー、`src/main/java` の文字列リテラル（ログのソース名とエラーコードの照合のため）
+- 照合の材料: ArchUnit で `com.letsgofishing` の本番のクラス（クラス名、項目、メソッド、列挙値）、`application.yml` を平らにした設定キー、`src/main/java` の文字列リテラル（ログのソース名とエラーコードの照合のため）
 - `java`・`config`・`log`・`error` の場所が実在することを確かめる（3.1）。英語名との対応は `GlossaryFormatTest` が判定する。`en` が null の用語は除く（3.4）
 - 使わない語: ファイルの `scope` の `packages`・`configPrefixes` の範囲（`scope: all` なら全体）の識別子（クラス名・項目・メソッド・列挙値・設定キー・文字列リテラルの中の英字の語）を単語に分け、使わない語の単語の列が現れたら、語と場所を示して失敗する（3.2）。テストのコードとコメントは対象にしない
 

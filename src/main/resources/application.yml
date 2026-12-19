@@ -1,7 +1,7 @@
 # 共通の設定。環境ごとの違いは application-local.yml と application-prod.yml に置く。
 spring:
   application:
-    name: letsfishing
+    name: letsgofishing
   profiles:
     # ./gradlew bootRun だけでローカルの構成で起動する
     default: local
@@ -35,7 +35,7 @@ management:
       probes:
         enabled: true
 
-letsfishing:
+letsgofishing:
   web:
     # トップページ（/）の遷移先
     home-path: /spots

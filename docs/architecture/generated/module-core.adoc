@@ -1,11 +1,11 @@
 [%autowidth.stretch, cols="h,a"]
 |===
 |Base package
-|`com.letsfishing.core`
+|`com.letsgofishing.core`
 |Spring components
 |_Configuration properties_
 
-* `c.l.c.config.LetsFishingWebProperties`
+* `c.l.c.config.LetsGoFishingWebProperties`
 
 _Others_
 

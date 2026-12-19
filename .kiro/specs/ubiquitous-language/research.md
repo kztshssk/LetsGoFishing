@@ -87,7 +87,7 @@
 
 ### 付録: 調査の生データ（2026-12-16）
 
-略記: `C/`=`src/main/java/com/letsfishing/conditions/`、`S/`=`.../spots/`、`K/`=`.../core/`。範囲の「内」は内部（公開 API を含む）、「運」は運用（設定キー・ログ・DB）。
+略記: `C/`=`src/main/java/com/letsgofishing/conditions/`、`S/`=`.../spots/`、`K/`=`.../core/`。範囲の「内」は内部（公開 API を含む）、「運」は運用（設定キー・ログ・DB）。
 
 #### A. 業務の概念
 
@@ -97,7 +97,7 @@
 | 座標（緯度・経度） | `Coordinates(latitude, longitude)`、DB の `latitude`/`longitude` | 内（公開 API） |
 | アプリの時間帯（Asia/Tokyo） | `AppTime.ZONE` | 内 |
 | 業務例外・エラーコード | `BusinessException.code` | 内 |
-| トップページの遷移先 | `letsfishing.web.home-path`、`LetsFishingWebProperties` | 運 |
+| トップページの遷移先 | `letsgofishing.web.home-path`、`LetsGoFishingWebProperties` | 運 |
 | 出典表示（共通フッター） | i18n `core.footer.*` | 内 |
 
 **spots**

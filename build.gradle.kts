@@ -5,7 +5,7 @@ plugins {
     id("com.diffplug.spotless") version "8.12.0"
 }
 
-group = "com.letsfishing"
+group = "com.letsgofishing"
 version = "0.0.1-SNAPSHOT"
 
 java {

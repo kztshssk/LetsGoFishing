@@ -76,14 +76,14 @@ spots / conditions / comparison ──► core
 public interface SpotSource { List<SpotSummary> findComparisonTargets(); }
 
 // comparison/adapter/out/spots/SpotSourceAdapter.java — OK: 出力アダプタが spots の入力 port を呼ぶ
-import com.letsfishing.spots.FindSpotsUseCase;
+import com.letsgofishing.spots.FindSpotsUseCase;
 
 // comparison/application/CompareSpotsService.java — NG: ユースケースが他モジュールを直接呼ぶ
-import com.letsfishing.spots.FindSpotsUseCase;               // 違反（出力 port を通す）
+import com.letsgofishing.spots.FindSpotsUseCase;               // 違反（出力 port を通す）
 
 // conditions/domain/TidePhaseCalculator.java — NG: ドメインが Spring やアダプタに依存する
 import org.springframework.stereotype.Component;               // 違反（domain は素の Java）
-import com.letsfishing.conditions.adapter.out.persistence.TideCacheRepository; // 違反
+import com.letsgofishing.conditions.adapter.out.persistence.TideCacheRepository; // 違反
 ```
 
 ## 組み立てとライフサイクル

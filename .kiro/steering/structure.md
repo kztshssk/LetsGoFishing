@@ -1,6 +1,6 @@
 # プロジェクト構成
 
-> ベースパッケージは `com.letsfishing`（spot-registry で確定）。詳細なパスは各 spec の design で確定させ、確定したらこのファイルと同期する。
+> ベースパッケージは `com.letsgofishing`（spot-registry で確定）。詳細なパスは各 spec の design で確定させ、確定したらこのファイルと同期する。
 > 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0004](../../docs/adr/0004-feature-modules-hexagonal.md)、[ADR-0005](../../docs/adr/0005-three-domains-one-way-dependency.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 構成の考え方
@@ -18,7 +18,7 @@ roadmap の「境界の方針」に合わせて、変更される理由が異な
 ## ディレクトリのパターン
 
 ### 機能パッケージ
-**置き場所**: `src/main/java/com.letsfishing/<feature>/`
+**置き場所**: `src/main/java/com.letsgofishing/<feature>/`
 **目的**: 1つの領域に属するドメイン、ユースケース、アダプタ、組み立てを1か所にまとめる
 **例**:
 ```
@@ -74,8 +74,8 @@ import java.time.ZonedDateTime;
 
 import org.springframework.stereotype.Service;
 
-import com.letsfishing.spots.FindSpotsUseCase;      // 他領域は公開 API だけを使う（出力アダプタの中で）
-import com.letsfishing.conditions.HourlyConditions; // 他領域の受け渡し用 record は使ってよい
+import com.letsgofishing.spots.FindSpotsUseCase;      // 他領域は公開 API だけを使う（出力アダプタの中で）
+import com.letsgofishing.conditions.HourlyConditions; // 他領域の受け渡し用 record は使ってよい
 ```
 
 - 他の領域のサブパッケージ（ドメイン、アダプタ、エンティティ）は import しない

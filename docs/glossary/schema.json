@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://letsfishing.example/glossary/schema.json",
+  "$id": "https://letsgofishing.example/glossary/schema.json",
   "title": "用語集（コンテキストごとのファイル）",
   "description": "docs/glossary/<コンテキスト>.yaml の形。正本は YAML で、人が読む Markdown は ./gradlew generateGlossaryDocs で生成する（ADR-0019）",
   "type": "object",
