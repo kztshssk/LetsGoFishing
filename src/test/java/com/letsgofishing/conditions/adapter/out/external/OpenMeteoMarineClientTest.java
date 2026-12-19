@@ -226,7 +226,7 @@ class OpenMeteoMarineClientTest {
             assertThat(event.getFormattedMessage())
                     .contains("source=open-meteo-marine")
                     .contains("problem=UPSTREAM_ERROR")
-                    .contains("status=500")
+                    .contains("httpStatus=500 ")
                     .contains("elapsedMs=")
                     .contains("latitude=34.92")
                     .contains("longitude=139.83")
@@ -270,7 +270,7 @@ class OpenMeteoMarineClientTest {
             assertThat(event.getFormattedMessage())
                     .contains("source=open-meteo-marine")
                     .contains("problem=MALFORMED_RESPONSE")
-                    .contains("status=200");
+                    .contains("httpStatus=200 ");
         });
     }
 

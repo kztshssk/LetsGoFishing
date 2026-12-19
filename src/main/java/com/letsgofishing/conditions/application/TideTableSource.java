@@ -203,7 +203,7 @@ public final class TideTableSource {
             return Optional.of(parsed);
         } catch (IllegalArgumentException e) {
             log.warn(
-                    "JMA tide table is malformed: source=jma-tide-table problem={} via={} station={} year={} detail={}",
+                    "JMA tide table is malformed: source=jma-tide-table problem={} via={} stationCode={} year={} detail={}",
                     SourceProblem.MALFORMED_RESPONSE,
                     via,
                     stationCode,

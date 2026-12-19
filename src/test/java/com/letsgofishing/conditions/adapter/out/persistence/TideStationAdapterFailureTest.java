@@ -71,7 +71,9 @@ class TideStationAdapterFailureTest {
         assertThat(adapter.findByCode("WN")).isEmpty();
 
         assertSingleWarn("QueryTimeoutException");
-        assertThat(logs.list.getFirst().getFormattedMessage()).contains("WN");
+        assertThat(logs.list.getFirst().getFormattedMessage())
+                .contains("stationCode=WN ")
+                .doesNotContain(" code=");
     }
 
     @Test

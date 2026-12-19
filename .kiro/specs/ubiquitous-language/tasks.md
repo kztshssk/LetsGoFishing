@@ -95,7 +95,7 @@
   - 全テストと地図の E2E テストが成功し、`update` が spots の本番のコードとテストに残っていない
   - _Requirements: 5.1, 5.5, 5.6_
 
-- [ ] 4.8 ログのキーの名前をそろえる
+- [x] 4.8 ログのキーの名前をそろえる
   - ExternalCall のログのキー `status=` を `httpStatus=` にする（R25）。`status=` は潮位表の記録の状態だけに残す
   - 潮位観測地点コードのログのキー `station=`・`code=` を `stationCode=` にそろえる（R26）
   - ログを確かめるテストを先に新しいキーに直し、全テストが成功する。改名した文書（steering の error-handling.md など）もそろえる

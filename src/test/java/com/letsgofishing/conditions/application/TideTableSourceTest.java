@@ -445,6 +445,9 @@ class TideTableSourceTest {
                         .contains("source=jma-tide-table ")
                         .contains("problem=MALFORMED_RESPONSE ")
                         .contains("via=fetched ")
+                        .contains("stationCode=MR ")
+                        .contains("year=2026")
+                        .doesNotContain("station=")
                         .doesNotContain("origin=")
                         .doesNotContain("reason=");
             });
@@ -462,6 +465,9 @@ class TideTableSourceTest {
                 assertThat(event.getFormattedMessage())
                         .contains("source=jma-tide-table ")
                         .contains("via=cached ")
+                        .contains("stationCode=MR ")
+                        .contains("year=2026")
+                        .doesNotContain("station=")
                         .doesNotContain("origin=")
                         .doesNotContain("reason=");
             });

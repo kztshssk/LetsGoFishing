@@ -51,7 +51,7 @@ public class TideStationAdapter implements TideStationRepository {
             return jpaRepository.findById(code).map(TideStationAdapter::toDomain);
         } catch (DataAccessException | TransactionException e) {
             log.warn(
-                    "Tide station master read failed, continuing without station: code={} detail={}",
+                    "Tide station master read failed, continuing without station: stationCode={} detail={}",
                     code,
                     PersistenceFailures.detail(e));
             return Optional.empty();

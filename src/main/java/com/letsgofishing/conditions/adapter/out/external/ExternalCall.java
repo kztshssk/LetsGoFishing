@@ -107,7 +107,7 @@ final class ExternalCall {
             T expected = outcome.expected();
             if (expected != null) {
                 log.info(
-                        "External source answered with expected status: source={} status={} elapsedMs={} {}",
+                        "External source answered with expected status: source={} httpStatus={} elapsedMs={} {}",
                         source,
                         status.get(),
                         elapsedMillis(start),
@@ -136,7 +136,7 @@ final class ExternalCall {
             Failure failure, @Nullable Integer status, long start, String target, String detail) {
         SourceProblem problem = failure.problem();
         log.warn(
-                "External source failed: source={} problem={} status={} elapsedMs={} {} detail={}",
+                "External source failed: source={} problem={} httpStatus={} elapsedMs={} {} detail={}",
                 source,
                 problem,
                 status == null ? "-" : status,

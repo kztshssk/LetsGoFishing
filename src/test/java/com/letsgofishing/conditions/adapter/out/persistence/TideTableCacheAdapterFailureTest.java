@@ -85,7 +85,10 @@ class TideTableCacheAdapterFailureTest {
 
         assertThat(logs.list).hasSize(2).allSatisfy(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
-            assertThat(event.getFormattedMessage()).contains("QS").contains("2026");
+            assertThat(event.getFormattedMessage())
+                    .contains("stationCode=QS ")
+                    .contains("year=2026")
+                    .doesNotContain("station=");
         });
     }
 
@@ -116,7 +119,10 @@ class TideTableCacheAdapterFailureTest {
 
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
-            assertThat(event.getFormattedMessage()).contains("QS").contains("2026");
+            assertThat(event.getFormattedMessage())
+                    .contains("stationCode=QS ")
+                    .contains("year=2026")
+                    .doesNotContain("station=");
         });
     }
 
@@ -133,8 +139,9 @@ class TideTableCacheAdapterFailureTest {
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
-                    .contains("QS")
-                    .contains("2026")
+                    .contains("stationCode=QS ")
+                    .contains("year=2026")
+                    .doesNotContain("station=")
                     .contains(exceptionName);
         });
     }

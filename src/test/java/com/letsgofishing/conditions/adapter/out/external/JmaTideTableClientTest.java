@@ -128,7 +128,8 @@ class JmaTideTableClientTest {
             assertThat(event.getLevel()).isEqualTo(Level.INFO);
             assertThat(event.getFormattedMessage())
                     .contains("source=jma-tide-table ")
-                    .contains("status=404")
+                    .contains("httpStatus=404 ")
+                    .doesNotContain(" status=")
                     .contains("elapsedMs=")
                     .contains("stationCode=MR")
                     .contains("year=2027")
@@ -149,7 +150,7 @@ class JmaTideTableClientTest {
             assertThat(event.getFormattedMessage())
                     .contains("source=jma-tide-table ")
                     .contains("problem=UPSTREAM_ERROR")
-                    .contains("status=500")
+                    .contains("httpStatus=500 ")
                     .contains("stationCode=MR")
                     .contains("year=2026")
                     .doesNotContain("secret-body");

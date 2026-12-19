@@ -185,7 +185,8 @@ class OpenMeteoWeatherClientTest {
         assertThat(event.getFormattedMessage())
                 .contains("source=open-meteo-forecast")
                 .contains("problem=UPSTREAM_ERROR")
-                .contains("status=500")
+                .contains("httpStatus=500 ")
+                .doesNotContain(" status=")
                 .contains("elapsedMs=")
                 .contains("latitude=34.92")
                 .contains("longitude=139.83")
@@ -208,7 +209,7 @@ class OpenMeteoWeatherClientTest {
         assertFailed(client.fetch(LOCATION, START, END), SourceProblem.UPSTREAM_ERROR, null);
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
-            assertThat(event.getFormattedMessage()).contains("status=404");
+            assertThat(event.getFormattedMessage()).contains("httpStatus=404 ");
         });
     }
 
@@ -223,7 +224,7 @@ class OpenMeteoWeatherClientTest {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
                     .contains("problem=RATE_LIMITED")
-                    .contains("status=429");
+                    .contains("httpStatus=429 ");
         });
     }
 
@@ -264,7 +265,7 @@ class OpenMeteoWeatherClientTest {
         assertFailed(result, SourceProblem.TIMEOUT, null);
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
-            assertThat(event.getFormattedMessage()).contains("problem=TIMEOUT").contains("status=-");
+            assertThat(event.getFormattedMessage()).contains("problem=TIMEOUT").contains("httpStatus=- ");
         });
     }
 
@@ -295,7 +296,8 @@ class OpenMeteoWeatherClientTest {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
                     .contains("problem=MALFORMED_RESPONSE")
-                    .contains("status=200");
+                    .contains("httpStatus=200 ")
+                    .doesNotContain(" status=");
         });
     }
 

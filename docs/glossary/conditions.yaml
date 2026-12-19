@@ -543,7 +543,6 @@ terms:
       - "java:com.letsgofishing.conditions.TideStationRef"
       - "java:com.letsgofishing.conditions.TideInfo#station"
       - "db:tide_station"
-      - "log-key:station"
     avoid: []
     legacyNames: []
 

@@ -83,7 +83,7 @@ public class TideTableCacheAdapter implements TideTableCache {
             case FOUND -> {
                 if (content == null) {
                     log.warn(
-                            "Tide table cache has FOUND row without content, treated as not recorded: station={} year={}",
+                            "Tide table cache has FOUND row without content, treated as not recorded: stationCode={} year={}",
                             entity.getKey().stationCode(),
                             entity.getKey().year());
                     yield Optional.empty();
@@ -95,7 +95,7 @@ public class TideTableCacheAdapter implements TideTableCache {
             default -> {
                 // 表の CHECK 制約で起きないが、起きても取り直せるよう記録なしにする
                 log.warn(
-                        "Tide table cache has unknown status, treated as not recorded: station={} year={} status={}",
+                        "Tide table cache has unknown status, treated as not recorded: stationCode={} year={} status={}",
                         entity.getKey().stationCode(),
                         entity.getKey().year(),
                         entity.getStatus());
@@ -114,7 +114,7 @@ public class TideTableCacheAdapter implements TideTableCache {
 
     private static void warnDatabaseFailure(String operation, String stationCode, int year, RuntimeException e) {
         log.warn(
-                "Tide table cache {} failed, continuing without cache: station={} year={} detail={}",
+                "Tide table cache {} failed, continuing without cache: stationCode={} year={} detail={}",
                 operation,
                 stationCode,
                 year,
