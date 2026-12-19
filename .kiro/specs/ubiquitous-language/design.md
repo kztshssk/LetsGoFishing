@@ -347,7 +347,7 @@ record LegacyName(String name, String where) {}
 
 - `static String renderContext(GlossaryFile file)`: 見出し、対応する spec、用語の表（日本語・英語名・種類・定義・公開の範囲・コード上の場所・使わない語・旧名）。用語は YAML に書いた順（人が意味のまとまりで並べる）に出す
 - `static String renderIndex(List<GlossaryFile> files)`: コンテキストと spec と module の対応の表、各ファイルへのリンク、「この文書は生成物。正本は YAML、生成は `./gradlew generateGlossaryDocs`」の注記
-- 英語名が `null` の用語は「未定（spot-comparison の design で決める）」と出す（1.7）
+- 英語名が `null` の用語は、モジュールを持たないコンテキスト（comparison）では「未定（spot-comparison の design で決める）」と出し（1.7）、モジュールを持つコンテキストでは「なし（コードに名前を持たない）」と出す
 - 改行は `\n`、末尾の改行は 1 つ。生成日時は入れない
 
 #### GlossaryFormatTest
@@ -410,6 +410,7 @@ record LegacyName(String name, String where) {}
 | R16 | 緯度・経度の度の部分と分の部分 | 列 `latitude_deg`・`latitude_min`・`longitude_deg`・`longitude_min` → `latitude_degrees`・`latitude_minutes`・`longitude_degrees`・`longitude_minutes`。CHECK 制約の名前も列名に合わせて変える。エンティティの項目名も同じ | DB の列と制約、内部 | `V4`、`TideStationJpaEntity`、`TideStationAdapter`、`ConditionsMigrationTest`、`docs/operations/tide-stations.md` の SQL、`data-model.md`、marine-conditions の design.md |
 | R17 | 海側の方位（地図に渡す JSON） | `SpotMapMarker.bearingDeg` → `seawardBearingDeg` | 内部（画面の JSON） | `SpotMapMarker`、`static/js/spots/spot-list-map.js`、関係するテスト |
 | R20 | 要求の期間の初日・最終日 | 内部の引数 `from`・`to` → `startDate`・`endDate`。ただし `ForecastWindow.covers` は、予報の取得期間（`ForecastWindow` 自身の `startDate`・`endDate()`）と区別するため `requestedStartDate`・`requestedEndDate` にする | 内部 | `CachedForecastSource.get`、`TideTableSource.get`、`ForecastWindow.covers`、`MarineConditionsService` |
+| R21 | 釣り場の編集（編集画面の入力で、識別子以外の項目をすべて置き換え、業務ルールを検査し直す） | ユースケースの `update` → `revise`（ドメインの `Spot#revise` にそろえる）。画面の URL `/spots/{id}/edit` と文言のキーの `edit` は「編集画面」の名前なので変えない | 内部 | `ManageSpotsUseCase`、`ManageSpotsService`、`SpotFormController`、テスト、spot-registry の design.md |
 
 **直さないもの**（用語集に定義を書き分けるだけ）: R5（保存期限 = 予報の失効時刻。spot-comparison の要件 8.4 は承認済みの修正で対応済み）、R7〜R11、R14、R18、R19、R21〜R23。いずれも `naming.md` の規則か用語集の定義で区別する。
 
@@ -433,7 +434,7 @@ ALTER TABLE tide_station RENAME CONSTRAINT tide_station_latitude_deg_check TO ti
 
 ## 初版の内容（要件 1.6、1.7）
 
-- **core・spots・conditions**: research.md の付録 A の約 70 の概念を、承認済みの方針で具体化した日本語で載せる。英語名・コード上の場所・公開の範囲を付ける。今回の改名の元の名前は `avoid` に入れる（5.7）
+- **core・spots・conditions**: research.md の付録 A の約 70 の概念を、承認済みの方針で具体化した日本語で載せる。英語名・コード上の場所・公開の範囲を付ける。今回の改名の元の名前は `avoid` に入れる（5.7）。コードに名前を持たない業務の概念（共通フッターの出典表示、利用者など）は、`en: null`・`code: []` で載せる（2026-12-19 決定）
 - **comparison**: research.md の付録 C の語を、日本語と定義（spot-comparison の requirements の文）だけで載せる。spots・conditions と重なる語（★）は、comparison 側には載せず、`naming.md` の「用語集」の節で「ほかのコンテキストの語はそのファイルを見る」と案内する。ただし意味が変わる語（「運用者」）は comparison に別の定義を載せる（1.8）
 - **公開の範囲**: 外部契約に当たる語は今はない。設定キー・DB・ログに出る語は「運用」、それ以外は「内部」
 
