@@ -32,16 +32,16 @@ public sealed interface FetchResult<T> {
     /**
      * 取得できなかった。
      *
-     * @param reason 理由（時間切れ、利用上限、障害、形式の誤り）
+     * @param problem 問題（時間切れ、利用上限、障害、形式の誤り）
      * @param retryAfter 利用上限（429）の {@code Retry-After} で示された、次に問い合わせてよいまでの時間。なければ null
      */
-    record Failed<T>(SourceProblem reason, @Nullable Duration retryAfter) implements FetchResult<T> {
+    record Failed<T>(SourceProblem problem, @Nullable Duration retryAfter) implements FetchResult<T> {
 
         /**
          * @throws IllegalArgumentException {@code retryAfter} が負のとき
          */
         public Failed {
-            Objects.requireNonNull(reason, "reason must not be null");
+            Objects.requireNonNull(problem, "problem must not be null");
             if (retryAfter != null && retryAfter.isNegative()) {
                 throw new IllegalArgumentException("retryAfter must not be negative: " + retryAfter);
             }

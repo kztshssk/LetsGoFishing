@@ -43,12 +43,12 @@ public interface TideTableFetcher {
         /**
          * 取得できなかった。
          *
-         * @param reason 理由（時間切れ、障害など）
+         * @param problem 問題（時間切れ、障害など）
          */
-        record Failed(SourceProblem reason) implements TideTableFetch {
+        record Failed(SourceProblem problem) implements TideTableFetch {
 
             public Failed {
-                Objects.requireNonNull(reason, "reason must not be null");
+                Objects.requireNonNull(problem, "problem must not be null");
             }
         }
     }

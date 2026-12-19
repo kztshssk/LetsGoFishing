@@ -80,17 +80,18 @@ public final class TideTableSource {
      *
      * @param location 要求の座標（最寄りの地点の選択と距離の起点）
      * @param stationCode 指定の地点コード。なければ null（検証済みであること）
-     * @param from 要求の期間の開始日（含む）
-     * @param to 要求の期間の終了日（含む）
+     * @param startDate 要求の期間の初日（含む）
+     * @param endDate 要求の期間の最終日（含む）
      * @return 地点の情報、選ばれ方、得られた年の潮位表、得られなかった理由（最初の年のもの）、取得時刻（最も古いもの）
-     * @throws IllegalArgumentException 開始日が終了日より後のとき
+     * @throws IllegalArgumentException 初日が最終日より後のとき
      */
-    public TideTableResult get(Coordinates location, @Nullable String stationCode, LocalDate from, LocalDate to) {
+    public TideTableResult get(
+            Coordinates location, @Nullable String stationCode, LocalDate startDate, LocalDate endDate) {
         Objects.requireNonNull(location, "location must not be null");
-        Objects.requireNonNull(from, "from must not be null");
-        Objects.requireNonNull(to, "to must not be null");
-        if (from.isAfter(to)) {
-            throw new IllegalArgumentException("from must not be after to: " + from + " > " + to);
+        Objects.requireNonNull(startDate, "startDate must not be null");
+        Objects.requireNonNull(endDate, "endDate must not be null");
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("startDate must not be after endDate: " + startDate + " > " + endDate);
         }
 
         TideStationRef station;
@@ -118,7 +119,7 @@ public final class TideTableSource {
         List<TideTableYear> years = new ArrayList<>();
         SourceProblem unavailableReason = null;
         ZonedDateTime fetchedAt = null;
-        for (int year = from.getYear(); year <= to.getYear(); year++) {
+        for (int year = startDate.getYear(); year <= endDate.getYear(); year++) {
             switch (yearTable(station.code(), year, now)) {
                 case YearResult.Table table -> {
                     years.add(table.year());
@@ -128,7 +129,7 @@ public final class TideTableSource {
                 }
                 case YearResult.Unavailable unavailable -> {
                     if (unavailableReason == null) {
-                        unavailableReason = unavailable.reason();
+                        unavailableReason = unavailable.problem();
                     }
                 }
             }
@@ -136,8 +137,8 @@ public final class TideTableSource {
         return new TideTableResult(station, selection, years, unavailableReason, fetchedAt);
     }
 
-    private static TideTableResult noStation(SourceProblem reason) {
-        return new TideTableResult(null, StationSelection.NONE, List.of(), reason, null);
+    private static TideTableResult noStation(SourceProblem problem) {
+        return new TideTableResult(null, StationSelection.NONE, List.of(), problem, null);
     }
 
     /** 1 地点・1 年分の潮位表の結果。 */
@@ -145,7 +146,7 @@ public final class TideTableSource {
 
         record Table(TideTableYear year, ZonedDateTime fetchedAt) implements YearResult {}
 
-        record Unavailable(SourceProblem reason) implements YearResult {}
+        record Unavailable(SourceProblem problem) implements YearResult {}
     }
 
     private YearResult yearTable(String stationCode, int year, ZonedDateTime now) {
@@ -187,7 +188,7 @@ public final class TideTableSource {
             }
             case TideTableFetcher.TideTableFetch.Failed failed -> {
                 cache.recordFailure(stationCode, year, now);
-                yield new YearResult.Unavailable(failed.reason());
+                yield new YearResult.Unavailable(failed.problem());
             }
         };
     }
@@ -202,7 +203,7 @@ public final class TideTableSource {
             return Optional.of(parsed);
         } catch (IllegalArgumentException e) {
             log.warn(
-                    "JMA tide table is malformed: source=jma-tide-table reason={} via={} station={} year={} detail={}",
+                    "JMA tide table is malformed: source=jma-tide-table problem={} via={} station={} year={} detail={}",
                     SourceProblem.MALFORMED_RESPONSE,
                     via,
                     stationCode,

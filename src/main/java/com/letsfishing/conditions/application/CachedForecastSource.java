@@ -120,17 +120,17 @@ public final class CachedForecastSource<T> {
      * <p>系列は保存した 4 日分のまま返す。要求の期間の時刻は、組み立てが系列から切り出す（古い結果に含まれない日の時刻は値なしになる）。
      *
      * @param window 取得するときの窓（今日〜3 日後）。保存のキーもこの座標から作る
-     * @param from 要求の期間の開始日（含む）
-     * @param to 要求の期間の終了日（含む）
+     * @param startDate 要求の期間の初日（含む）
+     * @param endDate 要求の期間の最終日（含む）
      * @return 系列と取得状態
-     * @throws IllegalArgumentException 開始日が終了日より後のとき
+     * @throws IllegalArgumentException 初日が最終日より後のとき
      */
-    public SourcedSeries<T> get(ForecastWindow window, LocalDate from, LocalDate to) {
+    public SourcedSeries<T> get(ForecastWindow window, LocalDate startDate, LocalDate endDate) {
         Objects.requireNonNull(window, "window must not be null");
-        Objects.requireNonNull(from, "from must not be null");
-        Objects.requireNonNull(to, "to must not be null");
-        if (from.isAfter(to)) {
-            throw new IllegalArgumentException("from must not be after to: " + from + " > " + to);
+        Objects.requireNonNull(startDate, "startDate must not be null");
+        Objects.requireNonNull(endDate, "endDate must not be null");
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("startDate must not be after endDate: " + startDate + " > " + endDate);
         }
         ZonedDateTime now = ZonedDateTime.now(clock).withZoneSameInstant(TOKYO);
         ForecastKey key = window.key();
@@ -138,12 +138,14 @@ public final class CachedForecastSource<T> {
         CachedForecast.@Nullable Saved<T> saved =
                 cached.map(CachedForecast::saved).orElse(null);
 
-        if (saved != null && isFresh(saved, now) && savedWindow(window, saved).covers(from, to)) {
+        if (saved != null
+                && isBeforeExpiry(saved, now)
+                && savedWindow(window, saved).covers(startDate, endDate)) {
             return new SourcedSeries<>(
                     saved.series(), new SourceStatus(SourceState.OK, saved.fetchedAt(), false, null));
         }
         if (cached.isPresent() && isBackingOff(cached.get(), now)) {
-            return staleOrMissing(window, saved, from, to, now, SourceProblem.BACKING_OFF);
+            return staleOrMissing(window, saved, startDate, endDate, now, SourceProblem.BACKING_OFF);
         }
         return switch (fetcher.apply(window)) {
             case FetchResult.Fetched<T> fetched -> {
@@ -153,12 +155,12 @@ public final class CachedForecastSource<T> {
             }
             case FetchResult.Failed<T> failed -> {
                 cache.recordFailure(kind, key, now, retryNotBefore(now, failed.retryAfter()));
-                yield staleOrMissing(window, saved, from, to, now, failed.reason());
+                yield staleOrMissing(window, saved, startDate, endDate, now, failed.problem());
             }
         };
     }
 
-    private boolean isFresh(CachedForecast.Saved<T> saved, ZonedDateTime now) {
+    private boolean isBeforeExpiry(CachedForecast.Saved<T> saved, ZonedDateTime now) {
         return now.isBefore(saved.fetchedAt().plus(settings.forecastTtl()));
     }
 
@@ -184,13 +186,13 @@ public final class CachedForecastSource<T> {
     private SourcedSeries<T> staleOrMissing(
             ForecastWindow window,
             CachedForecast.@Nullable Saved<T> saved,
-            LocalDate from,
-            LocalDate to,
+            LocalDate startDate,
+            LocalDate endDate,
             ZonedDateTime now,
             SourceProblem problem) {
         if (saved != null
                 && now.isBefore(saved.fetchedAt().plus(settings.staleAllowance()))
-                && overlaps(savedWindow(window, saved), from, to)) {
+                && overlaps(savedWindow(window, saved), startDate, endDate)) {
             return new SourcedSeries<>(
                     saved.series(), new SourceStatus(SourceState.OK, saved.fetchedAt(), true, problem));
         }
@@ -201,7 +203,7 @@ public final class CachedForecastSource<T> {
         return ForecastWindow.startingOn(window.location(), saved.windowStart());
     }
 
-    private static boolean overlaps(ForecastWindow saved, LocalDate from, LocalDate to) {
-        return !to.isBefore(saved.startDate()) && !from.isAfter(saved.endDate());
+    private static boolean overlaps(ForecastWindow saved, LocalDate startDate, LocalDate endDate) {
+        return !endDate.isBefore(saved.startDate()) && !startDate.isAfter(saved.endDate());
     }
 }

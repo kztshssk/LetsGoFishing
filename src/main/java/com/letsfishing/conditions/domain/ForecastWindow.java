@@ -41,17 +41,18 @@ public record ForecastWindow(Coordinates location, LocalDate startDate) {
     }
 
     /**
-     * 要求の期間をすべて含むか。
+     * 要求の期間が予報の取得期間に収まるか。
      *
-     * @param from 期間の開始日（含む）
-     * @param to 期間の終了日（含む）
-     * @return 開始日・終了日とも窓の中にあれば true
-     * @throws IllegalArgumentException 開始日が終了日より後のとき
+     * @param requestedStartDate 要求の期間の初日（含む）
+     * @param requestedEndDate 要求の期間の最終日（含む）
+     * @return 要求の期間の初日・最終日とも窓の中にあれば true
+     * @throws IllegalArgumentException 要求の期間の初日が最終日より後のとき
      */
-    public boolean covers(LocalDate from, LocalDate to) {
-        if (from.isAfter(to)) {
-            throw new IllegalArgumentException("from must not be after to: " + from + " > " + to);
+    public boolean covers(LocalDate requestedStartDate, LocalDate requestedEndDate) {
+        if (requestedStartDate.isAfter(requestedEndDate)) {
+            throw new IllegalArgumentException("requestedStartDate must not be after requestedEndDate: "
+                    + requestedStartDate + " > " + requestedEndDate);
         }
-        return !from.isBefore(startDate) && !to.isAfter(endDate());
+        return !requestedStartDate.isBefore(startDate) && !requestedEndDate.isAfter(endDate());
     }
 }

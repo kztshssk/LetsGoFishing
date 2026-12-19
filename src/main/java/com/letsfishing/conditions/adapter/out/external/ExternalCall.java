@@ -134,16 +134,16 @@ final class ExternalCall {
 
     private <T> FetchResult<T> failed(
             Failure failure, @Nullable Integer status, long start, String target, String detail) {
-        SourceProblem reason = failure.problem();
+        SourceProblem problem = failure.problem();
         log.warn(
-                "External source failed: source={} reason={} status={} elapsedMs={} {} detail={}",
+                "External source failed: source={} problem={} status={} elapsedMs={} {} detail={}",
                 source,
-                reason,
+                problem,
                 status == null ? "-" : status,
                 elapsedMillis(start),
                 target,
                 detail);
-        return new FetchResult.Failed<>(reason, failure.retryAfter());
+        return new FetchResult.Failed<>(problem, failure.retryAfter());
     }
 
     /** 例外の種類だけを出す（ステータスの例外のメッセージには応答の本文が入りうるため）。形式の誤りは自前の説明を出す。 */

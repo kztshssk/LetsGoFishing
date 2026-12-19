@@ -148,7 +148,7 @@ class JmaTideTableClientTest {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
                     .contains("source=jma-tide-table ")
-                    .contains("reason=UPSTREAM_ERROR")
+                    .contains("problem=UPSTREAM_ERROR")
                     .contains("status=500")
                     .contains("stationCode=MR")
                     .contains("year=2026")

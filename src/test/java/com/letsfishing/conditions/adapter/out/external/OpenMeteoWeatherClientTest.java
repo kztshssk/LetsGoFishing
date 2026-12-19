@@ -184,7 +184,7 @@ class OpenMeteoWeatherClientTest {
         assertThat(event.getLevel()).isEqualTo(Level.WARN);
         assertThat(event.getFormattedMessage())
                 .contains("source=open-meteo-forecast")
-                .contains("reason=UPSTREAM_ERROR")
+                .contains("problem=UPSTREAM_ERROR")
                 .contains("status=500")
                 .contains("elapsedMs=")
                 .contains("latitude=34.92")
@@ -222,7 +222,7 @@ class OpenMeteoWeatherClientTest {
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
-                    .contains("reason=RATE_LIMITED")
+                    .contains("problem=RATE_LIMITED")
                     .contains("status=429");
         });
     }
@@ -264,7 +264,7 @@ class OpenMeteoWeatherClientTest {
         assertFailed(result, SourceProblem.TIMEOUT, null);
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
-            assertThat(event.getFormattedMessage()).contains("reason=TIMEOUT").contains("status=-");
+            assertThat(event.getFormattedMessage()).contains("problem=TIMEOUT").contains("status=-");
         });
     }
 
@@ -294,7 +294,7 @@ class OpenMeteoWeatherClientTest {
         assertThat(logs.list).singleElement().satisfies(event -> {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
-                    .contains("reason=MALFORMED_RESPONSE")
+                    .contains("problem=MALFORMED_RESPONSE")
                     .contains("status=200");
         });
     }
@@ -406,8 +406,8 @@ class OpenMeteoWeatherClientTest {
         return ((FetchResult.Fetched<WeatherSeries>) result).value().hours();
     }
 
-    private static void assertFailed(FetchResult<WeatherSeries> result, SourceProblem reason, Duration retryAfter) {
-        assertThat(result).isEqualTo(new FetchResult.Failed<WeatherSeries>(reason, retryAfter));
+    private static void assertFailed(FetchResult<WeatherSeries> result, SourceProblem problem, Duration retryAfter) {
+        assertThat(result).isEqualTo(new FetchResult.Failed<WeatherSeries>(problem, retryAfter));
     }
 
     private static String fixture() {

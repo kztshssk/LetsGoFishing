@@ -443,8 +443,10 @@ class TideTableSourceTest {
                 assertThat(event.getLevel()).isEqualTo(Level.WARN);
                 assertThat(event.getFormattedMessage())
                         .contains("source=jma-tide-table ")
+                        .contains("problem=MALFORMED_RESPONSE ")
                         .contains("via=fetched ")
-                        .doesNotContain("origin=");
+                        .doesNotContain("origin=")
+                        .doesNotContain("reason=");
             });
         }
 
@@ -460,7 +462,8 @@ class TideTableSourceTest {
                 assertThat(event.getFormattedMessage())
                         .contains("source=jma-tide-table ")
                         .contains("via=cached ")
-                        .doesNotContain("origin=");
+                        .doesNotContain("origin=")
+                        .doesNotContain("reason=");
             });
         }
     }

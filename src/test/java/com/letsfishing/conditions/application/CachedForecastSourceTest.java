@@ -67,8 +67,8 @@ class CachedForecastSourceTest {
         return new FetchResult.Fetched<>(series, fetchedAt);
     }
 
-    private static FetchResult<WeatherSeries> failed(SourceProblem reason) {
-        return new FetchResult.Failed<>(reason, null);
+    private static FetchResult<WeatherSeries> failed(SourceProblem problem) {
+        return new FetchResult.Failed<>(problem, null);
     }
 
     private CachedForecast<WeatherSeries> stored() {

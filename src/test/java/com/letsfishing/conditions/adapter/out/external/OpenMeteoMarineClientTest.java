@@ -225,7 +225,7 @@ class OpenMeteoMarineClientTest {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
                     .contains("source=open-meteo-marine")
-                    .contains("reason=UPSTREAM_ERROR")
+                    .contains("problem=UPSTREAM_ERROR")
                     .contains("status=500")
                     .contains("elapsedMs=")
                     .contains("latitude=34.92")
@@ -269,7 +269,7 @@ class OpenMeteoMarineClientTest {
             assertThat(event.getLevel()).isEqualTo(Level.WARN);
             assertThat(event.getFormattedMessage())
                     .contains("source=open-meteo-marine")
-                    .contains("reason=MALFORMED_RESPONSE")
+                    .contains("problem=MALFORMED_RESPONSE")
                     .contains("status=200");
         });
     }
@@ -393,8 +393,8 @@ class OpenMeteoMarineClientTest {
         return ((FetchResult.Fetched<MarineSeries>) result).value();
     }
 
-    private static void assertFailed(FetchResult<MarineSeries> result, SourceProblem reason, Duration retryAfter) {
-        assertThat(result).isEqualTo(new FetchResult.Failed<MarineSeries>(reason, retryAfter));
+    private static void assertFailed(FetchResult<MarineSeries> result, SourceProblem problem, Duration retryAfter) {
+        assertThat(result).isEqualTo(new FetchResult.Failed<MarineSeries>(problem, retryAfter));
     }
 
     private static JsonNode readTree(String json) {

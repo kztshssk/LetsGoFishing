@@ -42,7 +42,7 @@ class OutputPortsTest {
     private static <T> String describe(FetchResult<T> result) {
         return switch (result) {
             case FetchResult.Fetched<T> fetched -> "fetched at " + fetched.fetchedAt();
-            case FetchResult.Failed<T> failed -> "failed: " + failed.reason();
+            case FetchResult.Failed<T> failed -> "failed: " + failed.problem();
         };
     }
 
@@ -51,7 +51,7 @@ class OutputPortsTest {
             case TideTableFetcher.TideTableFetch.Found found ->
                 "found " + found.text().length();
             case TideTableFetcher.TideTableFetch.NotPublished notPublished -> "not published";
-            case TideTableFetcher.TideTableFetch.Failed failed -> "failed: " + failed.reason();
+            case TideTableFetcher.TideTableFetch.Failed failed -> "failed: " + failed.problem();
         };
     }
 
@@ -300,7 +300,7 @@ class OutputPortsTest {
                 new SourcedSeries<>(
                         fetched.value(), new SourceStatus(SourceState.OK, fetched.fetchedAt(), false, null));
             case FetchResult.Failed<T> failed ->
-                new SourcedSeries<>(null, new SourceStatus(SourceState.MISSING, null, false, failed.reason()));
+                new SourcedSeries<>(null, new SourceStatus(SourceState.MISSING, null, false, failed.problem()));
         };
     }
 

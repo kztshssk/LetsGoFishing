@@ -64,7 +64,7 @@ public class JmaTideTableClient implements TideTableFetcher {
                 text.<TideTableFetch>map(t -> new TideTableFetch.Found(t, fetchedAt))
                         .orElseGet(TideTableFetch.NotPublished::new);
             // TideTableFetch.Failed は Retry-After を持たない（潮位表は地点・年ごとに 1 回の取得で、控える期間を使わない）
-            case FetchResult.Failed<Optional<String>>(var reason, var _) -> new TideTableFetch.Failed(reason);
+            case FetchResult.Failed<Optional<String>>(var problem, var _) -> new TideTableFetch.Failed(problem);
         };
     }
 

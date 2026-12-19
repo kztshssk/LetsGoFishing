@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * 保存した予報の 1 件（{@code forecast_cache} の 1 行）。保存結果と失敗の記録を持つ。失敗だけを記録した行では保存結果がない。
  *
- * <p>保存結果が要求の期間を含むかの判定は、{@link Saved#windowStart()} から作る {@code ForecastWindow} の {@code covers(from, to)} で行う（予報の取得の方針で使う）。
+ * <p>保存結果が要求の期間を含むかの判定は、{@link Saved#windowStart()} から作る {@code ForecastWindow} の {@code covers(requestedStartDate, requestedEndDate)} で行う（予報の取得の方針で使う）。
  *
  * @param saved 保存結果。なければ null
  * @param lastFailedAt 最後に取得に失敗した時刻。なければ null

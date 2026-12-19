@@ -74,7 +74,7 @@ public interface WeatherForecastFetcher {
 // conditions/application/FetchResult.java
 public sealed interface FetchResult<T> {
     record Fetched<T>(T value, ZonedDateTime fetchedAt) implements FetchResult<T> {}
-    record Failed<T>(SourceProblem reason, @Nullable Duration retryAfter) implements FetchResult<T> {}
+    record Failed<T>(SourceProblem problem, @Nullable Duration retryAfter) implements FetchResult<T> {}
 }
 
 // conditions/SourceProblem.java — 公開 API。取得の失敗の理由（前の 4 つ）と、欠損・代替の理由（後の 4 つ）

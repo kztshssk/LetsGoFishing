@@ -58,7 +58,7 @@
   - 全テストが成功し、`jma-tide` だけのソース名と `origin` のキーが本番のコードとテストに残っていない
   - _Requirements: 5.1, 5.2, 5.3, 5.5, 5.6_
 
-- [ ] 4.2 conditions の内部の名前をそろえる
+- [x] 4.2 conditions の内部の名前をそろえる
   - 取得の失敗の項目と潮位表の取得の内部の結果の `reason` を `problem` に、ログのキー `reason` を `problem` にそろえる（R13）
   - 予報の再利用の判定を、失効時刻と比べる名前にし（R4）、要求の期間の内部の引数を初日・最終日の名前にそろえる（R20）
   - 改名した箇所を参照する steering（error-handling.md）を新しい名前にそろえる
@@ -135,3 +135,4 @@
 - 3.2: 制約名は design の information_schema.table_constraints ではなく pg_constraint から読む。PostgreSQL 17 の table_constraints には NOT NULL が自動の名前（`2200_16398_1_not_null` など）で入り、形式の検査に必ず落ちるため（design.md も 2026-12-19 に承認を得て直した）。使わない語は表名と列名だけに照合し、制約名は見ない（V4 の制約名は 4.4 のマイグレーションのテストで確かめる）
 - 4.1: commit の前に `git diff --cached --stat` で stage 済みのものを確かめる（git mv は自動で stage されるので、別の commit に混ざる）。conditions の幾何の `origin`（距離の起点）は引数とローカル変数だけなので、5.2 の使わない語 `origin`（完全一致）には当たらない
 - 4.2: `ForecastWindow` の日本語は「予報の取得期間」（今日から 3 日後までの 4 日分。毎日ずれる）とし、5.2 の用語集に載せる。英語名は変えない。`covers` の引数は、要求の期間と区別するため `requestedStartDate`・`requestedEndDate`（2026-12-19 承認、design の R20 に追記）
+- 4.2: ConditionsAssembler の `reason`（代替の理由。公開の `fallbackReason`・`unavailableReason` に合わせた名前）は改名しない。5.2 で、この 2 つを変えない名前として用語集に記録し、使わない語 `reason`（完全一致）と矛盾しないことを示す

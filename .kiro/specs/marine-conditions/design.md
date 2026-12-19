@@ -253,18 +253,18 @@ sequenceDiagram
         R-->>C: InvalidConditionsQueryException
     end
     par 気象
-        S->>F: weatherSource.get(window, from, to)
+        S->>F: weatherSource.get(window, startDate, endDate)
     and 海洋
-        S->>F: marineSource.get(window, from, to)
+        S->>F: marineSource.get(window, startDate, endDate)
     and 潮位表
-        S->>T: get(location, stationCode, from, to)
+        S->>T: get(location, stationCode, startDate, endDate)
     end
     S->>A: assemble(query, weather, marine, tide)
     A-->>C: MarineConditions
 ```
 
 - 3 つの取得は仮想スレッドで並行に行い、どれかが失敗しても他を待って結果を組み立てる（要件 8.2）
-- `window` は Service が今日から作る取得の 4 日分（`ForecastWindow.startingOn(location, today)`）。`from`・`to` は要求の期間
+- `window` は Service が今日から作る取得の 4 日分（`ForecastWindow.startingOn(location, today)`）。`startDate`・`endDate` は要求の期間（初日・最終日）
 - 日の出・日の入りと月齢は外部ソースに依存しない計算なので、`ConditionsAssembler` の中で求め、取得の成否にかかわらず結果に入る（要件 6.5、8.4）
 
 ### 予報の取得の方針（CachedForecastSource）
@@ -283,7 +283,7 @@ flowchart TB
     Stale -->|いいえ| Missing[値なし MISSING]
 ```
 
-- 「保存結果がある」は、保存した 4 日分が要求の期間をすべて含む場合に限る（`ForecastWindow.covers(from, to)` で判定する）。前日に保存した 4 日分でも、保存期間内で要求の期間を含めば使う。日付が変わって要求の最終日を含まなくなれば取り直しになる
+- 「保存結果がある」は、保存した 4 日分が要求の期間をすべて含む場合に限る（`ForecastWindow.covers(requestedStartDate, requestedEndDate)` で判定する）。前日に保存した 4 日分でも、保存期間内で要求の期間を含めば使う。日付が変わって要求の最終日を含まなくなれば取り直しになる
 - 許容期間内の古い保存結果が要求の期間の一部しか含まない（前日に保存した 4 日分など）ときは、含まれる日の値だけを使い、残りの時刻は値なしにする。要求の期間と 1 日も重ならなければ `MISSING`
 - 古い保存結果を使うとき（控える期間内、または取得の失敗の後）は、保存期間内の保存結果でも常に `OK`・`stale = true`
 - 各期間は「今 < 基準の時刻 + 期間」で判定し、ちょうど期間に達した時点で期間切れとする
@@ -352,7 +352,7 @@ flowchart TB
 | 7.6 | 許容期間内の古い保存結果 | CachedForecastSource | `stale-allowance`、`stale=true` | 予報の取得の方針 |
 | 7.7 | 再起動後も再利用 | ForecastCacheAdapter、TideTableCacheAdapter | PostgreSQL | – |
 | 8.1 | ソースごとの取得状態 | SourceStatuses、SourceStatus | `state`、`fetchedAt`、`stale` | – |
-| 8.2 | 失敗しても全体を失敗させない | MarineConditionsService、FetchResult | `Failed(reason)` | 条件データの要求 |
+| 8.2 | 失敗しても全体を失敗させない | MarineConditionsService、FetchResult | `Failed(problem)` | 条件データの要求 |
 | 8.3 | 10 秒で打ち切る | ConditionsConfig、ExternalFailures | `http-timeout`、`TIMEOUT` | – |
 | 8.4 | 全ソースが使えないときも算出値を返す | ConditionsAssembler | 全ソース MISSING | 条件データの要求 |
 | 8.5 | 想定外の形式は欠損 | 各外部クライアント | `MALFORMED_RESPONSE` | – |
@@ -603,8 +603,8 @@ public final class CachedForecastSource<T> {
     public static CachedForecastSource<MarineSeries> marine(
             MarineForecastFetcher fetcher, ForecastCache cache, ConditionsSettings settings, Clock clock);
 
-    /** window（取得する 4 日分）の保存結果か取得結果のうち、要求の期間 from〜to をまかなえる系列と取得状態を返す。値がなければ series は null。 */
-    public SourcedSeries<T> get(ForecastWindow window, LocalDate from, LocalDate to);
+    /** window（取得する 4 日分）の保存結果か取得結果のうち、要求の期間 startDate〜endDate をまかなえる系列と取得状態を返す。値がなければ series は null。 */
+    public SourcedSeries<T> get(ForecastWindow window, LocalDate startDate, LocalDate endDate);
 }
 
 // domain に置く（ConditionsAssembler の入力のため）
@@ -612,7 +612,7 @@ public record SourcedSeries<T>(@Nullable T series, SourceStatus status) {}
 
 public sealed interface FetchResult<T> {
     record Fetched<T>(T value, ZonedDateTime fetchedAt) implements FetchResult<T> {}
-    record Failed<T>(SourceProblem reason, @Nullable Duration retryAfter) implements FetchResult<T> {}
+    record Failed<T>(SourceProblem problem, @Nullable Duration retryAfter) implements FetchResult<T> {}
 }
 ```
 
@@ -627,7 +627,7 @@ public sealed interface FetchResult<T> {
 | 役割 | 観測地点を決め、必要な年の潮位表を保存結果か外部から得る |
 | 要件 | 4.1、4.2、4.3、4.4、7.4、7.5 |
 
-- `new TideTableSource(TideTableFetcher, TideTableCache, TideStationRepository, ConditionsSettings, Clock)`、`get(Coordinates location, @Nullable String stationCode, LocalDate from, LocalDate to) → TideTableResult`
+- `new TideTableSource(TideTableFetcher, TideTableCache, TideStationRepository, ConditionsSettings, Clock)`、`get(Coordinates location, @Nullable String stationCode, LocalDate startDate, LocalDate endDate) → TideTableResult`
 - 地点の決定: 指定があればそれ（マスタにあれば `TideStation.toRef` で名称・座標・距離も付ける。マスタにない・読めないときは地点記号だけで使う）。なければ `NearestStationSelector`（上限 50 km、ちょうどを含む、同じ距離なら地点記号の昇順）。上限内に地点がなければ `NO_STATION_NEARBY`、マスタを読めなければ `UPSTREAM_ERROR`
 - 年ごと: 保存済みならそれを使う。掲載なしの記録が 24 時間以内なら問い合わせない（`NOT_PUBLISHED`）。失敗の直後で控える期間内なら問い合わせない（`BACKING_OFF`。潮位表の 429 の `Retry-After` は使わない）
 - 取得した 404 は掲載なしとして記録する。その他の失敗は失敗時刻を記録する
@@ -657,7 +657,7 @@ public interface TideTableFetcher {
     sealed interface TideTableFetch {
         record Found(String text, ZonedDateTime fetchedAt) implements TideTableFetch {}
         record NotPublished() implements TideTableFetch {}            // 404
-        record Failed(SourceProblem reason) implements TideTableFetch {}
+        record Failed(SourceProblem problem) implements TideTableFetch {}
     }
 }
 

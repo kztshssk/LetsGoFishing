@@ -51,10 +51,10 @@ class ForecastWindowTest {
         "2026-12-19, 2026-12-19, false",
         "2026-12-13, 2026-12-14, false"
     })
-    void 要求の期間をすべて含むときだけ含むと判定する(LocalDate from, LocalDate to, boolean expected) {
+    void 要求の期間をすべて含むときだけ含むと判定する(LocalDate requestedStartDate, LocalDate requestedEndDate, boolean expected) {
         ForecastWindow window = ForecastWindow.startingOn(MERA, TODAY);
 
-        assertThat(window.covers(from, to)).isEqualTo(expected);
+        assertThat(window.covers(requestedStartDate, requestedEndDate)).isEqualTo(expected);
     }
 
     @Test
@@ -70,6 +70,8 @@ class ForecastWindowTest {
     void 開始日が終了日より後の期間は判定しない() {
         ForecastWindow window = ForecastWindow.startingOn(MERA, TODAY);
 
-        assertThatThrownBy(() -> window.covers(TODAY.plusDays(1), TODAY)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> window.covers(TODAY.plusDays(1), TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("requestedStartDate must not be after requestedEndDate");
     }
 }

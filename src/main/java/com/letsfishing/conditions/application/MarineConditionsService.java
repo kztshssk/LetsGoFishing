@@ -78,16 +78,16 @@ public class MarineConditionsService implements MarineConditionsUseCase {
         ConditionsQueryRule.validate(query, today);
 
         ForecastWindow window = ForecastWindow.startingOn(query.location(), today);
-        LocalDate from = query.startDate();
-        LocalDate to = query.endDate();
+        LocalDate startDate = query.startDate();
+        LocalDate endDate = query.endDate();
         Future<SourcedSeries<WeatherSeries>> weatherResult;
         Future<SourcedSeries<MarineSeries>> marineResult;
         Future<TideTableResult> tideResult;
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            weatherResult = executor.submit(withLogContext(() -> weather.get(window, from, to)));
-            marineResult = executor.submit(withLogContext(() -> marine.get(window, from, to)));
+            weatherResult = executor.submit(withLogContext(() -> weather.get(window, startDate, endDate)));
+            marineResult = executor.submit(withLogContext(() -> marine.get(window, startDate, endDate)));
             tideResult = executor.submit(
-                    withLogContext(() -> tide.get(query.location(), query.tideStationCode(), from, to)));
+                    withLogContext(() -> tide.get(query.location(), query.tideStationCode(), startDate, endDate)));
         }
         // close() がすべての取得の終わりを待つので、ここでは結果がそろっている
         return assembler.assemble(query, resultOf(weatherResult), resultOf(marineResult), resultOf(tideResult));
