@@ -119,7 +119,11 @@ terms:
       - "java:com.letsgofishing.conditions.InvalidConditionsQueryException#INVALID_PERIOD"
       - "error:conditions.invalid-period"
     avoid: []
-    legacyNames: []
+    legacyNames:
+      - name: "INVALID_PERIOD"
+        where: conditions の公開 API の定数 InvalidConditionsQueryException#INVALID_PERIOD。新しく付ける期間（長さ）の名前には Period を使わないが、公開 API の値として残す
+      - name: "conditions.invalid-period"
+        where: 呼び出し元に返すエラーコード。InvalidConditionsQueryException#INVALID_PERIOD の値で、公開 API の値として残す
 
   - ja: 座標が対象範囲外
     en: "OUT_OF_AREA"

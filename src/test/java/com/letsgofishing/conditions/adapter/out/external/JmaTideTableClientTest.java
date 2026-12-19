@@ -109,7 +109,7 @@ class JmaTideTableClientTest {
             assertThat(event.getFormattedMessage())
                     .contains("source=jma-tide-table ")
                     .contains("count=7")
-                    .contains("elapsedMs=")
+                    .contains("elapsedMillis=")
                     .contains("stationCode=MR")
                     .contains("year=2026")
                     .doesNotContain("MR 746");
@@ -130,7 +130,7 @@ class JmaTideTableClientTest {
                     .contains("source=jma-tide-table ")
                     .contains("httpStatus=404 ")
                     .doesNotContain(" status=")
-                    .contains("elapsedMs=")
+                    .contains("elapsedMillis=")
                     .contains("stationCode=MR")
                     .contains("year=2027")
                     .doesNotContain("secret-body");
@@ -151,6 +151,8 @@ class JmaTideTableClientTest {
                     .contains("source=jma-tide-table ")
                     .contains("problem=UPSTREAM_ERROR")
                     .contains("httpStatus=500 ")
+                    .contains("elapsedMillis=")
+                    .doesNotContain("elapsedMs=")
                     .contains("stationCode=MR")
                     .contains("year=2026")
                     .doesNotContain("secret-body");

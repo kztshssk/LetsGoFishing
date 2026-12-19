@@ -101,7 +101,7 @@
   - ログを確かめるテストを先に新しいキーに直し、全テストが成功する。改名した文書（steering の error-handling.md など）もそろえる
   - _Requirements: 5.1, 5.3, 5.5, 5.6_
 
-- [ ] 4.9 ミリ秒のログのキーの名前をそろえる
+- [x] 4.9 ミリ秒のログのキーの名前をそろえる
   - ExternalCall のログのキー `elapsedMs=` を `elapsedMillis=` にする（R27）。ログを確かめるテストを先に直し、全テストが成功する
   - conditions の用語集に、元のキー `elapsedMs` を記録するかを命名の規約に沿って決める（技術の値なので用語集に載せないなら、記録しない理由を報告する）。期間の指定の誤り `INVALID_PERIOD`・`conditions.invalid-period` を、公開 API の値として残す既存の名前として、該当する用語の旧名（legacyNames）に記録する
   - _Requirements: 5.1, 5.3, 5.5, 5.8_

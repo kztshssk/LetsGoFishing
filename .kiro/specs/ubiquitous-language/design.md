@@ -224,7 +224,7 @@ flowchart LR
 | 5.5 | 振る舞いを変えない | 既存の 710 件のテスト | 改名の前後で全件成功 |
 | 5.6 | 文書をそろえる | 改名の一覧の「文書」 | 同上 |
 | 5.7 | 元の名前を使わない語に | 各 YAML の `avoid` | 同上 |
-| 5.8 | 変えられない名前は旧名に | 各 YAML の `legacyNames` | 今回は該当なし（スキーマには持つ） |
+| 5.8 | 変えられない名前は旧名に | 各 YAML の `legacyNames` | conditions の `INVALID_PERIOD`・`conditions.invalid-period`（公開 API の値として残す。naming.md の Period の規則） |
 | 6.1 | requirements で日本語 | `naming.md` の「用語集の育て方」 | 手順 |
 | 6.2 | design で英語名 | 同上 | 手順 |
 | 6.3 | 改名は規則に従う | 同上、「改名の規則」 | 手順 |

@@ -169,7 +169,7 @@ class OpenMeteoWeatherClientTest {
         assertThat(event.getFormattedMessage())
                 .contains("source=open-meteo-forecast")
                 .contains("count=96")
-                .contains("elapsedMs=");
+                .contains("elapsedMillis=");
     }
 
     @Test
@@ -187,7 +187,7 @@ class OpenMeteoWeatherClientTest {
                 .contains("problem=UPSTREAM_ERROR")
                 .contains("httpStatus=500 ")
                 .doesNotContain(" status=")
-                .contains("elapsedMs=")
+                .contains("elapsedMillis=")
                 .contains("latitude=34.92")
                 .contains("longitude=139.83")
                 .contains("startDate=2026-12-15")

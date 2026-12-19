@@ -107,7 +107,7 @@ final class ExternalCall {
             T expected = outcome.expected();
             if (expected != null) {
                 log.info(
-                        "External source answered with expected status: source={} httpStatus={} elapsedMs={} {}",
+                        "External source answered with expected status: source={} httpStatus={} elapsedMillis={} {}",
                         source,
                         status.get(),
                         elapsedMillis(start),
@@ -120,7 +120,7 @@ final class ExternalCall {
             }
             T value = mapper.apply(body);
             log.info(
-                    "External source fetched: source={} count={} elapsedMs={} {}",
+                    "External source fetched: source={} count={} elapsedMillis={} {}",
                     source,
                     count.applyAsInt(value),
                     elapsedMillis(start),
@@ -136,7 +136,7 @@ final class ExternalCall {
             Failure failure, @Nullable Integer status, long start, String target, String detail) {
         SourceProblem problem = failure.problem();
         log.warn(
-                "External source failed: source={} problem={} httpStatus={} elapsedMs={} {} detail={}",
+                "External source failed: source={} problem={} httpStatus={} elapsedMillis={} {} detail={}",
                 source,
                 problem,
                 status == null ? "-" : status,
