@@ -42,3 +42,4 @@
 | [0017](0017-playwright-e2e-for-map-ui.md) | 地図の操作を Playwright for Java の E2E テストで検証する | 採用（実装前） | tech.md、deployment.md |
 | [0018](0018-architecture-docs-as-code-modulith-documenter.md) | モジュール構成の図を Spring Modulith の Documenter でコードから生成する | 採用（実装前） | architecture.md、deployment.md |
 | [0019](0019-ubiquitous-language-glossary.md) | ユビキタス言語を、コンテキストごとの YAML の用語集で管理し、日本語を正とする | 採用（実装前） | naming.md |
+| [0020](0020-tickets-by-relation-to-spec.md) | チケットの種別を spec の受け入れ条件との関係で分け、種別ごとに spec を通すかを決める | 採用（実装前） | tickets.md |

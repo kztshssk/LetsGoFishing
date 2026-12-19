@@ -70,5 +70,6 @@
 ## Steering の設定
 - spec と実装の作業では、`.kiro/steering/` から下記の基本 steering ファイルを読み込む。変更のないファイルは読み直さず、今のコンテキストにあるものを使う。
 - 追加の steering は、プロジェクトのルールで必要なときかタスクに関係するときだけ読み込む。
+  - チケットを起こす・整形する・実装するときは `tickets.md` を読み込む
 - 既定のファイル: `product.md`、`tech.md`、`structure.md`、`naming.md`
 - カスタムファイルも使える（`/kiro-steering-custom` で管理する）
