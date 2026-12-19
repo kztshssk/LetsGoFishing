@@ -284,14 +284,15 @@ terms:
 | `db-value` | `db-value:tide_table_cache.status=NOT_PUBLISHED` | その列の CHECK 制約の定義に値がある |
 | `log` | `log:jma-tide-table` | `src/main/java` の文字列リテラルにある |
 | `error` | `error:conditions.out-of-window` | `src/main/java` の文字列リテラルにある |
+| `log-key` | `log-key:via` | `src/main/java` の文字列リテラルの中に `via=` の形（英字で始まる語の直後に `=`）で現れる。ログの 1 行に並ぶ `キー=値` のキー |
 
-- **英語名との対応**: すべての場所が実在することに加え、場所のうち少なくとも 1 つが英語名の単語の列を連続して含むことを確かめる。照合する名前は、`java` なら型の単純名と項目名をつないだもの（`TideStation#code` → tide, station, code）、`config` ならキー全体、`db` ならテーブル名と列名、`db-value`・`log`・`error` なら値そのもの。これにより、型の中で型名を繰り返さない書き方（`TideStation.code`）や、conditions の中の略（`station_code`）も、英語名どおりの代表の場所が 1 つあれば許される
-- **使わない語の照合のしかた**: `match: tokens`（既定）は、識別子を単語に分けて単語の列が連続して含まれれば当たる。`match: exact` は、識別子（クラス名・項目名・設定キー・列名・文字列リテラル全体）が語と完全に一致したときだけ当たる。新しい名前に元の名前の単語の列が含まれる場合（`jma-tide` と `jma-tide-table`、`bearingDeg` と `seawardBearingDeg`）や、一般語の元の名前（`from`、`reason` など）は `exact` で記録する（要件 5.7 を誤検出なしで満たすため）
+- **英語名との対応**: すべての場所が実在することに加え、場所のうち少なくとも 1 つが英語名の単語の列を連続して含むことを確かめる。照合する名前は、`java` なら型の単純名と項目名をつないだもの（`TideStation#code` → tide, station, code）、`config` ならキー全体、`db` ならテーブル名と列名、`db-value`・`log`・`error` なら値そのもの、`log-key` ならキーそのもの。これにより、型の中で型名を繰り返さない書き方（`TideStation.code`）や、conditions の中の略（`station_code`）も、英語名どおりの代表の場所が 1 つあれば許される
+- **使わない語の照合のしかた**: `match: tokens`（既定）は、識別子を単語に分けて単語の列が連続して含まれれば当たる。`match: exact` は、識別子（クラス名・項目名・設定キー・列名・文字列リテラル全体・文字列リテラルの中のログのキー）が語と完全に一致したときだけ当たる。新しい名前に元の名前の単語の列が含まれる場合（`jma-tide` と `jma-tide-table`、`bearingDeg` と `seawardBearingDeg`）や、一般語の元の名前（`from`、`reason` など）は `exact` で記録する（要件 5.7 を誤検出なしで満たすため）
 - **使わない語の範囲**: 既定はファイルの `scope`（`packages` の下の本番のクラスとそのソースの文字列リテラル、`configPrefixes` で始まる設定キー、`tables` のテーブル名と列名）。使わない語に `scope: all` を付けると全体を対象にする。一般語（`stale`、`source` など）は使わない語にしない
 
 #### スキーマ（`schema.json`）
 - JSON Schema 2020-12。上の表の必須・型・列挙を定める。`$id` を付けてレジストリに登録する
-- `exposure`・`kind` は列挙、`code` の各要素は `^(java|config|db|db-value|log|error):.+$`、`en` は `^[A-Za-z][A-Za-z0-9_-]*$` か null（英字で始まる。Java の名前・列挙値・ログ名の書き方のまま書き、設定キーや列名との対応は `code` の側で表す）
+- `exposure`・`kind` は列挙、`code` の各要素は `^(java|config|db|db-value|log|log-key|error):.+$`、`en` は `^[A-Za-z][A-Za-z0-9_-]*$` か null（英字で始まる。Java の名前・列挙値・ログ名の書き方のまま書き、設定キーや列名との対応は `code` の側で表す）
 - ファイルの中の重複（`ja`・`en`）はスキーマでは表せないので、`GlossaryFormatTest` で検査する
 
 ### 用語集の検査（テスト）
@@ -364,8 +365,8 @@ record LegacyName(String name, String where) {}
 #### GlossaryCodeConsistencyTest
 - 要件 3.1、3.2、3.4。DB 以外を扱い、Spring を起動しない
 - 照合の材料: ArchUnit で `com.letsgofishing` の本番のクラス（クラス名、項目、メソッド、列挙値）、`application.yml` を平らにした設定キー、`src/main/java` の文字列リテラル（ログのソース名とエラーコードの照合のため）
-- `java`・`config`・`log`・`error` の場所が実在することを確かめる（3.1）。英語名との対応は `GlossaryFormatTest` が判定する。`en` が null の用語は除く（3.4）
-- 使わない語: ファイルの `scope` の `packages`・`configPrefixes` の範囲（`scope: all` なら全体）の識別子（クラス名・項目・メソッド・列挙値・設定キー・文字列リテラルの中の英字の語）を単語に分け、使わない語の単語の列が現れたら、語と場所を示して失敗する（3.2）。テストのコードとコメントは対象にしない
+- `java`・`config`・`log`・`log-key`・`error` の場所が実在することを確かめる（3.1）。ログのキーは、文字列リテラルの中の `英字で始まる語=` から集める（2026-12-19 追加）。英語名との対応は `GlossaryFormatTest` が判定する。`en` が null の用語は除く（3.4）
+- 使わない語: ファイルの `scope` の `packages`・`configPrefixes` の範囲（`scope: all` なら全体）の識別子（クラス名・項目・メソッド・列挙値・設定キー・文字列リテラルの中の英字の語・ログのキー）を単語に分け、使わない語の単語の列が現れたら、語と場所を示して失敗する（3.2）。テストのコードとコメントは対象にしない
 
 #### GlossaryDatabaseConsistencyTest
 - 要件 3.1〜3.4。`TestcontainersConfiguration` で PostgreSQL を起動し、Flyway で V1〜V4 を適用した後のカタログを読む（テーブルと列は `information_schema.tables`・`columns`、制約は `pg_constraint`、CHECK 制約の定義は `pg_get_constraintdef`）。制約名を `information_schema.table_constraints` から読まないのは、PostgreSQL 17 では NOT NULL が内部の自動の名前（`2200_16398_1_not_null` など）で入り、マイグレーションで付けた名前でないのに形式の検査に落ちるため
