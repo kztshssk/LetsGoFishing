@@ -47,7 +47,7 @@ letsfishing:
     # 取得に失敗した後、同じソースに問い合わせを控える期間
     failure-backoff: 5m
     # 潮位表が掲載されていないことを記録しておく期間
-    tide-not-found-ttl: 24h
+    tide-not-published-ttl: 24h
     # 波の格子点を遠方とみなす距離（km）
     wave-grid-warning-distance-km: 5
     # 最寄りの潮位観測地点として選ぶ上限の距離（km）

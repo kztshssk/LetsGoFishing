@@ -65,7 +65,7 @@
   - 全テストが成功し、改名前の名前が本番のコードとテストに残っていない
   - _Requirements: 5.1, 5.3, 5.5, 5.6_
 
-- [ ] 4.3 掲載なしの再確認を控える長さの設定キーをそろえる
+- [x] 4.3 掲載なしの再確認を控える長さの設定キーをそろえる
   - 設定キーと設定値の項目名を「掲載なし」の名前にそろえ（R6）、既定値と起動時の検証が新しいキーで効くようにする
   - marine-conditions の requirements・design、条件データの形式の文書の「存在しない」を「掲載なし」にそろえる
   - 設定のテストが新しいキーで既定値と検証を確かめ、全テストが成功する
@@ -136,3 +136,4 @@
 - 4.1: commit の前に `git diff --cached --stat` で stage 済みのものを確かめる（git mv は自動で stage されるので、別の commit に混ざる）。conditions の幾何の `origin`（距離の起点）は引数とローカル変数だけなので、5.2 の使わない語 `origin`（完全一致）には当たらない
 - 4.2: `ForecastWindow` の日本語は「予報の取得期間」（今日から 3 日後までの 4 日分。毎日ずれる）とし、5.2 の用語集に載せる。英語名は変えない。`covers` の引数は、要求の期間と区別するため `requestedStartDate`・`requestedEndDate`（2026-12-19 承認、design の R20 に追記）
 - 4.2: ConditionsAssembler の `reason`（代替の理由。公開の `fallbackReason`・`unavailableReason` に合わせた名前）は改名しない。5.2 で、この 2 つを変えない名前として用語集に記録し、使わない語 `reason`（完全一致）と矛盾しないことを示す
+- 4.3: conditions には `HttpStatus.NOT_FOUND`（JmaTideTableClient の 404 の判定）が残る。照合は本番のクラスが宣言した項目と本番の文字列リテラルだけなので、Spring の定数の参照は当たらない見込みだが、5.2 で `not found` を足したときに確かめる

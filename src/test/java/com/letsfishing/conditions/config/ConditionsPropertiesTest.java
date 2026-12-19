@@ -50,7 +50,7 @@ class ConditionsPropertiesTest {
                         "letsfishing.conditions.forecast-ttl=3h",
                         "letsfishing.conditions.stale-allowance=6h",
                         "letsfishing.conditions.failure-backoff=1m",
-                        "letsfishing.conditions.tide-not-found-ttl=12h",
+                        "letsfishing.conditions.tide-not-published-ttl=12h",
                         "letsfishing.conditions.wave-grid-warning-distance-km=7.5",
                         "letsfishing.conditions.station-max-distance-km=30")
                 .run(context -> assertThat(context.getBean(ConditionsSettings.class))
@@ -95,7 +95,7 @@ class ConditionsPropertiesTest {
             strings = {
                 "letsfishing.conditions.failure-backoff=0s",
                 "letsfishing.conditions.failure-backoff=-5m",
-                "letsfishing.conditions.tide-not-found-ttl=0s",
+                "letsfishing.conditions.tide-not-published-ttl=0s",
                 "letsfishing.conditions.http-timeout=0s",
                 "letsfishing.conditions.http-timeout=-1s",
                 "letsfishing.conditions.wave-grid-warning-distance-km=0",
@@ -145,7 +145,7 @@ class ConditionsPropertiesTest {
         assertThat(properties.forecastTtl()).isEqualTo(Duration.ofHours(2));
         assertThat(properties.staleAllowance()).isEqualTo(Duration.ofHours(12));
         assertThat(properties.failureBackoff()).isEqualTo(Duration.ofMinutes(5));
-        assertThat(properties.tideNotFoundTtl()).isEqualTo(Duration.ofHours(24));
+        assertThat(properties.tideNotPublishedTtl()).isEqualTo(Duration.ofHours(24));
         assertThat(properties.waveGridWarningDistanceKm()).isEqualTo(5.0);
         assertThat(properties.stationMaxDistanceKm()).isEqualTo(50.0);
         assertThat(properties.httpTimeout()).isEqualTo(Duration.ofSeconds(10));

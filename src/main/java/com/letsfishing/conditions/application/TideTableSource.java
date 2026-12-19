@@ -161,7 +161,7 @@ public final class TideTableSource {
                     // 読めない本文は保存結果なしとして取り直す
                 }
                 case CachedTideTable.NotPublished notPublished -> {
-                    if (now.isBefore(notPublished.checkedAt().plus(settings.tideNotFoundTtl()))) {
+                    if (now.isBefore(notPublished.checkedAt().plus(settings.tideNotPublishedTtl()))) {
                         return new YearResult.Unavailable(SourceProblem.NOT_PUBLISHED);
                     }
                 }

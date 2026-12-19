@@ -348,7 +348,7 @@ flowchart TB
 | 7.2 | 保存期間の設定（1〜3 時間、既定 2 時間） | ConditionsProperties | `forecast-ttl` | – |
 | 7.3 | 期間切れは取り直す | CachedForecastSource | – | 予報の取得の方針 |
 | 7.4 | 潮位表は地点・年ごとに 1 回 | TideTableSource、TideTableCache | – | – |
-| 7.5 | 掲載なしの記録（既定 24 時間） | TideTableSource、TideTableCache | `tide-not-found-ttl` | – |
+| 7.5 | 掲載なしの記録（既定 24 時間） | TideTableSource、TideTableCache | `tide-not-published-ttl` | – |
 | 7.6 | 許容期間内の古い保存結果 | CachedForecastSource | `stale-allowance`、`stale=true` | 予報の取得の方針 |
 | 7.7 | 再起動後も再利用 | ForecastCacheAdapter、TideTableCacheAdapter | PostgreSQL | – |
 | 8.1 | ソースごとの取得状態 | SourceStatuses、SourceStatus | `state`、`fetchedAt`、`stale` | – |
@@ -733,7 +733,7 @@ public interface TideStationRepository {
 | `letsfishing.conditions.forecast-ttl` | `2h` | 1 時間以上 3 時間以下 | 7.2 |
 | `letsfishing.conditions.stale-allowance` | `12h` | 保存期間より長い | 7.6 |
 | `letsfishing.conditions.failure-backoff` | `5m` | 正 | error-handling.md |
-| `letsfishing.conditions.tide-not-found-ttl` | `24h` | 正 | 7.5 |
+| `letsfishing.conditions.tide-not-published-ttl` | `24h` | 正 | 7.5 |
 | `letsfishing.conditions.wave-grid-warning-distance-km` | `5` | 正 | 3.3 |
 | `letsfishing.conditions.station-max-distance-km` | `50` | 正 | 4.3 |
 | `letsfishing.conditions.http-timeout` | `10s` | 正 | 8.3 |
