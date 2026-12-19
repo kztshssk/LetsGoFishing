@@ -62,9 +62,9 @@ public class TideStationAdapter implements TideStationRepository {
         return TideStation.ofDegreesMinutes(
                 entity.getCode(),
                 entity.getName(),
-                entity.getLatitudeDeg(),
-                entity.getLatitudeMin(),
-                entity.getLongitudeDeg(),
-                entity.getLongitudeMin());
+                entity.getLatitudeDegrees(),
+                entity.getLatitudeMinutes(),
+                entity.getLongitudeDegrees(),
+                entity.getLongitudeMinutes());
     }
 }

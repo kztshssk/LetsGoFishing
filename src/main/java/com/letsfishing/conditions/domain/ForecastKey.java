@@ -8,7 +8,7 @@ import java.util.Objects;
 /**
  * 予報の保存のキー。緯度・経度を 0.01 度（小数第 2 位）に丸めた値で、近接した座標を同じ地点とみなす（要件 7.1）。
  *
- * <p>値は {@code forecast_cache} の {@code lat_key}・{@code lon_key}（numeric(5,2)）に対応する。等しさを桁数の表し方に左右されないよう、小数 2 桁にそろえて持つ。
+ * <p>値は {@code forecast_cache} の {@code latitude_key}・{@code longitude_key}（numeric(5,2)）に対応する。等しさを桁数の表し方に左右されないよう、小数 2 桁にそろえて持つ。
  *
  * @param latitudeKey 0.01 度に丸めた緯度
  * @param longitudeKey 0.01 度に丸めた経度

@@ -85,7 +85,7 @@ class ForecastCacheAdapterTest {
         adapter.saveWeather(KEY, SeriesJsonTest.weatherSeries(), WINDOW_START, FETCHED_AT);
 
         String payload = jdbcTemplate.queryForObject(
-                "SELECT payload FROM forecast_cache WHERE kind = 'WEATHER' AND lat_key = 35.13 AND lon_key = 139.61",
+                "SELECT payload FROM forecast_cache WHERE kind = 'WEATHER' AND latitude_key = 35.13 AND longitude_key = 139.61",
                 String.class);
         assertThat(payload).isEqualTo(SeriesJson.write(SeriesJsonTest.weatherSeries()));
     }

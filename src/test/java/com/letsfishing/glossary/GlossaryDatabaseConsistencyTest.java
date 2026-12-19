@@ -168,22 +168,22 @@ class GlossaryDatabaseConsistencyTest {
         write(
                 "conditions.yaml",
                 CONDITIONS_HEADER
-                        + termAvoiding("緯度のキー", "latitudeKey", avoid("lat key", null), "db:forecast_cache")
+                        + termAvoiding("緯度のキー", "latitudeKey", avoid("latitude key", null), "db:forecast_cache")
                         + termAvoiding("潮位表", "tideTable", avoid("table cache", null), "db:tide_table_cache"));
 
         assertThatThrownBy(() -> assertConsistent(dir, Catalog.read(jdbcTemplate)))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("conditions.yaml")
                 .hasMessageContaining("緯度のキー")
-                .hasMessageContaining("lat key")
-                .hasMessageContaining("「forecast_cache.lat_key」")
+                .hasMessageContaining("latitude key")
+                .hasMessageContaining("「forecast_cache.latitude_key」")
                 .hasMessageContaining("table cache")
                 .hasMessageContaining("「tide_table_cache」");
     }
 
     @Test
     void 単語の途中の部分文字列では当たらない() throws IOException {
-        // stat は status の部分文字列だが単語ではない。lat は latitude_deg の部分文字列だが単語ではない（lat_key には当たるので範囲を spot に限る）
+        // stat は status の部分文字列だが単語ではない。lat は latitude の部分文字列だが単語ではない
         write(
                 "spots.yaml",
                 SPOTS_HEADER + termAvoiding("状態", "state", avoid("stat", null) + avoid("lat", null), "db:spot"));
@@ -193,20 +193,20 @@ class GlossaryDatabaseConsistencyTest {
 
     @Test
     void 範囲の外のテーブルにだけ現れる使わない語では失敗しない() throws IOException {
-        write("spots.yaml", SPOTS_HEADER + termAvoiding("釣り場", "spot", avoid("lat key", null), "db:spot"));
+        write("spots.yaml", SPOTS_HEADER + termAvoiding("釣り場", "spot", avoid("latitude key", null), "db:spot"));
 
         assertThatCode(() -> assertConsistent(dir, Catalog.read(jdbcTemplate))).doesNotThrowAnyException();
     }
 
     @Test
     void 使わない語の範囲が全体なら全テーブルで照合する() throws IOException {
-        write("spots.yaml", SPOTS_HEADER + termAvoiding("釣り場", "spot", avoid("lat key", "scope: all"), "db:spot"));
+        write("spots.yaml", SPOTS_HEADER + termAvoiding("釣り場", "spot", avoid("latitude key", "scope: all"), "db:spot"));
 
         assertThatThrownBy(() -> assertConsistent(dir, Catalog.read(jdbcTemplate)))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("spots.yaml")
-                .hasMessageContaining("lat key")
-                .hasMessageContaining("「forecast_cache.lat_key」");
+                .hasMessageContaining("latitude key")
+                .hasMessageContaining("「forecast_cache.latitude_key」");
     }
 
     @Test
@@ -232,14 +232,14 @@ class GlossaryDatabaseConsistencyTest {
                         + termAvoiding(
                                 "潮位表",
                                 "tideTable",
-                                avoid("tide_table_cache", "match: exact") + avoid("lat_key", "match: exact"),
+                                avoid("tide_table_cache", "match: exact") + avoid("latitude_key", "match: exact"),
                                 "db:tide_table_cache"));
 
         assertThatThrownBy(() -> assertConsistent(dir, Catalog.read(jdbcTemplate)))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("完全一致")
                 .hasMessageContaining("「tide_table_cache」")
-                .hasMessageContaining("「forecast_cache.lat_key」");
+                .hasMessageContaining("「forecast_cache.latitude_key」");
     }
 
     @Test
@@ -248,13 +248,13 @@ class GlossaryDatabaseConsistencyTest {
                 "conditions.yaml",
                 CONDITIONS_HEADER
                         + term("存在しない表", "noSuchTable", "db:no_such_table")
-                        + termAvoiding("緯度のキー", "latitudeKey", avoid("lat key", null), "db:forecast_cache"));
+                        + termAvoiding("緯度のキー", "latitudeKey", avoid("latitude key", null), "db:forecast_cache"));
         write("spots.yaml", SPOTS_HEADER + term("存在しない値", "PIER", "db-value:spot.spot_type=PIER"));
 
         assertThatThrownBy(() -> assertConsistent(dir, Catalog.read(jdbcTemplate)))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining("db:no_such_table")
-                .hasMessageContaining("lat key")
+                .hasMessageContaining("latitude key")
                 .hasMessageContaining("spots.yaml")
                 .hasMessageContaining("db-value:spot.spot_type=PIER");
     }

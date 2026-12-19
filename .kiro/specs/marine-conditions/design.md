@@ -26,7 +26,7 @@
 ### この spec が持つもの
 - **`conditions` モジュール**: 外部ソースからの取得と正規化、キャッシュ、観測地点マスタ、潮位表の解析、日の出・日の入りと潮回りの算出、結果の組み立て
 - **公開 API**: `MarineConditionsUseCase`、受け渡し用の `ConditionsQuery`、`MarineConditions` とそれを構成する `record`・列挙、`InvalidConditionsQueryException`。他のモジュールには名前付きインターフェース `conditions::query` で渡す（`@NamedInterface("query")`。名前なしのインターフェースも公開されたまま残る）
-- **保存領域**: `forecast_cache`、`tide_table_cache`、`tide_station` の 3 つの表とマイグレーション（V2、V3）
+- **保存領域**: `forecast_cache`、`tide_table_cache`、`tide_station` の 3 つの表とマイグレーション（V2、V3。列名の変更は V4）
 - **設定**: `letsfishing.conditions.*`（保存期間、許容期間、警告距離、選択上限距離、控える期間、時間切れ、接続先 URL）
 - **人向けの文書**: 条件データの形式と潮回りの対応表（`docs/architecture/conditions-data-format.md`）
 
@@ -212,7 +212,8 @@ conditions/
 
 src/main/resources/db/migration/
 ├── V2__create_conditions_cache.sql    # forecast_cache、tide_table_cache
-└── V3__create_tide_station.sql        # tide_station と、2026 年版の掲載地点の初期データ（一覧表の度・分をそのまま写す）
+├── V3__create_tide_station.sql        # tide_station と、2026 年版の掲載地点の初期データ（一覧表の度・分をそのまま写す）
+└── V4__rename_conditions_columns.sql # 列名と CHECK 制約の名前を略さない名前に変える（ubiquitous-language の改名）
 
 src/test/java/com/letsfishing/conditions/
 ├── domain/        # 各ドメインの部品の単体テスト
@@ -753,13 +754,13 @@ public interface TideStationRepository {
 
 ### 物理データモデル
 
-**`forecast_cache`（V2）**
+**`forecast_cache`（V2、列名は V4 で変更）**
 
 | 列 | 型 | 制約 | 内容 |
 |---|---|---|---|
 | kind | varchar(10) | PK の一部、CHECK IN ('WEATHER', 'MARINE') | 予報の種類 |
-| lat_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた緯度 |
-| lon_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた経度 |
+| latitude_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた緯度 |
+| longitude_key | numeric(5,2) | PK の一部 | 0.01 度に丸めた経度 |
 | window_start | date | NULL 可 | 保存した 4 日分の初日 |
 | fetched_at | timestamptz | NULL 可 | 取得時刻 |
 | payload | text | NULL 可 | 系列の JSON |
@@ -776,16 +777,16 @@ public interface TideStationRepository {
 | checked_at | timestamptz | NOT NULL | 取得・確認・失敗の時刻 |
 | content | text | NULL 可 | 潮位表のテキスト（FOUND のとき） |
 
-**`tide_station`（V3）**
+**`tide_station`（V3、列名と CHECK 制約の名前は V4 で変更）**
 
 | 列 | 型 | 制約 | 内容 |
 |---|---|---|---|
 | code | varchar(2) | PK | 地点記号 |
 | name | varchar(50) | NOT NULL | 地点名 |
-| latitude_deg | smallint | NOT NULL、CHECK 0〜90 | 緯度の度（一覧表の表記どおり、北緯） |
-| latitude_min | smallint | NOT NULL、CHECK 0〜59 | 緯度の分 |
-| longitude_deg | smallint | NOT NULL、CHECK 0〜180 | 経度の度（東経） |
-| longitude_min | smallint | NOT NULL、CHECK 0〜59 | 経度の分 |
+| latitude_degrees | smallint | NOT NULL、CHECK 0〜90 | 緯度の度（一覧表の表記どおり、北緯） |
+| latitude_minutes | smallint | NOT NULL、CHECK 0〜59 | 緯度の分 |
+| longitude_degrees | smallint | NOT NULL、CHECK 0〜180 | 経度の度（東経） |
+| longitude_minutes | smallint | NOT NULL、CHECK 0〜59 | 経度の分 |
 | source_year | smallint | NOT NULL | 元にした掲載地点一覧表の年版（例: 2026） |
 
 - 3 つの表は `conditions` の永続化アダプタだけが読み書きする。他モジュールの表への外部キーは張らない

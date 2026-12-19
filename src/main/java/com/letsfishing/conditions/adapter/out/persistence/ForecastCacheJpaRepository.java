@@ -21,15 +21,15 @@ interface ForecastCacheJpaRepository extends JpaRepository<ForecastCacheJpaEntit
     @Modifying
     @Transactional
     @Query(value = """
-            INSERT INTO forecast_cache (kind, lat_key, lon_key, window_start, fetched_at, payload)
-            VALUES (:kind, :latKey, :lonKey, :windowStart, :fetchedAt, :payload)
-            ON CONFLICT (kind, lat_key, lon_key) DO UPDATE
+            INSERT INTO forecast_cache (kind, latitude_key, longitude_key, window_start, fetched_at, payload)
+            VALUES (:kind, :latitudeKey, :longitudeKey, :windowStart, :fetchedAt, :payload)
+            ON CONFLICT (kind, latitude_key, longitude_key) DO UPDATE
             SET window_start = EXCLUDED.window_start, fetched_at = EXCLUDED.fetched_at, payload = EXCLUDED.payload
             """, nativeQuery = true)
     void upsertSaved(
             @Param("kind") String kind,
-            @Param("latKey") BigDecimal latKey,
-            @Param("lonKey") BigDecimal lonKey,
+            @Param("latitudeKey") BigDecimal latitudeKey,
+            @Param("longitudeKey") BigDecimal longitudeKey,
             @Param("windowStart") LocalDate windowStart,
             @Param("fetchedAt") Instant fetchedAt,
             @Param("payload") String payload);
@@ -38,15 +38,15 @@ interface ForecastCacheJpaRepository extends JpaRepository<ForecastCacheJpaEntit
     @Modifying
     @Transactional
     @Query(value = """
-            INSERT INTO forecast_cache (kind, lat_key, lon_key, last_failed_at, retry_not_before)
-            VALUES (:kind, :latKey, :lonKey, :failedAt, CAST(:retryNotBefore AS timestamptz))
-            ON CONFLICT (kind, lat_key, lon_key) DO UPDATE
+            INSERT INTO forecast_cache (kind, latitude_key, longitude_key, last_failed_at, retry_not_before)
+            VALUES (:kind, :latitudeKey, :longitudeKey, :failedAt, CAST(:retryNotBefore AS timestamptz))
+            ON CONFLICT (kind, latitude_key, longitude_key) DO UPDATE
             SET last_failed_at = EXCLUDED.last_failed_at, retry_not_before = EXCLUDED.retry_not_before
             """, nativeQuery = true)
     void upsertFailure(
             @Param("kind") String kind,
-            @Param("latKey") BigDecimal latKey,
-            @Param("lonKey") BigDecimal lonKey,
+            @Param("latitudeKey") BigDecimal latitudeKey,
+            @Param("longitudeKey") BigDecimal longitudeKey,
             @Param("failedAt") Instant failedAt,
             @Param("retryNotBefore") @Nullable Instant retryNotBefore);
 }

@@ -11,7 +11,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 /**
- * {@code forecast_cache} テーブルの行（V2__create_conditions_cache.sql）。アダプタの外に出さず、出力 port の型との変換は {@link ForecastCacheAdapter} で行う。
+ * {@code forecast_cache} テーブルの行（V2__create_conditions_cache.sql、列名は V4__rename_conditions_columns.sql）。アダプタの外に出さず、出力 port の型との変換は {@link ForecastCacheAdapter} で行う。
  *
  * <p>読み出しだけに使う。書き込みは列ごとに独立して上書きするため、{@link ForecastCacheJpaRepository} の upsert（SQL）で行う。
  */
@@ -89,16 +89,16 @@ class ForecastCacheJpaEntity {
      * 主キー（予報の種類、0.01 度に丸めた緯度・経度）。
      *
      * @param kind {@code ForecastKind} の定数名
-     * @param latKey 0.01 度に丸めた緯度
-     * @param lonKey 0.01 度に丸めた経度
+     * @param latitudeKey 0.01 度に丸めた緯度
+     * @param longitudeKey 0.01 度に丸めた経度
      */
     @Embeddable
     record Key(
             @Column(name = "kind", length = 10) String kind,
 
-            @Column(name = "lat_key", precision = 5, scale = 2)
-            BigDecimal latKey,
+            @Column(name = "latitude_key", precision = 5, scale = 2)
+            BigDecimal latitudeKey,
 
-            @Column(name = "lon_key", precision = 5, scale = 2)
-            BigDecimal lonKey) {}
+            @Column(name = "longitude_key", precision = 5, scale = 2)
+            BigDecimal longitudeKey) {}
 }

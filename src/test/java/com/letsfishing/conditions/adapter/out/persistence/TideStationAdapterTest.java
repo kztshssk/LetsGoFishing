@@ -97,7 +97,7 @@ class TideStationAdapterTest {
         // 後片付けで消す地点記号が一覧表の地点でないこと
         assertThat(adapter.findByCode("99")).isEmpty();
         jdbcTemplate.update("INSERT INTO tide_station"
-                + " (code, name, latitude_deg, latitude_min, longitude_deg, longitude_min, source_year)"
+                + " (code, name, latitude_degrees, latitude_minutes, longitude_degrees, longitude_minutes, source_year)"
                 + " VALUES ('99', '試験', 35, 0, 139, 30, 2027)");
 
         assertThat(adapter.findByCode("99")).contains(new TideStation("99", "試験", new Coordinates(35.0, 139.5)));

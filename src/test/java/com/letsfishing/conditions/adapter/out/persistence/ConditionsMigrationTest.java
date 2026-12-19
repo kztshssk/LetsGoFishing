@@ -6,6 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.letsfishing.TestcontainersConfiguration;
 import java.util.List;
 import java.util.Map;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +21,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * conditions の保存領域（V2 のキャッシュの表、V3 の観測地点マスタ）を、Flyway で作った PostgreSQL 17 に対して確かめる（要件 4.7、7.7）。
+ * conditions の保存領域（V2 のキャッシュの表、V3 の観測地点マスタ、V4 の列名と制約名の変更）を、Flyway で作った PostgreSQL 17 に対して確かめる（要件 4.7、7.7。ubiquitous-language の要件 5.4、5.5）。
  *
  * <p>制約の違反を 1 つのテストで続けて確かめるため、テストのトランザクションは使わない（違反でトランザクションが中断されるため）。
  *
@@ -33,22 +36,61 @@ class ConditionsMigrationTest {
     /** 2026 年版の掲載地点一覧表の地点数（番号 1〜239）。 */
     private static final int STATIONS_IN_2026_LIST = 239;
 
+    /** V3 まで適用した状態から V4 を適用して値が保たれるかを確かめるための、別のスキーマ。 */
+    private static final String UPGRADE_SCHEMA = "v4_upgrade_check";
+
     @Autowired
     JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    DataSource dataSource;
 
     @BeforeEach
     void clean() {
         jdbcTemplate.update("DELETE FROM forecast_cache");
         jdbcTemplate.update("DELETE FROM tide_table_cache");
+        jdbcTemplate.execute("DROP SCHEMA IF EXISTS " + UPGRADE_SCHEMA + " CASCADE");
+    }
+
+    @AfterEach
+    void dropUpgradeSchema() {
+        jdbcTemplate.execute("DROP SCHEMA IF EXISTS " + UPGRADE_SCHEMA + " CASCADE");
     }
 
     @Test
-    void V2とV3のマイグレーションが通る() {
+    void V4は列名を変えても既存のキャッシュの行と観測地点を保つ() {
+        migrateUpgradeSchema("3");
+        jdbcTemplate.update(
+                "INSERT INTO " + UPGRADE_SCHEMA
+                        + ".forecast_cache (kind, lat_key, lon_key, window_start, payload) VALUES ('WEATHER', 35.13, 139.61, DATE '2026-12-19', '{}')");
+        jdbcTemplate.update(
+                "INSERT INTO " + UPGRADE_SCHEMA
+                        + ".forecast_cache (kind, lat_key, lon_key, last_failed_at) VALUES ('MARINE', -33.87, -151.21, TIMESTAMPTZ '2026-12-19T00:00:00Z')");
+
+        migrateUpgradeSchema("4");
+
+        assertThat(jdbcTemplate.queryForList(
+                        "SELECT kind || ' ' || latitude_key || ' ' || longitude_key || ' ' || coalesce(payload, '-') FROM "
+                                + UPGRADE_SCHEMA + ".forecast_cache ORDER BY kind",
+                        String.class))
+                .containsExactly("MARINE -33.87 -151.21 -", "WEATHER 35.13 139.61 {}");
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT count(*) FROM " + UPGRADE_SCHEMA + ".tide_station", Integer.class))
+                .isEqualTo(STATIONS_IN_2026_LIST);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT name || ' ' || latitude_degrees || '-' || latitude_minutes || ' ' || longitude_degrees || '-'"
+                                + " || longitude_minutes FROM " + UPGRADE_SCHEMA + ".tide_station WHERE code = 'QS'",
+                        String.class))
+                .isEqualTo("横浜 35-27 139-39");
+    }
+
+    @Test
+    void V2からV4のマイグレーションが通る() {
         List<String> applied = jdbcTemplate.queryForList(
-                "SELECT version FROM flyway_schema_history WHERE success AND version IN ('2', '3') ORDER BY version",
+                "SELECT version FROM flyway_schema_history WHERE success AND version IN ('2', '3', '4') ORDER BY version",
                 String.class);
 
-        assertThat(applied).containsExactly("2", "3");
+        assertThat(applied).containsExactly("2", "3", "4");
     }
 
     @Test
@@ -56,23 +98,26 @@ class ConditionsMigrationTest {
         assertThat(columns("forecast_cache"))
                 .containsExactly(
                         column("kind", "character varying(10)", false),
-                        column("lat_key", "numeric(5,2)", false),
-                        column("lon_key", "numeric(5,2)", false),
+                        column("latitude_key", "numeric(5,2)", false),
+                        column("longitude_key", "numeric(5,2)", false),
                         column("window_start", "date", true),
                         column("fetched_at", "timestamp with time zone", true),
                         column("payload", "text", true),
                         column("last_failed_at", "timestamp with time zone", true),
                         column("retry_not_before", "timestamp with time zone", true));
-        assertThat(primaryKey("forecast_cache")).containsExactly("kind", "lat_key", "lon_key");
+        assertThat(primaryKey("forecast_cache")).containsExactly("kind", "latitude_key", "longitude_key");
     }
 
     @Test
     void 予報のキャッシュは予報の種類をWEATHERとMARINEに限る() {
-        jdbcTemplate.update("INSERT INTO forecast_cache (kind, lat_key, lon_key) VALUES ('WEATHER', 35.12, 139.61)");
-        jdbcTemplate.update("INSERT INTO forecast_cache (kind, lat_key, lon_key) VALUES ('MARINE', 35.12, 139.61)");
+        jdbcTemplate.update(
+                "INSERT INTO forecast_cache (kind, latitude_key, longitude_key) VALUES ('WEATHER', 35.12, 139.61)");
+        jdbcTemplate.update(
+                "INSERT INTO forecast_cache (kind, latitude_key, longitude_key) VALUES ('MARINE', 35.12, 139.61)");
 
-        assertThatThrownBy(() -> jdbcTemplate.update(
-                        "INSERT INTO forecast_cache (kind, lat_key, lon_key) VALUES ('TIDE', 35.12, 139.61)"))
+        assertThatThrownBy(
+                        () -> jdbcTemplate.update(
+                                "INSERT INTO forecast_cache (kind, latitude_key, longitude_key) VALUES ('TIDE', 35.12, 139.61)"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -109,12 +154,25 @@ class ConditionsMigrationTest {
                 .containsExactly(
                         column("code", "character varying(2)", false),
                         column("name", "character varying(50)", false),
-                        column("latitude_deg", "smallint", false),
-                        column("latitude_min", "smallint", false),
-                        column("longitude_deg", "smallint", false),
-                        column("longitude_min", "smallint", false),
+                        column("latitude_degrees", "smallint", false),
+                        column("latitude_minutes", "smallint", false),
+                        column("longitude_degrees", "smallint", false),
+                        column("longitude_minutes", "smallint", false),
                         column("source_year", "smallint", false));
         assertThat(primaryKey("tide_station")).containsExactly("code");
+    }
+
+    @Test
+    void 予報のキャッシュと観測地点マスタの制約は列名に合わせた名前を持つ() {
+        assertThat(constraints("forecast_cache"))
+                .containsExactlyInAnyOrder("forecast_cache_kind_check", "forecast_cache_pkey");
+        assertThat(constraints("tide_station"))
+                .containsExactlyInAnyOrder(
+                        "tide_station_latitude_degrees_check",
+                        "tide_station_latitude_minutes_check",
+                        "tide_station_longitude_degrees_check",
+                        "tide_station_longitude_minutes_check",
+                        "tide_station_pkey");
     }
 
     @Test
@@ -167,6 +225,21 @@ class ConditionsMigrationTest {
                 """, String.class, table);
     }
 
+    private void migrateUpgradeSchema(String target) {
+        Flyway.configure()
+                .dataSource(dataSource)
+                .schemas(UPGRADE_SCHEMA)
+                .createSchemas(true)
+                .target(target)
+                .load()
+                .migrate();
+    }
+
+    private List<String> constraints(String table) {
+        return jdbcTemplate.queryForList(
+                "SELECT conname FROM pg_constraint WHERE conrelid = ?::regclass", String.class, table);
+    }
+
     private static String column(String name, String type, boolean nullable) {
         return name + " " + type + " " + (nullable ? "NULL" : "NOT NULL");
     }
@@ -184,11 +257,11 @@ class ConditionsMigrationTest {
 
     private Map<String, String> station(String code) {
         return jdbcTemplate.queryForObject(
-                "SELECT name, latitude_deg, latitude_min, longitude_deg, longitude_min FROM tide_station WHERE code = ?",
+                "SELECT name, latitude_degrees, latitude_minutes, longitude_degrees, longitude_minutes FROM tide_station WHERE code = ?",
                 (rs, rowNum) -> Map.of(
                         "name", rs.getString("name"),
-                        "lat", rs.getInt("latitude_deg") + "-" + rs.getInt("latitude_min"),
-                        "lon", rs.getInt("longitude_deg") + "-" + rs.getInt("longitude_min")),
+                        "lat", rs.getInt("latitude_degrees") + "-" + rs.getInt("latitude_minutes"),
+                        "lon", rs.getInt("longitude_degrees") + "-" + rs.getInt("longitude_minutes")),
                 code);
     }
 }
