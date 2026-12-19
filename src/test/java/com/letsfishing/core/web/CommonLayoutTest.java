@@ -35,7 +35,7 @@ class CommonLayoutTest {
 
         assertThat(html)
                 .contains("<html lang=\"ja\">")
-                .contains("<a class=\"site-name\" href=\"/\">LetsFishing</a>")
+                .contains("<a class=\"site-name\" href=\"/\">LetsGoFishing</a>")
                 .containsSubsequence("<nav", "href=\"/first\">最初の画面</a>", "href=\"/second\">次の画面</a>", "</nav>");
     }
 
@@ -60,7 +60,7 @@ class CommonLayoutTest {
         assertThat(html)
                 .containsSubsequence(
                         "<head>",
-                        "<title>テストの画面 - LetsFishing</title>",
+                        "<title>テストの画面 - LetsGoFishing</title>",
                         "href=\"/css/app.css\"",
                         // WebJars の版なしのパスで書き、配信時に版付きのパスへ書き換わる
                         "src=\"/webjars/htmx.org/",
@@ -84,7 +84,7 @@ class CommonLayoutTest {
         String html = render("/test/layout-page-without-scripts");
 
         assertThat(html)
-                .contains("<title>スクリプトなしの画面 - LetsFishing</title>")
+                .contains("<title>スクリプトなしの画面 - LetsGoFishing</title>")
                 .contains("スクリプトのない本文")
                 .contains("© OpenStreetMap contributors")
                 .doesNotContain("test-page.js")

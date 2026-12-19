@@ -16,14 +16,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:replace="${title}">LetsFishing</title>
+    <title th:replace="${title}">LetsGoFishing</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/webjars/htmx.org/dist/htmx.min.js}"></script>
     <script th:src="@{/js/core/htmx-setup.js}"></script>
 </head>
 <body>
 <header class="site-header">
-    <a class="site-name" th:href="@{/}" th:text="#{core.app.name}">LetsFishing</a>
+    <a class="site-name" th:href="@{/}" th:text="#{core.app.name}">LetsGoFishing</a>
     <nav class="site-nav" th:aria-label="#{core.nav.aria-label}">
         <ul>
             <li th:each="item : ${@navigationRegistry.items()}"><a th:href="@{${item.path}}" th:text="${item.label}">釣り場</a></li>

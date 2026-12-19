@@ -54,7 +54,7 @@ class ErrorPagesTest {
         assertThat(response.body())
                 .containsSubsequence(
                         "<header class=\"site-header\">",
-                        "<a class=\"site-name\" href=\"/\">LetsFishing</a>",
+                        "<a class=\"site-name\" href=\"/\">LetsGoFishing</a>",
                         "</header>",
                         "<main",
                         "ページが見つかりません",

@@ -240,7 +240,7 @@ class SpotListControllerTest {
         String html = render("/spots");
 
         assertThat(html)
-                .contains("<title>釣り場の一覧 - LetsFishing</title>")
+                .contains("<title>釣り場の一覧 - LetsGoFishing</title>")
                 .containsSubsequence("</header>", "<main", "href=\"/spots/new\"", "</main>", "<footer")
                 .contains("© OpenStreetMap contributors")
                 .doesNotContain("th:");
@@ -384,7 +384,7 @@ class SpotListControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.NOT_FOUND).hasViewName("spots/not-found");
         assertThat(body(result))
-                .contains("<title>釣り場が見つかりません - LetsFishing</title>")
+                .contains("<title>釣り場が見つかりません - LetsGoFishing</title>")
                 .containsSubsequence("</header>", "<main", "釣り場が見つかりません", "href=\"/spots\"", "</main>", "<footer")
                 .doesNotContain("th:");
     }
