@@ -390,14 +390,14 @@ record LegacyName(String name, String where) {}
 | 依存している相手 | 例 | リリース前 | リリース後 |
 |---|---|---|---|
 | コードの内部 | domain・application の型、private の名前 | 通常の変更 | 通常の変更 |
-| 自分たちの運用 | モジュール間の公開 API、DB の列・値、設定キー、自分たちのログや監視、手順書 | spec として直す | spec として直す（DB は ADR-0016 の 2 段階、監視の検索条件と手順書も同時に） |
+| 自分たちの運用 | モジュール間の公開 API、DB の列・値、設定キー、自分たちのログや監視、手順書 | spec として直す | spec として直す（DB は ADR-0016 の順に、リリースを分けて、監視の検索条件と手順書も同時に） |
 | 外部の契約 | 外部に公開した URL・API、外部連携の項目、利用者のブックマーク | spec として直す | 原則として変えない。旧名に記録し境界で変換する。変えるなら ADR を書き、版を分けて非推奨の期間を設ける |
 
 `naming.md` は 100 行程度に保ち、用語の一覧は持たない（4.7）。CLAUDE.md の「既定のファイル」に足して毎回読み込ませる（4.6）。cc-sdd のスキルの「Core steering context」の記述は変えない。
 
 ## 改名の一覧（要件 5）
 
-承認済みの方針（業界で定着した英語は保ち、日本語を具体化する。期間と期限を区別する）で仕分けた結果。番号は research.md の揺れの候補の番号（R24〜R26 は初版を作る過程で見つけたもので、research.md にはない）。
+承認済みの方針（業界で定着した英語は保ち、日本語を具体化する。期間と期限を区別する）で仕分けた結果。番号は research.md の揺れの候補の番号（R24〜R27 は初版を作る過程で見つけたもので、research.md にはない）。
 
 | R | 用語（日本語） | 変更 | 範囲 | 主なファイル |
 |---|---|---|---|---|
@@ -415,6 +415,7 @@ record LegacyName(String name, String where) {}
 | R24 | 釣り場の編集（編集画面の入力で、識別子以外の項目をすべて置き換え、業務ルールを検査し直す） | ユースケースの `update` → `revise`（ドメインの `Spot#revise` にそろえる）。画面の URL `/spots/{id}/edit` と文言のキーの `edit` は「編集画面」の名前なので変えない | 内部 | `ManageSpotsUseCase`、`ManageSpotsService`、`SpotFormController`、テスト、spot-registry の design.md |
 | R25 | HTTP の状態コード（外部の取得のログ） | ExternalCall のログのキー `status=` → `httpStatus=`。`status=` は潮位表の記録の状態（`FOUND`・`NOT_PUBLISHED`・`FAILED`）だけに使う | ログ | `ExternalCall`、各クライアントのテスト |
 | R26 | 潮位観測地点コード（ログのキー） | ログのキー `station=`・`code=` → `stationCode=`（`JmaTideTableClient` の `stationCode=` にそろえる） | ログ | `TideTableSource`、`TideTableCacheAdapter`、`TideStationAdapter`、テスト |
+| R27 | 外部の取得にかかった時間（ミリ秒、ログのキー） | ExternalCall のログのキー `elapsedMs=` → `elapsedMillis=`。`Ms` は m/s だけに使い、ミリ秒は `Millis`（Java の `toMillis()` の慣習）にする | ログ | `ExternalCall`、各クライアントのテスト |
 
 **直さないもの**（用語集に定義を書き分けるだけ）: R5（保存期限 = 予報の失効時刻。spot-comparison の要件 8.4 は承認済みの修正で対応済み）、R7〜R11、R14、R18、R19、R21〜R23。いずれも `naming.md` の規則か用語集の定義で区別する。
 
