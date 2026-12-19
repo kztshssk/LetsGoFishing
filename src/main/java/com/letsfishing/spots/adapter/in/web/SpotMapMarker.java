@@ -10,11 +10,17 @@ import com.letsfishing.spots.SpotView;
  * @param latitude 緯度（度）
  * @param longitude 経度（度）
  * @param typeLabel 種別の日本語の表記
- * @param bearingDeg 海側の方位（0〜359）
+ * @param seawardBearingDeg 海側の方位（0〜359）
  * @param editPath 編集画面のパス
  */
 record SpotMapMarker(
-        String id, String name, double latitude, double longitude, String typeLabel, int bearingDeg, String editPath) {
+        String id,
+        String name,
+        double latitude,
+        double longitude,
+        String typeLabel,
+        int seawardBearingDeg,
+        String editPath) {
 
     static SpotMapMarker from(SpotView spot) {
         String id = spot.id().value().toString();

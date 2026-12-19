@@ -157,6 +157,7 @@ class SpotListControllerTest {
                 .contains("bindPopup(")
                 .contains("textContent")
                 .contains("editPath")
+                .contains("spot.seawardBearingDeg")
                 .contains("編集する")
                 // E2E テストのための地図の状態
                 .contains("dataset.markerCount")
@@ -178,7 +179,7 @@ class SpotListControllerTest {
                         + "&quot;latitude&quot;:35.3,"
                         + "&quot;longitude&quot;:139.5,"
                         + "&quot;typeLabel&quot;:&quot;堤防&quot;,"
-                        + "&quot;bearingDeg&quot;:180,"
+                        + "&quot;seawardBearingDeg&quot;:180,"
                         + "&quot;editPath&quot;:&quot;/spots/" + ID_A + "/edit&quot;}]\"");
     }
 
