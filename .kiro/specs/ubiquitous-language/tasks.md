@@ -51,7 +51,7 @@
   - _Depends: 1.2, 1.3_
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
 
-- [ ] 4. 名前の揺れの解消（振る舞いは変えない）
+- [x] 4. 名前の揺れの解消（振る舞いは変えない）
 - [x] 4.1 conditions のログの名前をそろえる
   - 気象庁の潮位表のログのソース名を `jma-tide-table` にそろえ、テストの見本のファイル名と参照箇所も合わせる（R2）
   - 潮位表のログのキー `origin` を、取得の経路（保存分か取り直しか）を表す `via` に変える（R12）
@@ -84,7 +84,7 @@
   - _Boundary: spots の一覧の地図（SpotMapMarker と地図のスクリプト）_
   - _Requirements: 5.1, 5.5_
 
-- [ ] 4.6 失効した予報での代用の定義を文書でそろえる
+- [x] 4.6 失効した予報での代用の定義を文書でそろえる
   - 取得状態の「古い」の Javadoc、条件データの形式の文書、marine-conditions の design を、「予報を取り直せず保存していた予報を使った（再利用の寿命の内でも）」の定義にそろえる（R3）
   - 3 つの文書の定義が一致し、形式の文書のテストが成功する
   - _Requirements: 5.1, 5.2, 5.6_
@@ -138,3 +138,4 @@
 - 4.2: ConditionsAssembler の `reason`（代替の理由。公開の `fallbackReason`・`unavailableReason` に合わせた名前）は改名しない。5.2 で、この 2 つを変えない名前として用語集に記録し、使わない語 `reason`（完全一致）と矛盾しないことを示す
 - 4.3: conditions には `HttpStatus.NOT_FOUND`（JmaTideTableClient の 404 の判定）が残る。照合は本番のクラスが宣言した項目と本番の文字列リテラルだけなので、Spring の定数の参照は当たらない見込みだが、5.2 で `not found` を足したときに確かめる
 - 4.4: 用語集のテストの見本（GlossaryDatabaseConsistencyTest など）と ConditionsMigrationTest の V3 時点の INSERT には、旧い列名が文字列として残る。照合は本番のソースだけなので当たらないが、5.2 で確かめる
+- 4.6: 追いの作業の候補（人の判断待ち）。marine-conditions の requirements 7.6 と、`staleAllowance` の Javadoc（ConditionsSettings、ConditionsProperties）は「再取得に失敗し、保存期間切れ」の狭い言い方のまま。実装は控える期間内の代用と、保存期間内で要求の期間の一部しか含まない場合も stale にする。矛盾ではなく書き漏れ

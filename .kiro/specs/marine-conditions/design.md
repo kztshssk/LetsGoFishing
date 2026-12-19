@@ -465,7 +465,7 @@ public record SourceStatuses(SourceStatus weather, SourceStatus waves, SourceSta
 public record SourceStatus(
         SourceState state,                 // OK / MISSING / FALLBACK
         @Nullable ZonedDateTime fetchedAt, // 使ったデータの取得時刻
-        boolean stale,                     // 保存期間切れの古いデータなら true
+        boolean stale,                     // 予報を取り直せず、保存していた予報で代用したなら true（保存期間内でも）
         @Nullable SourceProblem problem)   // MISSING・FALLBACK・stale の理由
 {}
 
@@ -617,7 +617,7 @@ public sealed interface FetchResult<T> {
 }
 ```
 
-- 方針は「予報の取得の方針」の図のとおり。`fetchedAt` は保存結果の取得時刻、`stale` は古い保存結果で代用したとき `true`（保存期間切れのとき、または期間の一部しか含まない保存結果を使ったとき）
+- 方針は「予報の取得の方針」の図のとおり。`fetchedAt` は保存結果の取得時刻、`stale` は予報を取り直せず（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用したとき `true`。保存期間内の保存結果でも、要求の期間の一部しか含まないために代用したなら `true`
 - 失敗の後に次に問い合わせてよい時刻は「今 + max(控える期間, 429 の `Retry-After`)」
 - ログは出さない（外部の失敗の WARN はクライアントで 1 回出す）
 
