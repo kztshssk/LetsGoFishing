@@ -112,7 +112,7 @@
   - _Depends: 4.1, 4.2, 4.3, 4.4, 4.6_
   - _Requirements: 1.1, 1.5, 1.6, 5.2, 5.7, 5.8_
 
-- [ ] 5.3 comparison の用語集を書く
+- [x] 5.3 comparison の用語集を書く
   - research の付録の spot-comparison の業務の語を、日本語と要件の文による定義だけで載せる（英語名は未定）。spots・conditions と同じ意味の語は載せず、意味が変わる語（運用者）は別の定義で載せる
   - 生成のタスクで文書を作り、索引に spot-comparison とコンテキストの対応が出て、書式の検査が成功する
   - _Requirements: 1.7, 1.8, 1.9_
