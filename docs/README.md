@@ -15,6 +15,7 @@
 |---|---|
 | [`architecture/`](architecture/README.md) | 全体を見渡す図（コンテキスト、モジュール、AWS、デプロイ、エラー処理） |
 | [`adr/`](adr/README.md) | 設計判断の記録（Architecture Decision Record） |
+| [`glossary/`](glossary/README.md) | 用語集（ユビキタス言語）。業務の語の日本語・英語名・定義をコンテキストごとに決めた一覧。正本は YAML、Markdown は生成物 |
 | [`operations/`](operations/tide-stations.md) | 運用の手順（[潮位観測地点マスタの作り方と年版の更新](operations/tide-stations.md)） |
 
 ## 初めて読む人の順番
