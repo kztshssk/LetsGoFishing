@@ -203,8 +203,8 @@ final class Glossary {
         }
     }
 
-    /** 使わない語。{@code scope} と {@code match} は YAML で省くと {@code CONTEXT}・{@code TOKENS}。 */
-    record AvoidedWord(String word, String note, AvoidScope scope, AvoidMatch match) {}
+    /** 使わない語。{@code scope}・{@code match}・{@code target} は YAML で省くと {@code CONTEXT}・{@code TOKENS}・{@code ANY}。 */
+    record AvoidedWord(String word, String note, AvoidScope scope, AvoidMatch match, AvoidTarget target) {}
 
     /** 使わない語を照合する範囲。CONTEXT はファイルの {@link Scope}、ALL は全体。 */
     enum AvoidScope {
@@ -216,6 +216,15 @@ final class Glossary {
     enum AvoidMatch {
         TOKENS,
         EXACT
+    }
+
+    /**
+     * 使わない語と照合する識別子の種類。ANY はすべての種類（クラス・項目・設定キー・文字列リテラル・ログのキー・DB の表名と列名）、LOG_KEY はログのキー（{@code
+     * キー=値} のキー）だけ。元の名前が、ほかの種類の識別子では正当な名前として残る場合（ログのキーの {@code station} と record の要素の {@code station}）に絞る。
+     */
+    enum AvoidTarget {
+        ANY,
+        LOG_KEY
     }
 
     /** 変えられない旧名と、それが残る場所。 */

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
+import com.letsgofishing.glossary.Glossary.AvoidTarget;
 import com.letsgofishing.glossary.Glossary.AvoidedWord;
 import com.letsgofishing.glossary.Glossary.CodeLocation;
 import com.letsgofishing.glossary.Glossary.Exposure;
@@ -47,8 +48,19 @@ class GlossaryMarkdownRendererTest {
                                             "tideNotPublishedTtl")),
                             List.of(
                                     new AvoidedWord(
-                                            "not found", "「無い」のではなく「掲載されていない」", AvoidScope.CONTEXT, AvoidMatch.TOKENS),
-                                    new AvoidedWord("jma-tide", "古いソース名", AvoidScope.ALL, AvoidMatch.EXACT)),
+                                            "not found",
+                                            "「無い」のではなく「掲載されていない」",
+                                            AvoidScope.CONTEXT,
+                                            AvoidMatch.TOKENS,
+                                            AvoidTarget.ANY),
+                                    new AvoidedWord(
+                                            "jma-tide", "古いソース名", AvoidScope.ALL, AvoidMatch.EXACT, AvoidTarget.ANY),
+                                    new AvoidedWord(
+                                            "station",
+                                            "古いログのキー",
+                                            AvoidScope.CONTEXT,
+                                            AvoidMatch.EXACT,
+                                            AvoidTarget.LOG_KEY)),
                             List.of(new LegacyName("lat_key", "DB の列"))),
                     new Term(
                             "再取得を控える期限",
@@ -122,7 +134,8 @@ class GlossaryMarkdownRendererTest {
                 .contains("| 運用 |")
                 .contains("`config:letsgofishing.conditions.tide-not-published-ttl`<br>"
                         + "`java:com.letsgofishing.conditions.config.ConditionsProperties#tideNotPublishedTtl`")
-                .contains("`not found`：「無い」のではなく「掲載されていない」<br>`jma-tide`（完全一致・全体）：古いソース名")
+                .contains("`not found`：「無い」のではなく「掲載されていない」<br>`jma-tide`（完全一致・全体）：古いソース名"
+                        + "<br>`station`（完全一致・ログのキーだけ）：古いログのキー")
                 .contains("`lat_key`（DB の列）")
                 .contains("| 再取得を控える期限 | `retryNotBefore` | 期限・時刻 |")
                 .contains("marine-conditions")

@@ -313,7 +313,7 @@ terms:
 
   - ja: 波の格子点
     en: "WaveGrid"
-    definition: 波の値がどの地点の予報かを示す情報。海洋予報が実際に値を返した格子点、要求の座標からの距離、遠方の格子点かどうかを持つ
+    definition: 波の値がどの地点の予報かを示す情報。海洋予報が実際に値を返した格子点、要求の座標からの距離、遠方の格子点かどうかを持つ。spot-comparison の「予報地点」はこれを指す
     kind: concept
     exposure: internal
     code:
@@ -559,7 +559,15 @@ terms:
       - "db:tide_station.code"
       - "db:tide_table_cache.station_code"
       - "log-key:stationCode"
-    avoid: []
+    avoid:
+      - word: "station"
+        note: 改名した元のログのキー（R26）。ログでは stationCode= にそろえる。record の要素の station（潮位観測地点）は正当な名前なので、ログのキーとだけ照合する
+        match: exact
+        target: log-key
+      - word: "code"
+        note: 改名した元のログのキー（R26）。ログでは stationCode= にそろえる。型の中の項目の code（TideStation#code など）は正当な名前なので、ログのキーとだけ照合する
+        match: exact
+        target: log-key
     legacyNames: []
 
   - ja: 観測地点の名称
@@ -713,7 +721,7 @@ terms:
 
   - ja: 潮位表の記録の状態
     en: "status"
-    definition: 保存した潮位表の記録がどれか。本文あり（FOUND）・掲載なし（NOT_PUBLISHED）・取得の失敗（FAILED）
+    definition: 保存した潮位表の記録がどれか。本文あり（FOUND）・掲載なし（NOT_PUBLISHED）・取得の失敗（FAILED）。ログのキー status= はこの意味だけに使う（外部の取得の HTTP の状態コードは httpStatus=）
     kind: concept
     exposure: operational
     code:

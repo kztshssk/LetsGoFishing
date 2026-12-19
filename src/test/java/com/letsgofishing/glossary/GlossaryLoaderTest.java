@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
+import com.letsgofishing.glossary.Glossary.AvoidTarget;
 import com.letsgofishing.glossary.Glossary.AvoidedWord;
 import com.letsgofishing.glossary.Glossary.CodeLocation;
 import com.letsgofishing.glossary.Glossary.Exposure;
@@ -71,6 +72,10 @@ class GlossaryLoaderTest {
                         note: 古いソース名
                         scope: all
                         match: exact
+                      - word: "station"
+                        note: 古いログのキー
+                        match: exact
+                        target: log-key
                     legacyNames:
                       - name: lat_key
                         where: DB の列
@@ -108,11 +113,18 @@ class GlossaryLoaderTest {
                         new CodeLocation.LogSource("jma-tide-table"),
                         new CodeLocation.LogKey("via"),
                         new CodeLocation.ErrorCode("conditions.out-of-window"));
-        // 使わない語の scope と match は、書かなければコンテキストの範囲・単語の列での照合になる
+        // 使わない語の scope・match・target は、書かなければコンテキストの範囲・単語の列・すべての種類の識別子での照合になる
         assertThat(term.avoid())
                 .containsExactly(
-                        new AvoidedWord("not found", "「無い」のではなく「掲載されていない」", AvoidScope.CONTEXT, AvoidMatch.TOKENS),
-                        new AvoidedWord("jma-tide", "古いソース名", AvoidScope.ALL, AvoidMatch.EXACT));
+                        new AvoidedWord(
+                                "not found",
+                                "「無い」のではなく「掲載されていない」",
+                                AvoidScope.CONTEXT,
+                                AvoidMatch.TOKENS,
+                                AvoidTarget.ANY),
+                        new AvoidedWord("jma-tide", "古いソース名", AvoidScope.ALL, AvoidMatch.EXACT, AvoidTarget.ANY),
+                        new AvoidedWord(
+                                "station", "古いログのキー", AvoidScope.CONTEXT, AvoidMatch.EXACT, AvoidTarget.LOG_KEY));
         assertThat(term.legacyNames()).containsExactly(new LegacyName("lat_key", "DB の列"));
     }
 
@@ -273,6 +285,31 @@ class GlossaryLoaderTest {
                 .hasMessageContaining("潮位表の取得の経路")
                 .hasMessageContaining("log-key:1via")
                 .hasMessageContaining("log-key:via=");
+    }
+
+    @Test
+    void 使わない語の照合の対象が決められた値でなければ誤りにする() throws IOException {
+        // 照合の対象に書けるのは log-key だけ（省けばすべての種類）
+        write("conditions.yaml", HEADER + """
+                terms:
+                  - ja: 潮位観測地点コード
+                    en: "tideStationCode"
+                    definition: 地点記号
+                    kind: concept
+                    exposure: operational
+                    code: []
+                    avoid:
+                      - word: "station"
+                        note: 古いログのキー
+                        target: java
+                    legacyNames: []
+                """);
+
+        assertThatThrownBy(() -> GlossaryLoader.loadAll(dir))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("潮位観測地点コード")
+                .hasMessageContaining("avoid[0].target")
+                .hasMessageContaining("java");
     }
 
     @Test

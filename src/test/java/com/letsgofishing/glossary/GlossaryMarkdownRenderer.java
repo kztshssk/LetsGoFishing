@@ -2,6 +2,7 @@ package com.letsgofishing.glossary;
 
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
+import com.letsgofishing.glossary.Glossary.AvoidTarget;
 import com.letsgofishing.glossary.Glossary.AvoidedWord;
 import com.letsgofishing.glossary.Glossary.Exposure;
 import com.letsgofishing.glossary.Glossary.GlossaryFile;
@@ -185,6 +186,9 @@ final class GlossaryMarkdownRenderer {
         }
         if (avoided.scope() == AvoidScope.ALL) {
             notes.add("全体");
+        }
+        if (avoided.target() == AvoidTarget.LOG_KEY) {
+            notes.add("ログのキーだけ");
         }
         String qualifier = notes.isEmpty() ? "" : "（" + String.join("・", notes) + "）";
         return code(avoided.word()) + qualifier + "：" + cell(avoided.note());

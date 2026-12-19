@@ -2,6 +2,7 @@ package com.letsgofishing.glossary;
 
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
+import com.letsgofishing.glossary.Glossary.AvoidTarget;
 import com.letsgofishing.glossary.Glossary.AvoidedWord;
 import com.letsgofishing.glossary.Glossary.CodeLocation;
 import com.letsgofishing.glossary.Glossary.Exposure;
@@ -214,7 +215,8 @@ final class GlossaryLoader {
     private static AvoidedWord toAvoidedWord(JsonNode node) {
         AvoidScope scope = "all".equals(node.path("scope").asString()) ? AvoidScope.ALL : AvoidScope.CONTEXT;
         AvoidMatch match = "exact".equals(node.path("match").asString()) ? AvoidMatch.EXACT : AvoidMatch.TOKENS;
-        return new AvoidedWord(node.get("word").stringValue(), node.get("note").stringValue(), scope, match);
+        AvoidTarget target = "log-key".equals(node.path("target").asString()) ? AvoidTarget.LOG_KEY : AvoidTarget.ANY;
+        return new AvoidedWord(node.get("word").stringValue(), node.get("note").stringValue(), scope, match, target);
     }
 
     private static @Nullable String nullableString(JsonNode node) {

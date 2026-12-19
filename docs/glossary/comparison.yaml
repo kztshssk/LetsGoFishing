@@ -1,6 +1,6 @@
 # 用語集の正本（comparison）。形は schema.json、人が読む文書は ./gradlew generateGlossaryDocs で生成する
 # spot-comparison は design 前なので、承認済みの requirements の日本語と定義だけを載せる（英語名とコード上の場所は未定）。
-# spots・conditions と同じ意味の語（利用者、比較対象、風向、天気コード、潮位の基準面、代替の潮位、満干が推定値、潮回り、
+# core・spots・conditions と同じ意味の語（利用者、比較対象、風向、天気コード、潮位の基準面、代替の潮位、満干が推定値、潮回り、
 # 遠方の格子点、取得状態、古いデータ、予報の失効時刻、出典など）は、そのコンテキストのファイルを見る。
 context: comparison
 title: 釣り場の比較
@@ -106,7 +106,7 @@ terms:
 
   - ja: 潮位の動き
     en: null
-    definition: その時刻の潮位の相対的な動き。上げ・下げ・満潮付近・干潮付近のどれか。潮位の数値の代わりに、または数値と一緒に出す。潮位の数値を釣り場をまたいで比べる表示（大小を並べるグラフや順位付け）は出さない
+    definition: 各セルに出す、その時刻の潮位の動き。上げ・下げ・満潮付近・干潮付近のどれか
     kind: concept
     exposure: internal
     code: []
@@ -136,6 +136,15 @@ terms:
     definition: 風向と釣り場の海側の方位の関係のうち、向かい風でも追い風でもないもの。加点も減点もしない。判定する角度は運用者が設定ファイルで決める
     kind: concept
     exposure: internal
+    code: []
+    avoid: []
+    legacyNames: []
+
+  - ja: 向かい風・追い風・横風を判定する角度
+    en: null
+    definition: 風向と釣り場の海側の方位の関係を、向かい風・追い風・横風のどれとみなすかを決める角度。採点パラメータの 1 つで、運用者が設定ファイルで決める
+    kind: concept
+    exposure: operational
     code: []
     avoid: []
     legacyNames: []

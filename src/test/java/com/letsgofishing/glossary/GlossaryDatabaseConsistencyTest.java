@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.letsgofishing.TestcontainersConfiguration;
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
+import com.letsgofishing.glossary.Glossary.AvoidTarget;
 import com.letsgofishing.glossary.Glossary.AvoidedWord;
 import com.letsgofishing.glossary.Glossary.CodeLocation;
 import com.letsgofishing.glossary.Glossary.GlossaryFile;
@@ -42,7 +43,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ul>
  *   <li>DB の場所（{@code db:テーブル[.列]}、{@code db-value:テーブル.列=値}）が実在する（3.1）。{@code db-value} は、その列の CHECK 制約の定義に値が文字列として現れること
  *   <li>使わない語が、ファイルの {@code scope} の {@code tables}（{@code scope: all} なら全テーブル）のテーブル名・列名に現れない（3.2）。照合のしかたは
- *       {@link GlossaryCodeConsistencyTest} と同じ（{@code match: tokens} は単語の列、{@code match: exact} は名前全体との一致）
+ *       {@link GlossaryCodeConsistencyTest} と同じ（{@code match: tokens} は単語の列、{@code match: exact} は名前全体との一致）。{@code target: log-key} の語は DB の名前と照合しない
  *   <li>テーブル名・列名・制約名が、すべて英小文字で始まり英小文字・数字・アンダースコアだけからなる（3.3）。用語集によらず検査する
  *   <li>英語名が未定の用語は照合から除く（3.4）
  * </ul>
@@ -240,6 +241,22 @@ class GlossaryDatabaseConsistencyTest {
     }
 
     @Test
+    void 照合の対象をログのキーに絞った語はDBの表名と列名には当たらない() throws IOException {
+        // 絞らなければ tide_table_cache.station_code に当たる
+        write(
+                "conditions.yaml",
+                CONDITIONS_HEADER
+                        + termAvoiding(
+                                "潮位観測地点コード",
+                                "tideStationCode",
+                                avoid("station_code", "match: exact\n        target: log-key")
+                                        + avoid("station code", "target: log-key"),
+                                "db:tide_table_cache.station_code"));
+
+        assertThatCode(() -> assertConsistent(dir, Catalog.read(jdbcTemplate))).doesNotThrowAnyException();
+    }
+
+    @Test
     void 誤りを最初の1件で止めずにすべてのファイルについてまとめて示す() throws IOException {
         write(
                 "conditions.yaml",
@@ -423,6 +440,10 @@ class GlossaryDatabaseConsistencyTest {
         }
 
         boolean matches(AvoidedWord avoided) {
+            if (avoided.target() != AvoidTarget.ANY) {
+                // 種類を絞った語（ログのキーだけなど）は DB の名前と照合しない
+                return false;
+            }
             if (avoided.match() == AvoidMatch.EXACT) {
                 return name.equals(avoided.word());
             }

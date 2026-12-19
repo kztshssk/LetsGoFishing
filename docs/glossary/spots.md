@@ -14,7 +14,6 @@
 | 日本語 | 英語名 | 種類 | 定義 | 公開の範囲 | コード上の場所 | 使わない語 | 旧名 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 釣り場 | `Spot` | 概念 | 利用者が登録する海釣りの候補地。名前・位置・種別・海側の方位・メモ・比較対象かどうか・潮位観測地点コードの上書きを持つ。登録した釣り場は、すべての利用者が同じものを見る | 運用 | `java:com.letsgofishing.spots.domain.Spot`<br>`java:com.letsgofishing.spots.SpotView`<br>`java:com.letsgofishing.spots.SpotDraft`<br>`db:spot` |  |  |
-| 利用者 | なし（コードに名前を持たない） | 概念 | 釣り場を登録・編集・削除し、一覧と地図で見る人。自分と少人数の信頼できる釣り仲間で、ログインや利用者登録はない。全員が同じ釣り場の一覧を見て、同じように変えられる | 内部 |  |  |  |
 | 釣り場の登録 | `register` | 概念 | 利用者が入力した名前・位置・種別・海側の方位（任意でメモと潮位観測地点コードの上書き）で、新しい釣り場を保存すること。名前の長さと重複、日本周辺の範囲、メモの長さ、観測地点コードの形式を確かめる。比較対象の初期値は「含める」 | 内部 | `java:com.letsgofishing.spots.ManageSpotsUseCase#register`<br>`java:com.letsgofishing.spots.domain.Spot#register` |  |  |
 | 釣り場の編集 | `revise` | 概念 | 登録済みの釣り場の、識別子以外の項目をすべて入力した値で置き換えること。登録と同じ業務ルールを確かめ直す（名前の重複では、その釣り場自身の名前を除く）。潮位観測地点コードの上書きを空にすると、上書きを解除する | 内部 | `java:com.letsgofishing.spots.ManageSpotsUseCase#revise`<br>`java:com.letsgofishing.spots.domain.Spot#revise` | `update`（完全一致）：改名した元の名前（編集のユースケースのメソッド。4.7）。ドメインの Spot#revise にそろえた。一般語なので完全一致で照合する |  |
 | 釣り場の削除 | `delete` | 概念 | 利用者が確認に同意した後、釣り場を保存先から取り除くこと。一覧と地図からも消える。確認を取り消したときは何も変えない | 内部 | `java:com.letsgofishing.spots.ManageSpotsUseCase#delete` |  |  |

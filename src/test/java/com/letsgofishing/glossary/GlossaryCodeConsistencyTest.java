@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.letsgofishing.glossary.Glossary.AvoidMatch;
 import com.letsgofishing.glossary.Glossary.AvoidScope;
+import com.letsgofishing.glossary.Glossary.AvoidTarget;
 import com.letsgofishing.glossary.Glossary.AvoidedWord;
 import com.letsgofishing.glossary.Glossary.CodeLocation;
 import com.letsgofishing.glossary.Glossary.GlossaryFile;
@@ -45,7 +46,8 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
  *   <li>コード上の場所（{@code java}・{@code config}・{@code log}・{@code log-key}・{@code error}）が本番のコードに実在する（3.1）。英語名との対応は
  *       {@link GlossaryFormatTest} が判定する
  *   <li>使わない語が、ファイルの {@code scope}（{@code packages}・{@code configPrefixes}。{@code scope: all} なら全体）の識別子に現れない（3.2）。
- *       {@code match: tokens} は単語の列が連続して含まれれば当たり、{@code match: exact} は識別子全体（文字列リテラルの中のログのキーを含む）と一致したときだけ当たる
+ *       {@code match: tokens} は単語の列が連続して含まれれば当たり、{@code match: exact} は識別子全体（文字列リテラルの中のログのキーを含む）と一致したときだけ当たる。
+ *       {@code target: log-key} の語はログのキーとだけ照合する
  *   <li>英語名が未定の用語は照合から除く（3.4）
  * </ul>
  */
@@ -137,11 +139,14 @@ class GlossaryCodeConsistencyTest {
         }
 
         boolean matches(AvoidedWord avoided) {
+            if (avoided.target() == AvoidTarget.LOG_KEY && kind != IdentifierKind.LOG_KEY) {
+                return false;
+            }
             if (avoided.match() == AvoidMatch.EXACT) {
                 return name.equals(avoided.word());
             }
-            if (kind == IdentifierKind.LOG_KEY) {
-                // ログのキーの単語は、それを含む文字列リテラルの単語の列として照合済み（同じ誤りを 2 度示さない）
+            if (kind == IdentifierKind.LOG_KEY && avoided.target() == AvoidTarget.ANY) {
+                // 対象を絞らなければ、ログのキーの単語は、それを含む文字列リテラルの単語の列として照合済み（同じ誤りを 2 度示さない）
                 return false;
             }
             List<String> needle = words(avoided.word());
@@ -723,6 +728,86 @@ class GlossaryCodeConsistencyTest {
             assertThat(avoidedProblems.getFirst())
                     .contains("使わない語 \"origin\"（完全一致）がログのキー「origin」に現れています")
                     .contains("com/letsgofishing/conditions/application/TideTableSource.java:1");
+        }
+
+        @Test
+        void 照合の対象を絞らない完全一致の語は同じ名前のJavaの要素にも当たる() throws IOException {
+            // 本番のコードには record の要素 TideInfo#station がある（ログのキー station= は R26 で stationCode= にした）
+            write(
+                    "conditions.yaml",
+                    CONDITIONS_HEADER
+                            + termAvoiding(
+                                    "潮位観測地点",
+                                    "TideStation",
+                                    avoid("station", "match: exact"),
+                                    "java:com.letsgofishing.conditions.domain.TideStation"));
+
+            assertThatThrownBy(() -> assertConsistent(dir))
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("使わない語 \"station\"（完全一致）が項目・メソッド・列挙値「station」に現れています")
+                    .hasMessageContaining("com.letsgofishing.conditions.TideInfo#station");
+        }
+
+        @Test
+        void 照合の対象をログのキーに絞った語は同じ名前のJavaの要素には当たらない() throws IOException {
+            write(
+                    "conditions.yaml",
+                    CONDITIONS_HEADER
+                            + termAvoiding(
+                                    "潮位観測地点",
+                                    "TideStation",
+                                    avoid("station", "match: exact\n        target: log-key"),
+                                    "java:com.letsgofishing.conditions.domain.TideStation"));
+
+            assertThatCode(() -> assertConsistent(dir)).doesNotThrowAnyException();
+        }
+
+        @Test
+        void 照合の対象をログのキーに絞った完全一致の語はログのキーにだけ当たる() throws IOException {
+            write(
+                    "conditions.yaml",
+                    CONDITIONS_HEADER
+                            + termAvoiding(
+                                    "潮位観測地点コード",
+                                    "tideStationCode",
+                                    avoid("station", "match: exact\n        target: log-key"),
+                                    "log-key:stationCode"));
+            // 文字列リテラル全体が "station" のもの（ログのキーではない）には当たらない
+            Codebase codebase = Codebase.fromSources(Map.of(
+                    "com/letsgofishing/conditions/application/TideTableSource.java",
+                    "class TideTableSource { String a = \"malformed: station={} year={}\"; String b = \"station\";"
+                            + " String c = \"stationCode={}\"; }"));
+
+            List<String> problems = problems(GlossaryLoader.loadAll(dir), codebase);
+
+            assertThat(problems)
+                    .singleElement()
+                    .asString()
+                    .contains("使わない語 \"station\"（完全一致）がログのキー「station」に現れています")
+                    .contains("com/letsgofishing/conditions/application/TideTableSource.java:1");
+        }
+
+        @Test
+        void 照合の対象をログのキーに絞った単語の列の語はログのキーとだけ照合する() throws IOException {
+            write(
+                    "conditions.yaml",
+                    CONDITIONS_HEADER
+                            + termAvoiding(
+                                    "潮位観測地点コード",
+                                    "tideStationCode",
+                                    avoid("station code", "target: log-key"),
+                                    "log-key:stationCode"));
+            Codebase codebase = Codebase.fromSources(Map.of(
+                    "com/letsgofishing/conditions/application/TideTableSource.java",
+                    "class TideTableSource { String a = \"read: stationCode={}\"; String b = \"station code\"; }"));
+
+            List<String> problems = problems(GlossaryLoader.loadAll(dir), codebase);
+
+            // 絞らなければ文字列リテラル 2 つに当たる。絞ればログのキー stationCode の 1 件だけ
+            assertThat(problems)
+                    .singleElement()
+                    .asString()
+                    .contains("使わない語 \"station code\"（単語の列）がログのキー「stationCode」に現れています");
         }
 
         @Test
