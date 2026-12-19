@@ -104,7 +104,7 @@
   - _Depends: 4.5, 4.7_
   - _Requirements: 1.1, 1.5, 1.6, 5.7, 5.8_
 
-- [ ] 5.2 conditions の用語集を書く
+- [x] 5.2 conditions の用語集を書く
   - research の付録の conditions の業務の概念を、承認済みの方針（期間と期限の書き分け、定着した英語の維持）で載せる。控える期間・期限・状態を別の用語にする（R1）
   - 4 の改名で変えた元の名前を使わない語に記録する。単語の列で照合するもの: `is fresh`、`not found`、`lat key`、`lon key`、`latitude deg`、`longitude deg`。完全一致で照合するもの（新しい名前に含まれる語、一般語、改名しない名前に単語の列で当たる語）: `jma-tide`、`origin`、`reason`、`from`、`to`、`latitude_min`、`latitudeMin`、`longitude_min`、`longitudeMin`（`LATITUDE_MIN` などの最小値の定数に当たらないよう、分の部分は完全一致にする）
   - 生成のタスクで文書を作り、書式・照合の検査が成功する。検出できる代表の元の名前（ログのソース名 `jma-tide`、メソッド `isFresh`、列 `lat_key`、設定キー `tide-not-found-ttl`、record の要素 `reason`）をコードに書き戻すと検査が失敗する
@@ -148,3 +148,4 @@
 - 4.6: （2026-12-19 に承認を得て、下記を実装に合わせて直した）marine-conditions の requirements 7.6 と、`staleAllowance` の Javadoc（ConditionsSettings、ConditionsProperties）は「再取得に失敗し、保存期間切れ」の狭い言い方のまま。実装は控える期間内の代用と、保存期間内で要求の期間の一部しか含まない場合も stale にする。矛盾ではなく書き漏れ
 - 5.1: レビューでの決定（2026-12-19）。出典表示は core、利用者は spots に `en: null` で載せる。登録・編集・削除・比較対象の切り替えの操作も spots に載せ、編集は `revise`。英語名 `id`・`label` は `spotTypeId`・`spotTypeLabel`、「アプリの時刻の基準」は「アプリのタイムゾーン」、潮位観測地点コードの上書きの定義に英小文字を英大文字にそろえることを書く、保存先の障害（SpotStorageException）を載せる
 - 5.1: 例外の英語名は、照合できる場所に合わせて接尾辞の Exception を付ける場合がある（`SpotStorageException`）。そろえる規則は 6.1 の命名の規約で決める論点
+- 5.2: ログのキー（`via=` など）はコード上の場所の書式で表せない（`log:` は文字列リテラル全体との一致）。「潮位表の取得の経路」は `en: null` で載せたので、文書では「なし（コードに名前を持たない）」と出て不正確。表し方は人の判断待ち
