@@ -1,5 +1,5 @@
 ---
-name: 雑務
+name: 雑務 (chore)
 about: 振る舞いを変えない手直し
 title: "[雑務] "
 labels: ["種別:雑務"]

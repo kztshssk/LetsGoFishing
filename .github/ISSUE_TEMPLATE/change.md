@@ -1,5 +1,5 @@
 ---
-name: 変更
+name: 変更 (change)
 about: 受け入れ条件を変える、または設計の境界に触れる
 title: "[変更] "
 labels: ["種別:変更"]
