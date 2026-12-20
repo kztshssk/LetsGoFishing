@@ -44,3 +44,4 @@
 | [0019](0019-ubiquitous-language-glossary.md) | ユビキタス言語を、コンテキストごとの YAML の用語集で管理し、日本語を正とする | 採用（実装前） | naming.md |
 | [0020](0020-tickets-by-relation-to-spec.md) | チケットの種別を spec の受け入れ条件との関係で分け、種別ごとに spec を通すかを決める | 採用（実装前） | tickets.md |
 | [0021](0021-google-java-style-with-deviations.md) | Google Java Style を土台にし、違うところと Javadoc の規約を明記する | 採用 | coding-style.md、tech.md |
+| [0022](0022-one-worktree-per-ticket.md) | 並行して進めるチケットは、1 チケット = 1 ブランチ = 1 worktree にする | 採用（実装前） | tickets.md |
