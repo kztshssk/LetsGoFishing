@@ -1,0 +1,46 @@
+# PR と master への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、テスト）。
+# どの検査で落ちたかがわかるように、検査ごとにステップを分け、最後に build で残り（テストなど）をまとめて動かす。
+# E2E テスト（./gradlew e2eTest）は動かさない。アクションはコミットの SHA で固定する（deployment.md「再現性」）
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# 同じ PR・ブランチで新しい push があれば、古い実行を止める
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Gradle Wrapper の検証とキャッシュ
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Check formatting (Spotless)
+        run: ./gradlew spotlessCheck
+
+      # コンパイルと Javadoc の検査（doclint）。e2eTest のソースもコンパイルする
+      - name: Compile and check Javadoc
+        run: ./gradlew classes testClasses e2eTestClasses
+
+      # テストは Testcontainers の PostgreSQL を使う（ランナーの Docker で起動する）
+      - name: Build and test
+        run: ./gradlew build
