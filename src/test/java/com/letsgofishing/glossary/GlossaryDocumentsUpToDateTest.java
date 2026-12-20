@@ -123,14 +123,14 @@ class GlossaryDocumentsUpToDateTest {
 
         @Test
         void 書き出した直後はずれがない() {
-            GlossaryDocumentsGenerator.writeAll(dir, EXPECTED);
+            GlossaryDocumentationTest.writeAll(dir, EXPECTED);
 
             assertThat(differences(dir, EXPECTED)).isEmpty();
         }
 
         @Test
         void 書き出した文書は改行がLFで末尾の改行は1つ() throws IOException {
-            GlossaryDocumentsGenerator.writeAll(dir, EXPECTED);
+            GlossaryDocumentationTest.writeAll(dir, EXPECTED);
 
             byte[] bytes = Files.readAllBytes(dir.resolve("conditions.md"));
             assertThat(new String(bytes, StandardCharsets.UTF_8)).isEqualTo("# 海の条件\n\n| a | b |\n");
@@ -169,7 +169,7 @@ class GlossaryDocumentsUpToDateTest {
 
         @Test
         void 正本に対応しない文書が残っていれば示す() throws IOException {
-            GlossaryDocumentsGenerator.writeAll(dir, EXPECTED);
+            GlossaryDocumentationTest.writeAll(dir, EXPECTED);
             write("spots.md", "# 釣り場\n");
 
             assertThat(differences(dir, EXPECTED))
@@ -182,7 +182,7 @@ class GlossaryDocumentsUpToDateTest {
         void 書き出すと正本に対応しない文書を消す() throws IOException {
             write("spots.md", "# 釣り場\n");
 
-            GlossaryDocumentsGenerator.writeAll(dir, EXPECTED);
+            GlossaryDocumentationTest.writeAll(dir, EXPECTED);
 
             assertThat(dir.resolve("spots.md")).doesNotExist();
             assertThat(differences(dir, EXPECTED)).isEmpty();

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
  * 書き出した文書と正本のずれは、通常の test で {@link GlossaryDocumentsUpToDateTest} が検出する。
  */
 @Tag("glossary-docs")
-class GlossaryDocumentsGenerator {
+class GlossaryDocumentationTest {
 
     @Test
     void 正本からMarkdownを書き出す() {
