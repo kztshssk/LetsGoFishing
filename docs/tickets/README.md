@@ -137,6 +137,8 @@ flowchart TD
 ## このアプリでの運用（予行）
 
 - チケットは GitHub Issues に置く。`.github/ISSUE_TEMPLATE/` のテンプレートは [`templates/`](templates/) の写しで、正本はこちら。テンプレートを変えるときは、先にこちらを直してから写す
+- 写しの front matter の `name` は 4 文字以上にする。GitHub は短い `name` のテンプレートを選択画面に出さない（[GitHub の文書](https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/configuring-issue-templates-for-your-repository)では「3 文字より長く」。実際には 2 文字の「変更」「雑務」が出ず、3 文字の「不具合」は出た）。今は `変更 (change)` のように英語を添えている
+- `config.yml` で白紙のイシューを禁じているが、書き込み権限のある人（所有者を含む）には「Blank issue」が「Maintainers only」として表示される。GitHub の仕様なので直さない
 - ラベルは種別（`種別:不具合`・`種別:変更`・`種別:雑務`）と領域（`領域:core`・`領域:spots`・`領域:conditions`・`領域:comparison`）を付ける。領域は用語集のコンテキストと同じ分け方
 - 予行で数えるもの: 途中で種別を切り替えた件数、spec の無い領域で重なった件数、不具合・雑務の進め方が毎回同じになったか（専用のスキルを作るかの判断に使う）
 
