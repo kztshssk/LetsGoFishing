@@ -1,5 +1,5 @@
 ---
-name: 不具合
+name: 不具合 (bug)
 about: 既存の spec の受け入れ条件どおりに動いていない
 title: "[不具合] "
 labels: ["種別:不具合"]
