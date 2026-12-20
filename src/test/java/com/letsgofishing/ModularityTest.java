@@ -20,7 +20,7 @@ import com.letsgofishing.conditions.TideInfo;
 import com.letsgofishing.conditions.TidePhase;
 import com.letsgofishing.conditions.TideSource;
 import com.letsgofishing.conditions.TideStationRef;
-import com.letsgofishing.conditions.WaveGrid;
+import com.letsgofishing.conditions.WaveForecastPoint;
 import com.letsgofishing.spots.FindSpotsUseCase;
 import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotType;
@@ -87,7 +87,7 @@ class ModularityTest {
                         SourceStatus.class.getName(),
                         SourceState.class.getName(),
                         SourceProblem.class.getName(),
-                        WaveGrid.class.getName(),
+                        WaveForecastPoint.class.getName(),
                         TideInfo.class.getName(),
                         TideSource.class.getName(),
                         TideDatum.class.getName(),

@@ -75,7 +75,7 @@ class ConditionsRecordsTest {
         ConditionsQuery query = new ConditionsQuery(LOCATION, DAY, DAY, "QS");
         SourceStatus ok = new SourceStatus(SourceState.OK, MIDNIGHT, false, null);
         SourceStatus missing = new SourceStatus(SourceState.MISSING, null, false, SourceProblem.TIMEOUT);
-        WaveGrid waveGrid = new WaveGrid(null, null, false);
+        WaveForecastPoint waveForecastPoint = new WaveForecastPoint(null, null, false);
         TideInfo tide =
                 new TideInfo(TideSource.NONE, null, null, StationSelection.NONE, SourceProblem.NO_STATION_NEARBY);
         Attribution attribution = new Attribution(
@@ -89,7 +89,7 @@ class ConditionsRecordsTest {
                 hourly,
                 List.of(),
                 new SourceStatuses(ok, missing, missing),
-                waveGrid,
+                waveForecastPoint,
                 tide,
                 attributions);
         attributions.clear();
@@ -127,14 +127,14 @@ class ConditionsRecordsTest {
     }
 
     @Test
-    void 波の格子点は座標と距離kmと遠方の警告を持つ() {
+    void 波の予報地点は格子点の座標と距離kmと遠方の警告を持つ() {
         Coordinates gridPoint = new Coordinates(35.1, 139.6);
 
-        WaveGrid waveGrid = new WaveGrid(gridPoint, 6.2, true);
+        WaveForecastPoint waveForecastPoint = new WaveForecastPoint(gridPoint, 6.2, true);
 
-        assertThat(waveGrid.gridPoint()).isEqualTo(gridPoint);
-        assertThat(waveGrid.distanceKm()).isEqualTo(6.2);
-        assertThat(waveGrid.farFromLocation()).isTrue();
+        assertThat(waveForecastPoint.gridPoint()).isEqualTo(gridPoint);
+        assertThat(waveForecastPoint.distanceKm()).isEqualTo(6.2);
+        assertThat(waveForecastPoint.farFromLocation()).isTrue();
     }
 
     @Test

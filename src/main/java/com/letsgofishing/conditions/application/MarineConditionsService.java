@@ -54,7 +54,7 @@ public class MarineConditionsService implements MarineConditionsUseCase {
      * @param weather 気象予報の取得の方針
      * @param marine 海洋予報の取得の方針
      * @param tide 潮位表の取得の方針
-     * @param settings 波の格子点の警告距離
+     * @param settings 遠方の予報地点とみなす警告距離
      * @param clock 今日を求める時計（取得の方針と同じものを渡す）
      */
     public MarineConditionsService(
@@ -67,7 +67,7 @@ public class MarineConditionsService implements MarineConditionsUseCase {
         this.marine = Objects.requireNonNull(marine, "marine must not be null");
         this.tide = Objects.requireNonNull(tide, "tide must not be null");
         Objects.requireNonNull(settings, "settings must not be null");
-        this.assembler = new ConditionsAssembler(settings.waveGridWarningDistanceKm());
+        this.assembler = new ConditionsAssembler(settings.waveForecastPointWarningDistanceKm());
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 

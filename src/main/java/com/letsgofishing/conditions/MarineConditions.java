@@ -14,7 +14,7 @@ import org.springframework.modulith.NamedInterface;
  * @param hourly 期間内の各日 0〜23 時の値。時刻の昇順
  * @param daily 期間内の各日の値。日付の昇順
  * @param statuses 気象・波・潮汐の取得状態
- * @param waveGrid 波の格子点
+ * @param waveForecastPoint 波の予報地点
  * @param tide 潮汐の情報（ソース、基準面、観測地点）
  * @param attributions この結果の作成に使ったソースの出典
  */
@@ -25,7 +25,7 @@ public record MarineConditions(
         List<HourlyConditions> hourly,
         List<DailyConditions> daily,
         SourceStatuses statuses,
-        WaveGrid waveGrid,
+        WaveForecastPoint waveForecastPoint,
         TideInfo tide,
         List<Attribution> attributions) {
 

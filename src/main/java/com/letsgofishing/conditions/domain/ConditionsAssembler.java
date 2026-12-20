@@ -13,7 +13,7 @@ import com.letsgofishing.conditions.TideDatum;
 import com.letsgofishing.conditions.TideEvent;
 import com.letsgofishing.conditions.TideInfo;
 import com.letsgofishing.conditions.TideSource;
-import com.letsgofishing.conditions.WaveGrid;
+import com.letsgofishing.conditions.WaveForecastPoint;
 import com.letsgofishing.core.Coordinates;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -46,18 +46,18 @@ public final class ConditionsAssembler {
 
     private static final double CM_PER_M = 100.0;
 
-    private final double waveGridWarningDistanceKm;
+    private final double waveForecastPointWarningDistanceKm;
 
     /**
-     * @param waveGridWarningDistanceKm 波の格子点を遠方とみなす距離（km、要件 3.3）。設定値 {@code wave-grid-warning-distance-km}
+     * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、要件 3.3）。設定値 {@code wave-forecast-point-warning-distance-km}
      * @throws IllegalArgumentException 距離が正の有限の数でないとき
      */
-    public ConditionsAssembler(double waveGridWarningDistanceKm) {
-        if (!Double.isFinite(waveGridWarningDistanceKm) || waveGridWarningDistanceKm <= 0) {
-            throw new IllegalArgumentException(
-                    "waveGridWarningDistanceKm must be a finite positive number: " + waveGridWarningDistanceKm);
+    public ConditionsAssembler(double waveForecastPointWarningDistanceKm) {
+        if (!Double.isFinite(waveForecastPointWarningDistanceKm) || waveForecastPointWarningDistanceKm <= 0) {
+            throw new IllegalArgumentException("waveForecastPointWarningDistanceKm must be a finite positive number: "
+                    + waveForecastPointWarningDistanceKm);
         }
-        this.waveGridWarningDistanceKm = waveGridWarningDistanceKm;
+        this.waveForecastPointWarningDistanceKm = waveForecastPointWarningDistanceKm;
     }
 
     /**
@@ -99,7 +99,7 @@ public final class ConditionsAssembler {
                 hourly,
                 daily,
                 new SourceStatuses(weather.status(), marine.status(), resolved.status()),
-                waveGrid(query.location(), marine.series()),
+                waveForecastPoint(query.location(), marine.series()),
                 resolved.info(),
                 attributions(weather.status(), marine.status(), resolved.info().source()));
     }
@@ -140,13 +140,13 @@ public final class ConditionsAssembler {
                 TidePhaseTable.of(moonAgeDays));
     }
 
-    private WaveGrid waveGrid(Coordinates location, @Nullable MarineSeries marineSeries) {
+    private WaveForecastPoint waveForecastPoint(Coordinates location, @Nullable MarineSeries marineSeries) {
         if (marineSeries == null) {
-            return new WaveGrid(null, null, false);
+            return new WaveForecastPoint(null, null, false);
         }
         Coordinates gridPoint = marineSeries.gridPoint();
         double distanceKm = GeoDistance.distanceKm(location, gridPoint);
-        return new WaveGrid(gridPoint, distanceKm, distanceKm >= waveGridWarningDistanceKm);
+        return new WaveForecastPoint(gridPoint, distanceKm, distanceKm >= waveForecastPointWarningDistanceKm);
     }
 
     private static List<Attribution> attributions(

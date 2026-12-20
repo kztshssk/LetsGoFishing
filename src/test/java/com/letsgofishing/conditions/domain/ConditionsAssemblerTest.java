@@ -15,7 +15,7 @@ import com.letsgofishing.conditions.TideDatum;
 import com.letsgofishing.conditions.TideEvent;
 import com.letsgofishing.conditions.TideSource;
 import com.letsgofishing.conditions.TideStationRef;
-import com.letsgofishing.conditions.WaveGrid;
+import com.letsgofishing.conditions.WaveForecastPoint;
 import com.letsgofishing.core.Coordinates;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -243,7 +243,7 @@ class ConditionsAssemblerTest {
         assertThat(result.hourly().subList(72, 96)).allMatch(h -> h.windSpeedMs() == null);
     }
 
-    // ---- 取得状態と格子点
+    // ---- 取得状態と波の予報地点
 
     @Test
     void 気象と波の取得状態は受け取った状態をそのまま返す() {
@@ -263,11 +263,11 @@ class ConditionsAssemblerTest {
 
         double distance = GeoDistance.distanceKm(LOCATION, gridPoint);
         assertThat(distance).isLessThan(WARNING_KM);
-        assertThat(result.waveGrid()).isEqualTo(new WaveGrid(gridPoint, distance, false));
+        assertThat(result.waveForecastPoint()).isEqualTo(new WaveForecastPoint(gridPoint, distance, false));
     }
 
     @Test
-    void 格子点が警告距離以上なら遠方の警告を立てる() {
+    void 予報地点が警告距離以上なら遠方の予報地点の警告を立てる() {
         Coordinates gridPoint = new Coordinates(34.80, 139.83);
         double distance = GeoDistance.distanceKm(LOCATION, gridPoint);
         ConditionsAssembler exactlyAtDistance = new ConditionsAssembler(distance);
@@ -278,15 +278,15 @@ class ConditionsAssemblerTest {
                 query(TODAY, TODAY), missing(), ok(marine(gridPoint, TODAY, tideWave(3)), MARINE_OK), noStation());
 
         assertThat(distance).isGreaterThan(WARNING_KM);
-        assertThat(atThreshold.waveGrid().farFromLocation()).isTrue();
-        assertThat(beyond.waveGrid()).isEqualTo(new WaveGrid(gridPoint, distance, true));
+        assertThat(atThreshold.waveForecastPoint().farFromLocation()).isTrue();
+        assertThat(beyond.waveForecastPoint()).isEqualTo(new WaveForecastPoint(gridPoint, distance, true));
     }
 
     @Test
     void 海洋予報がなければ格子点は値なしで警告しない() {
         MarineConditions result = assembler.assemble(query(TODAY, TODAY), missing(), missing(), noStation());
 
-        assertThat(result.waveGrid()).isEqualTo(new WaveGrid(null, null, false));
+        assertThat(result.waveForecastPoint()).isEqualTo(new WaveForecastPoint(null, null, false));
     }
 
     // ---- 潮汐: 気象庁

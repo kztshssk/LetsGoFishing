@@ -48,8 +48,8 @@ letsgofishing:
     failure-backoff: 5m
     # 潮位表が掲載されていないことを記録しておく期間
     tide-not-published-ttl: 24h
-    # 波の格子点を遠方とみなす距離（km）
-    wave-grid-warning-distance-km: 5
+    # 波の予報地点を遠方の予報地点とみなす距離（km）
+    wave-forecast-point-warning-distance-km: 5
     # 最寄りの潮位観測地点として選ぶ上限の距離（km）
     station-max-distance-km: 50
     # 外部 API の接続と読み取りの時間切れ

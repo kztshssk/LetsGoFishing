@@ -153,10 +153,10 @@
 - 「3 日後」の上限は `ConditionsQueryRule.MAX_DAYS_AHEAD`（パッケージ内）にある。2.5 の `ForecastWindow` はこれを参照し、値を二重に持たない（2.1）
 - `TideExtremaEstimator.estimate(LocalDate firstDate, List<@Nullable Double>)` は系列の両端を極値にしない。2.6 は 1 日ずつでなく期間全体の系列を 1 回で渡す（日の境目の満干を落とさないため）。1 日 4 回を超えたら遅い時刻を除く。最終検証で design のシグネチャを実装に合わせる（2.2）
 - `TidePhaseTableTest` は `docs/architecture/conditions-data-format.md` の「## 潮回り」の節の表（`| 0, 1, 2 | 大潮 |` の形）を読んで照合する。6.2 で文書に節を足すときは、この見出しと表の形を保つ（2.3）
-- 距離は `GeoDistance.distanceKm`（球、R=6371 km）を使う。2.6 の WaveGrid の距離もこれで求める。最寄りの観測地点は上限ちょうどを含み、同じ距離なら地点記号の昇順。指定の地点に名称・座標・距離を付けるのは `TideStation.toRef`（3.3）（2.4）
+- 距離は `GeoDistance.distanceKm`（球、R=6371 km）を使う。2.6 の WaveForecastPoint の距離もこれで求める。最寄りの観測地点は上限ちょうどを含み、同じ距離なら地点記号の昇順。指定の地点に名称・座標・距離を付けるのは `TideStation.toRef`（3.3）（2.4）
 - design の `CachedForecastSource.get(ForecastWindow)` は要求の期間を受け取らず、「保存した 4 日分が要求の期間をすべて含むか」「一部だけ含む古い結果は含まれる日だけ使う」を判定できない。3.1 で get に要求の期間（from, to）を足し、判定には `ForecastWindow.covers(from, to)` を使う。前日に保存した窓でも covers は真になりうるので、3.2 で covers で判定するか windowStart == 今日で判定するかを決める。最終検証で design を実装に合わせる（2.5）
 - domain は application に依存できないので、組み立ての入力型は domain の `ConditionsAssembler.Forecast<T>(series, status)` と `ConditionsAssembler.TideTables(station, selection, years, unavailableReason, fetchedAt)` にした。3.1 では application に同じ型を二重に作らず、`CachedForecastSource`・`TideTableSource` はこれらを返す（必要なら design の名前 `SourcedSeries`・`TideTableResult` で domain の独立したファイルに出す）。最終検証で design の型の置き場所を直す（2.6）
-- 警告距離は `new ConditionsAssembler(settings.waveGridWarningDistanceKm())` で渡す。日の出入り・月齢・潮回りは assembler の中で計算するので、3.4 の Service では計算しない。出典は `SourceAttributions.ALL` を 3.4 の `attributions()` で使う（2.6）
+- 警告距離は `new ConditionsAssembler(settings.waveForecastPointWarningDistanceKm())` で渡す。日の出入り・月齢・潮回りは assembler の中で計算するので、3.4 の Service では計算しない。出典は `SourceAttributions.ALL` を 3.4 の `attributions()` で使う（2.6）
 - 代替の潮位は m × 100 を 0.1 cm に丸める。満干の推定には期間の前後 1 日も含めて渡す。FALLBACK の取得時刻と古さは海洋予報から取る。理由がなければ、地点なしは NO_STATION_NEARBY、地点ありは INCOMPLETE_TABLE。0.1 cm の丸めは 6.2 の形式の文書に書く（2.6）
 - 2.6 の入れ子の型は design の名前で domain の独立したファイル `SourcedSeries<T>`・`TideTableResult` に出した。`ConditionsAssembler.assemble(query, SourcedSeries<WeatherSeries>, SourcedSeries<MarineSeries>, TideTableResult)`（3.1）
 - design のエラー処理の表（マスタの読み出し失敗 → 代替、理由 UPSTREAM_ERROR）と port `TideStationRepository.findAll()`（DB の失敗 → 空の一覧）が食い違う。3.3 で `findAll` の戻り値を失敗と区別できる形（例: `Optional<List<TideStation>>`、空なら DB の失敗）に変え、要件 5.2 の理由を正確にする。5.2 のアダプタもそれに合わせる（3.1）

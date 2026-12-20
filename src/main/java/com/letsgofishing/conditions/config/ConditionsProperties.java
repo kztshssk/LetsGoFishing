@@ -20,7 +20,7 @@ import org.springframework.validation.annotation.Validated;
  * @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間。保存期間より長い（要件 7.6）
  * @param failureBackoff 取得に失敗した後、同じソースに問い合わせを控える期間
  * @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（要件 7.5）
- * @param waveGridWarningDistanceKm 波の格子点を遠方とみなす距離（km、要件 3.3）
+ * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、要件 3.3）
  * @param stationMaxDistanceKm 最寄りの潮位観測地点として選ぶ上限の距離（km、要件 4.3）
  * @param httpTimeout 外部 API の接続と読み取りの時間切れ（要件 8.3）
  * @param weatherBaseUrl Open-Meteo の気象予報の接続先。テストでは差し替える（要件 10.4）
@@ -41,7 +41,7 @@ public record ConditionsProperties(
         @DefaultValue("24h") @NotNull @DurationMin(inclusive = false)
         Duration tideNotPublishedTtl,
 
-        @DefaultValue("5") @Positive double waveGridWarningDistanceKm,
+        @DefaultValue("5") @Positive double waveForecastPointWarningDistanceKm,
 
         @DefaultValue("50") @Positive double stationMaxDistanceKm,
 
@@ -73,7 +73,7 @@ public record ConditionsProperties(
                 staleAllowance,
                 failureBackoff,
                 tideNotPublishedTtl,
-                waveGridWarningDistanceKm,
+                waveForecastPointWarningDistanceKm,
                 stationMaxDistanceKm);
     }
 }

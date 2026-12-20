@@ -151,6 +151,15 @@
 - **採用した案**: 結果に `schemaVersion`（最初は `"1"`）を含める。形式の説明と潮回りの対応表は `docs/architecture/conditions-data-format.md` に置く（人向けの文書は docs に置くルール）
 - **理由**: 要件 10.1、6.3。下流（spot-comparison）が形式の変化に気づける
 
+### 判断: 波の予報地点の型を `WaveForecastPoint` に改名し、形式の版は上げない（#22、2026-12-20）
+- **背景**: 要件 3 の語を用語集に合わせて「波の予報地点」「遠方の予報地点」にした。公開 API の `WaveGrid` は格子を持たず、格子点の座標・距離・遠方かどうかの 3 つだけを持つので、名前と中身が合っていなかった。spot-comparison のギャップ分析（2026-12-20）で語を分けた
+- **採用した案**: `WaveGrid` → `WaveForecastPoint`、`MarineConditions.waveGrid` → `waveForecastPoint`、警告距離の設定 `wave-grid-warning-distance-km`（`waveGridWarningDistanceKm`）→ `wave-forecast-point-warning-distance-km`（`waveForecastPointWarningDistanceKm`）。`gridPoint`・`distanceKm`・`farFromLocation` は変えない（「格子点」は予報地点の座標を指す数値予報の語として残す）
+- **理由**:
+  - naming.md の改名の規則: 公開 API と設定キーは「自分たちの運用」の段階。リリース前（タグ・リリースなし）なので spec として直し、`legacyNames` には記録しない。元の名前は用語集の `avoid` に記録する
+  - `schemaVersion` は `"1"` のまま: 版は下流が形式の変化に気づくためのもので、下流（spot-comparison）はまだこの型を使っていない。値と振る舞いも変わらない
+  - 保存済みの予報（`SeriesJson`）の形は変わらない: 保存するのは `MarineSeries`（`gridPoint` を持つ）で、`WaveForecastPoint` は結果を組み立てるときに作るだけ。改名の後も保存済みの予報を取り直さずに読める
+- **参照したもの**: steering の naming.md（改名の規則）、用語集 `docs/glossary/conditions.yaml`、kiro-spec-design の design-review-gate。外部の調査は不要（名前だけの変更）
+
 ## 設計の統合（design-synthesis）
 
 ### 一般化
