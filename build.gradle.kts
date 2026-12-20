@@ -104,6 +104,15 @@ spotless {
     }
 }
 
+// ---- Javadoc の検査（ADR-0021）----
+// 書いた Javadoc の誤り（壊れた参照、HTML の誤り、存在しない @param など）だけをコンパイルで検査する。書き忘れ（missing）は検査しない。
+// javadoc タスクではなく javac で検査するのは、private のメンバーの Javadoc も対象にし、HTML を生成しないため
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.addAll(listOf("-Xdoclint:all,-missing", "-Werror"))
+    // Gradle のプロセスの中で javac を呼ぶと、Markdown の Javadoc（///）の誤りを検出しない（JDK 25 で確かめた）。別のプロセスで javac を動かす
+    options.isFork = true
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
 }

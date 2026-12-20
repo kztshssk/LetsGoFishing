@@ -53,7 +53,7 @@ class HexagonalArchitectureTest {
             .as("domain と application は Spring・JPA・Jackson・HTTP クライアント・AWS SDK に依存しない")
             .allowEmptyShould(true);
 
-    /** 他の機能モジュールの型は、自分の adapter.out.<そのモジュール名> の中だけで使う。 */
+    /** 他の機能モジュールの型は、自分の {@code adapter.out.<そのモジュール名>} の中だけで使う。 */
     @ArchTest
     static final ArchRule otherModulesOnlyFromOutputAdapter = classes()
             .that()
