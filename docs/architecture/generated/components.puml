@@ -30,4 +30,3 @@ Rel(LetsGoFishingApplication.LetsGoFishingApplication.Spots, LetsGoFishingApplic
 SHOW_LEGEND(true)
 hide stereotypes
 @enduml
-' 手で書き換えた（CI が落ちることの確認用）

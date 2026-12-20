@@ -54,7 +54,7 @@ class SpotListE2ETest extends E2ETestBase {
 
         // すべてのマーカーが地図の表示範囲に収まる（要件 4.2）
         Locator markers = map.locator("img.leaflet-marker-icon");
-        PlaywrightAssertions.assertThat(markers).hasCount(4);
+        PlaywrightAssertions.assertThat(markers).hasCount(3);
         BoundingBox mapBox = map.boundingBox();
         for (Locator marker : markers.all()) {
             PlaywrightAssertions.assertThat(marker).isVisible();
