@@ -43,3 +43,4 @@
 | [0018](0018-architecture-docs-as-code-modulith-documenter.md) | モジュール構成の図を Spring Modulith の Documenter でコードから生成する | 採用（実装前） | architecture.md、deployment.md |
 | [0019](0019-ubiquitous-language-glossary.md) | ユビキタス言語を、コンテキストごとの YAML の用語集で管理し、日本語を正とする | 採用（実装前） | naming.md |
 | [0020](0020-tickets-by-relation-to-spec.md) | チケットの種別を spec の受け入れ条件との関係で分け、種別ごとに spec を通すかを決める | 採用（実装前） | tickets.md |
+| [0021](0021-google-java-style-with-deviations.md) | Google Java Style を土台にし、違うところと Javadoc の規約を明記する | 採用 | coding-style.md、tech.md |

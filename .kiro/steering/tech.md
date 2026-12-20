@@ -42,6 +42,7 @@
 
 ### コード品質
 - Spotless でフォーマットを統一する。palantir-java-format、使っていない import の削除、ワイルドカード import の禁止、行末の空白の削除、ファイル末尾の改行（`*.gradle.kts` にも適用）
+- コンパイルで doclint（`-Xdoclint:all,-missing`、`-Werror`）を動かし、書いた Javadoc の誤りでビルドを落とす。規約は `coding-style.md`
 - スコア計算、潮回りの算出、固定長のパースなどのドメインロジックは、Spring に依存しない純粋なクラス・メソッドにし、I/O から分ける
 
 ### テスト
