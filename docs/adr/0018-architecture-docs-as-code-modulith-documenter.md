@@ -1,6 +1,6 @@
 # ADR-0018: モジュール構成の図を Spring Modulith の Documenter でコードから生成する
 
-- **ステータス**: 採用（実装前）
+- **ステータス**: 採用（実装前）。CI の差分確認で比べる範囲は ADR-0023 で置き換え済み
 - **日付**: 2026-12-13
 - **関係する steering**: `architecture.md` の「規約の検査」、`deployment.md` の「CI/CD の流れ」
 
@@ -53,5 +53,6 @@
 ## 関連
 
 - ADR-0004（機能モジュールとヘキサゴナル）、ADR-0005（3領域と一方向の依存）
+- ADR-0023（CI の差分確認では SVG を比べない）
 - `docs/architecture/modules.md`
 - spec: `.kiro/specs/spot-registry/design.md`、`tasks.md`

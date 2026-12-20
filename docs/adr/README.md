@@ -40,8 +40,9 @@
 | [0015](0015-no-authentication.md) | 認証を設けない | 採用（実装前） | tech.md、product.md |
 | [0016](0016-flyway-backward-compatible-migration.md) | Flyway を起動時に実行し、マイグレーションを後方互換にする | 採用（実装前） | deployment.md |
 | [0017](0017-playwright-e2e-for-map-ui.md) | 地図の操作を Playwright for Java の E2E テストで検証する | 採用（実装前） | tech.md、deployment.md |
-| [0018](0018-architecture-docs-as-code-modulith-documenter.md) | モジュール構成の図を Spring Modulith の Documenter でコードから生成する | 採用（実装前） | architecture.md、deployment.md |
+| [0018](0018-architecture-docs-as-code-modulith-documenter.md) | モジュール構成の図を Spring Modulith の Documenter でコードから生成する | 採用（実装前）。CI の差分確認の範囲は 0023 で置き換え済み | architecture.md、deployment.md |
 | [0019](0019-ubiquitous-language-glossary.md) | ユビキタス言語を、コンテキストごとの YAML の用語集で管理し、日本語を正とする | 採用（実装前） | naming.md |
 | [0020](0020-tickets-by-relation-to-spec.md) | チケットの種別を spec の受け入れ条件との関係で分け、種別ごとに spec を通すかを決める | 採用（実装前） | tickets.md |
 | [0021](0021-google-java-style-with-deviations.md) | Google Java Style を土台にし、違うところと Javadoc の規約を明記する | 採用 | coding-style.md、tech.md |
 | [0022](0022-one-worktree-per-ticket.md) | 並行して進めるチケットは、1 チケット = 1 ブランチ = 1 worktree にする | 採用（実装前） | tickets.md |
+| [0023](0023-compare-architecture-docs-without-svg.md) | 構成図の差分確認では、PlantUML と Canvas だけを比べ、SVG は比べない | 採用 | deployment.md |
