@@ -51,7 +51,7 @@
 | `hourly` | `List<HourlyConditions>` | 期間内の各日 0〜23 時の値。時刻の昇順 |
 | `daily` | `List<DailyConditions>` | 期間内の各日の値。日付の昇順 |
 | `statuses` | `SourceStatuses` | 気象・波・潮汐の取得状態 |
-| `waveGrid` | `WaveGrid` | 波の値の格子点 |
+| `waveForecastPoint` | `WaveForecastPoint` | 波の予報地点（波の値がどこの予報か） |
 | `tide` | `TideInfo` | 潮汐の情報（ソース、基準面、観測地点） |
 | `attributions` | `List<Attribution>` | この結果の作成に使ったソースの出典 |
 
@@ -91,13 +91,13 @@
 - `TideEvent` は満干の 1 回で、`time`（時刻）と `tideCm`（潮位、cm。基準面は `tide.datum`）を持つ
 - 日の出・日の入り、月齢、潮回りは commons-suncalc で計算する。外部ソースを使わないので、取得の成否にかかわらず値が入る
 
-### 波の格子点（`WaveGrid`）
+### 波の予報地点（`WaveForecastPoint`）
 
 | 項目 | 型 | 値なし | 意味 |
 |---|---|---|---|
 | `gridPoint` | `Coordinates` | 海洋予報がない | 海洋予報が実際に値を返した格子点 |
 | `distanceKm` | `Double` | 海洋予報がない | 指定座標から格子点までの大圏距離（km） |
-| `farFromLocation` | `boolean` | なし | 距離が警告距離（設定値 `wave-grid-warning-distance-km`、既定 5 km）以上なら true |
+| `farFromLocation` | `boolean` | なし | 距離が警告距離（設定値 `wave-forecast-point-warning-distance-km`、既定 5 km）以上なら true |
 
 `farFromLocation` が true のとき、波の値は釣り場の目の前ではなく沖合の状況を表す。表示や採点では、その旨を示すか重みを下げる。
 

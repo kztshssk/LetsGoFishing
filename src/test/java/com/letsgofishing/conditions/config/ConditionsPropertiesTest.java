@@ -51,7 +51,7 @@ class ConditionsPropertiesTest {
                         "letsgofishing.conditions.stale-allowance=6h",
                         "letsgofishing.conditions.failure-backoff=1m",
                         "letsgofishing.conditions.tide-not-published-ttl=12h",
-                        "letsgofishing.conditions.wave-grid-warning-distance-km=7.5",
+                        "letsgofishing.conditions.wave-forecast-point-warning-distance-km=7.5",
                         "letsgofishing.conditions.station-max-distance-km=30")
                 .run(context -> assertThat(context.getBean(ConditionsSettings.class))
                         .isEqualTo(new ConditionsSettings(
@@ -98,8 +98,8 @@ class ConditionsPropertiesTest {
                 "letsgofishing.conditions.tide-not-published-ttl=0s",
                 "letsgofishing.conditions.http-timeout=0s",
                 "letsgofishing.conditions.http-timeout=-1s",
-                "letsgofishing.conditions.wave-grid-warning-distance-km=0",
-                "letsgofishing.conditions.wave-grid-warning-distance-km=-1",
+                "letsgofishing.conditions.wave-forecast-point-warning-distance-km=0",
+                "letsgofishing.conditions.wave-forecast-point-warning-distance-km=-1",
                 "letsgofishing.conditions.station-max-distance-km=0",
                 "letsgofishing.conditions.station-max-distance-km=-50"
             })
@@ -146,7 +146,7 @@ class ConditionsPropertiesTest {
         assertThat(properties.staleAllowance()).isEqualTo(Duration.ofHours(12));
         assertThat(properties.failureBackoff()).isEqualTo(Duration.ofMinutes(5));
         assertThat(properties.tideNotPublishedTtl()).isEqualTo(Duration.ofHours(24));
-        assertThat(properties.waveGridWarningDistanceKm()).isEqualTo(5.0);
+        assertThat(properties.waveForecastPointWarningDistanceKm()).isEqualTo(5.0);
         assertThat(properties.stationMaxDistanceKm()).isEqualTo(50.0);
         assertThat(properties.httpTimeout()).isEqualTo(Duration.ofSeconds(10));
         assertThat(properties.weatherBaseUrl()).isEqualTo("https://api.open-meteo.com");

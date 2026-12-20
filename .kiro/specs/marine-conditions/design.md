@@ -43,7 +43,7 @@
 - 外部: Open-Meteo の気象予報（`api.open-meteo.com`）、海洋予報（`marine-api.open-meteo.com`）、気象庁の潮位表（`www.data.jma.go.jp`）
 
 ### 再検証が必要になる変更
-- `MarineConditions` とそれを構成する型の形、`schemaVersion`、単位、値なしの表し方を変えるとき — spot-comparison（結果形式の版を上げる）
+- `MarineConditions` とそれを構成する型の形、`schemaVersion`、単位、値なしの表し方を変えるとき — spot-comparison（結果形式の版を上げる。下流がまだ使っていない型の改名では上げない。research.md の #22 の判断）
 - `SourceStatus`・`SourceProblem`・`TideSource`・`TideDatum` の値を増減するとき — spot-comparison の表示
 - 出典の情報（`Attribution`）を変えるとき — spot-comparison と、spot-registry の共通フッターの文言
 - 潮回りの対応表を変えるとき — `docs/architecture/conditions-data-format.md` と spot-comparison の採点
@@ -138,7 +138,7 @@ conditions/
 ├── package-info.java                  # @ApplicationModule(allowedDependencies = "core")
 ├── MarineConditionsUseCase.java       # 入力 port（@PrimaryPort）: get(query)、attributions()
 ├── ConditionsQuery.java               # 要求（座標、開始日、終了日、地点コード）
-├── MarineConditions.java              # 結果（版、要求、時間別、日別、取得状態、格子点、潮汐の情報、出典）
+├── MarineConditions.java              # 結果（版、要求、時間別、日別、取得状態、波の予報地点、潮汐の情報、出典）
 ├── HourlyConditions.java              # 1 時間ごとの値（気象・波・潮位）
 ├── DailyConditions.java               # 1 日ごとの値（満潮・干潮、日の出入り、月齢、潮回り）
 ├── TideEvent.java                     # 満潮・干潮の 1 回（時刻、潮位 cm）
@@ -147,7 +147,7 @@ conditions/
 ├── SourceStatus.java                  # 1 ソースの取得状態（状態、取得時刻、古いか、問題）
 ├── SourceState.java                   # OK / MISSING / FALLBACK
 ├── SourceProblem.java                 # 欠損・代替の理由の列挙
-├── WaveGrid.java                      # 波の格子点（座標、距離 km、遠方の警告）
+├── WaveForecastPoint.java             # 波の予報地点（格子点の座標、距離 km、遠方の警告）
 ├── TideInfo.java                      # 潮位のソース、基準面、観測地点、選ばれ方、代替の理由
 ├── TideSource.java                    # JMA_TIDE_TABLE / OPEN_METEO_SEA_LEVEL / NONE
 ├── TideDatum.java                     # TIDE_TABLE_DATUM / MEAN_SEA_LEVEL
@@ -325,8 +325,8 @@ flowchart TB
 | 2.2 | 1 回の呼び出しにまとめる | OpenMeteoWeatherClient | `hourly` に全変数を指定 | – |
 | 2.3 | 値なしを 0 や番兵値で代用しない | WeatherSeries、HourlyConditions | `@Nullable Double` | – |
 | 3.1 | 波・うねりの各時刻の値 | OpenMeteoMarineClient、HourlyConditions | `waveHeightM` など | – |
-| 3.2 | 格子点の座標と距離 | OpenMeteoMarineClient、GeoDistance、WaveGrid | `WaveGrid.gridPoint`、`distanceKm` | – |
-| 3.3 | 遠方の格子点の警告 | ConditionsAssembler、ConditionsSettings | `WaveGrid.farFromLocation` | – |
+| 3.2 | 波の予報地点（格子点の座標と距離） | OpenMeteoMarineClient、GeoDistance、WaveForecastPoint | `WaveForecastPoint.gridPoint`、`distanceKm` | – |
+| 3.3 | 遠方の予報地点の警告 | ConditionsAssembler、ConditionsSettings | `WaveForecastPoint.farFromLocation` | – |
 | 3.4 | 波の値なし | MarineSeries、HourlyConditions | `@Nullable Double` | – |
 | 4.1 | 指定の地点を使う | TideTableSource、TideInfo | `StationSelection.SPECIFIED` | 潮汐の決め方 |
 | 4.2 | 最寄りの地点を自動で選ぶ | NearestStationSelector、TideStationRef | `StationSelection.NEAREST` | 潮汐の決め方 |
@@ -421,7 +421,7 @@ public record MarineConditions(
         List<HourlyConditions> hourly,     // 期間内の各日 0〜23 時、時刻の昇順
         List<DailyConditions> daily,       // 期間内の各日、日付の昇順
         SourceStatuses statuses,
-        WaveGrid waveGrid,
+        WaveForecastPoint waveForecastPoint,
         TideInfo tide,
         List<Attribution> attributions)    // この結果の作成に使ったソースの出典
 {}
@@ -475,7 +475,7 @@ public enum SourceProblem {
     NO_STATION_NEARBY, NOT_PUBLISHED, INCOMPLETE_TABLE            // 潮位表を使えない理由
 }
 
-public record WaveGrid(
+public record WaveForecastPoint(
         @Nullable Coordinates gridPoint,   // 海洋予報が実際に値を返した格子点
         @Nullable Double distanceKm,       // 指定座標からの大圏距離
         boolean farFromLocation)           // 警告距離以上なら true（値は沖合の状況）
@@ -559,13 +559,13 @@ public final class InvalidConditionsQueryException extends BusinessException {
 | 役割 | 取得した系列・潮位表・天文の値から、要求の期間の結果を組み立てる |
 | 要件 | 1.1、1.2、3.2、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3 |
 
-- `new ConditionsAssembler(waveGridWarningDistanceKm)`、`assemble(ConditionsQuery, SourcedSeries<WeatherSeries>, SourcedSeries<MarineSeries>, TideTableResult) → MarineConditions`
+- `new ConditionsAssembler(waveForecastPointWarningDistanceKm)`、`assemble(ConditionsQuery, SourcedSeries<WeatherSeries>, SourcedSeries<MarineSeries>, TideTableResult) → MarineConditions`
 - 時刻の軸は、期間内の各日の 0〜23 時（Asia/Tokyo）。系列にない時刻の値は `null`
 - 日の出・日の入り、月齢、潮回りは `SunMoonCalculator` と `TidePhaseTable` でここで求める（Service は求めない）
 - 潮汐の決定は「潮汐の決め方」のとおり。代替の潮位は `sea_level_height_msl`（m）× 100 を cm にし、0.1 cm に丸める。代替の満干の推定には、系列にあれば期間の前後 1 日も含めて渡し、期間内の日だけに振り分ける
 - 代替（`FALLBACK`）のときの取得時刻と `stale` は海洋予報の取得状態から取り、問題の欄は潮位表を使えなかった理由にする。理由がなければ、地点がないときは `NO_STATION_NEARBY`、地点があるのに全日そろわないときは `INCOMPLETE_TABLE`
 - 出典: 気象か波が `OK` なら Open-Meteo、潮汐が `FALLBACK` でも Open-Meteo、潮汐が気象庁なら気象庁を含める
-- 波の格子点の距離が警告距離以上なら `farFromLocation = true`（3.3）
+- 波の予報地点までの距離が警告距離以上なら `farFromLocation = true`（3.3）
 
 ### conditions の application
 
@@ -735,7 +735,7 @@ public interface TideStationRepository {
 | `letsgofishing.conditions.stale-allowance` | `12h` | 保存期間より長い | 7.6 |
 | `letsgofishing.conditions.failure-backoff` | `5m` | 正 | error-handling.md |
 | `letsgofishing.conditions.tide-not-published-ttl` | `24h` | 正 | 7.5 |
-| `letsgofishing.conditions.wave-grid-warning-distance-km` | `5` | 正 | 3.3 |
+| `letsgofishing.conditions.wave-forecast-point-warning-distance-km` | `5` | 正 | 3.3 |
 | `letsgofishing.conditions.station-max-distance-km` | `50` | 正 | 4.3 |
 | `letsgofishing.conditions.http-timeout` | `10s` | 正 | 8.3 |
 | `letsgofishing.conditions.weather-base-url` | `https://api.open-meteo.com` | URL | 10.4 |
@@ -823,7 +823,7 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - `SunMoonCalculator`: 東京の既知の日の出・日の入り（国立天文台の暦との差が 2 分以内）、既知の朔の日の月齢が 0〜1（6.1、6.2）。白夜にならない日本の範囲でも、算出できない場合に `null` を返す経路（6.4）
 - `TidePhaseTable`: 月齢 0〜29.9 の全区間が文書の表と一致する（6.3）
 - `GeoDistance`・`NearestStationSelector`: 既知の 2 点の距離、上限 50 km の境界（4.2、4.3）
-- `ConditionsAssembler`: 時刻の軸が期間 × 24、値なしは `null`（1.1、1.2、2.3、3.4）。一部の日だけ潮位表がそろうと代替になり混ざらない（5.3）。代替の満干に推定の印（5.4）。潮位がどちらもないと `MISSING`（5.5）。出典が使ったソースだけになる（9.1〜9.3）。格子点の距離で警告（3.3）
+- `ConditionsAssembler`: 時刻の軸が期間 × 24、値なしは `null`（1.1、1.2、2.3、3.4）。一部の日だけ潮位表がそろうと代替になり混ざらない（5.3）。代替の満干に推定の印（5.4）。潮位がどちらもないと `MISSING`（5.5）。出典が使ったソースだけになる（9.1〜9.3）。波の予報地点までの距離で警告（3.3）
 - `CachedForecastSource`（フェイクのキャッシュと取得）: 保存期間内は取得しない（7.1）、期間切れで取り直す（7.3）、失敗で許容期間内なら古い結果（7.6）、控える期間内は取得しない、`Retry-After` の反映
 - `TideTableSource`: 年ごとに 1 回（7.4）、掲載なしの記録の 24 時間（7.5）、年をまたぐ期間で 2 年分
 - `MarineConditionsService`: すべてのソースが失敗しても算出値と全 `MISSING` の結果（8.4）、1 つの失敗で他は返る（8.2）、検証の失敗で例外

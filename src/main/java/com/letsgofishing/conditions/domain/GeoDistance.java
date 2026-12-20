@@ -5,7 +5,7 @@ import com.letsgofishing.core.Coordinates;
 /**
  * 2 点間の大圏距離（km、要件 3.2、4.2）。地球を半径 {@link #EARTH_RADIUS_KM} の球とみなし、haversine の式で求める。
  *
- * <p>楕円体（GRS80）で求めた距離とは最大で約 0.5% ずれる。観測地点の選択（上限 50 km）と格子点の警告（5 km）の判定には十分な精度。
+ * <p>楕円体（GRS80）で求めた距離とは最大で約 0.5% ずれる。観測地点の選択（上限 50 km）と遠方の予報地点の警告（5 km）の判定には十分な精度。
  */
 public final class GeoDistance {
 

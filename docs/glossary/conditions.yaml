@@ -150,7 +150,7 @@ terms:
   # ---- 結果
   - ja: 条件データ
     en: "MarineConditions"
-    definition: 要求の期間の各日について、1 時間ごとの条件と 1 日ごとの条件、ソースごとの取得状態、波の格子点、潮汐の情報、出典をまとめた結果。名前の Marine は条件データ全体を指し、海洋予報（MARINE）とは別の意味
+    definition: 要求の期間の各日について、1 時間ごとの条件と 1 日ごとの条件、ソースごとの取得状態、波の予報地点、潮汐の情報、出典をまとめた結果。名前の Marine は条件データ全体を指し、海洋予報（MARINE）とは別の意味
     kind: concept
     exposure: internal
     code:
@@ -315,59 +315,67 @@ terms:
     avoid: []
     legacyNames: []
 
-  - ja: 波の格子点
-    en: "WaveGrid"
-    definition: 波の値がどの地点の予報かを示す情報。海洋予報が実際に値を返した格子点、要求の座標からの距離、遠方の格子点かどうかを持つ。spot-comparison の「予報地点」はこれを指す
+  - ja: 波の予報地点
+    en: "WaveForecastPoint"
+    definition: 波の値がどこの予報かを示す情報。格子点（海洋予報が実際に値を返した地点の座標）、要求の座標からの距離、遠方の予報地点かどうかを持つ。spot-comparison の「予報地点」はこれを指す
     kind: concept
     exposure: internal
     code:
-      - "java:com.letsgofishing.conditions.WaveGrid"
-      - "java:com.letsgofishing.conditions.MarineConditions#waveGrid"
-    avoid: []
+      - "java:com.letsgofishing.conditions.WaveForecastPoint"
+      - "java:com.letsgofishing.conditions.MarineConditions#waveForecastPoint"
+    avoid:
+      - word: "wave grid"
+        note: 改名した元の名前（型 WaveGrid、項目 waveGrid、設定キー wave-grid-warning-distance-km と項目 waveGridWarningDistanceKm。#22）。持つのは格子ではなく 1 つの予報地点なので、予報地点と呼ぶ
+      - word: "波の格子点"
+        note: 改名した元の日本語の名前（#22）。識別子には現れないので照合には当たらず、記録だけする
+        match: exact
     legacyNames: []
 
   - ja: 格子点
     en: "gridPoint"
-    definition: 海洋予報が実際に値を返した地点の座標（緯度・経度、度）。要求の座標とは一致しないことがある。値がなければなし
+    definition: 波の予報地点の座標（緯度・経度、度）。海洋予報の格子のマスの中心で、海洋予報が実際に値を返した地点。要求の座標とは一致しないことがある。値がなければなし
     kind: concept
     exposure: internal
     code:
-      - "java:com.letsgofishing.conditions.WaveGrid#gridPoint"
+      - "java:com.letsgofishing.conditions.WaveForecastPoint#gridPoint"
       - "java:com.letsgofishing.conditions.domain.MarineSeries#gridPoint"
     avoid: []
     legacyNames: []
 
   - ja: 要求の座標からの距離
     en: "distanceKm"
-    definition: 要求の座標から、波の格子点または潮位観測地点までの大圏距離（km）。相手の座標がなければなし
+    definition: 要求の座標から、波の予報地点の格子点または潮位観測地点までの大圏距離（km）。相手の座標がなければなし
     kind: concept
     exposure: internal
     code:
-      - "java:com.letsgofishing.conditions.WaveGrid#distanceKm"
+      - "java:com.letsgofishing.conditions.WaveForecastPoint#distanceKm"
       - "java:com.letsgofishing.conditions.TideStationRef#distanceKm"
       - "java:com.letsgofishing.conditions.domain.GeoDistance#distanceKm"
     avoid: []
     legacyNames: []
 
-  - ja: 遠方の格子点
+  - ja: 遠方の予報地点
     en: "farFromLocation"
-    definition: 格子点までの距離が遠方とみなす距離以上であること（警告）。そのとき波の値は釣り場の前ではなく沖合の状況を表す
+    definition: 波の予報地点までの距離が遠方とみなす距離以上であること（警告）。そのとき波の値は釣り場の前ではなく沖合の状況を表す
     kind: concept
     exposure: internal
     code:
-      - "java:com.letsgofishing.conditions.WaveGrid#farFromLocation"
-    avoid: []
+      - "java:com.letsgofishing.conditions.WaveForecastPoint#farFromLocation"
+    avoid:
+      - word: "遠方の格子点"
+        note: 改名した元の日本語の名前（#22）。識別子には現れないので照合には当たらず、記録だけする
+        match: exact
     legacyNames: []
 
   - ja: 遠方とみなす距離
-    en: "waveGridWarningDistanceKm"
-    definition: 波の格子点を遠方の格子点とみなす、要求の座標からの距離（km）。既定 5 km。運用者が設定できる
+    en: "waveForecastPointWarningDistanceKm"
+    definition: 波の予報地点を遠方の予報地点とみなす、要求の座標からの距離（km）。既定 5 km。運用者が設定できる
     kind: concept
     exposure: operational
     code:
-      - "config:letsgofishing.conditions.wave-grid-warning-distance-km"
-      - "java:com.letsgofishing.conditions.config.ConditionsProperties#waveGridWarningDistanceKm"
-      - "java:com.letsgofishing.conditions.application.ConditionsSettings#waveGridWarningDistanceKm"
+      - "config:letsgofishing.conditions.wave-forecast-point-warning-distance-km"
+      - "java:com.letsgofishing.conditions.config.ConditionsProperties#waveForecastPointWarningDistanceKm"
+      - "java:com.letsgofishing.conditions.application.ConditionsSettings#waveForecastPointWarningDistanceKm"
     avoid: []
     legacyNames: []
 

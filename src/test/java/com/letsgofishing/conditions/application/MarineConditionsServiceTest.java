@@ -160,7 +160,7 @@ class MarineConditionsServiceTest {
             assertThat(result.statuses().tide().state()).isEqualTo(SourceState.OK);
             assertThat(result.tide().source()).isEqualTo(TideSource.JMA_TIDE_TABLE);
             assertThat(result.tide().selection()).isEqualTo(StationSelection.SPECIFIED);
-            assertThat(result.waveGrid().gridPoint()).isEqualTo(GRID_POINT);
+            assertThat(result.waveForecastPoint().gridPoint()).isEqualTo(GRID_POINT);
             assertThat(result.attributions())
                     .containsExactlyInAnyOrder(SourceAttributions.OPEN_METEO, SourceAttributions.JMA_TIDE_TABLE);
         }

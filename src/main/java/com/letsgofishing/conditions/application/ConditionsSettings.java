@@ -10,7 +10,7 @@ import java.util.Objects;
  * @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間（要件 7.6）
  * @param failureBackoff 取得に失敗した後、同じソースに問い合わせを控える期間
  * @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（要件 7.5）
- * @param waveGridWarningDistanceKm 波の格子点を遠方とみなす距離（km、要件 3.3）
+ * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、要件 3.3）
  * @param stationMaxDistanceKm 最寄りの潮位観測地点として選ぶ上限の距離（km、要件 4.3）
  */
 public record ConditionsSettings(
@@ -18,7 +18,7 @@ public record ConditionsSettings(
         Duration staleAllowance,
         Duration failureBackoff,
         Duration tideNotPublishedTtl,
-        double waveGridWarningDistanceKm,
+        double waveForecastPointWarningDistanceKm,
         double stationMaxDistanceKm) {
 
     public ConditionsSettings {
