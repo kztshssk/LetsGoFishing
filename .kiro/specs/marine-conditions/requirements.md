@@ -32,13 +32,13 @@
 2. The Marine Conditions Service shall 1 地点の気象の値を取得する外部呼び出しを、1 回の取得につき 1 回にまとめる
 3. If 外部ソースがある時刻の値を返さなかった場合, the Marine Conditions Service shall その値を「値なし」として返し、0 や番兵値で代用しない
 
-### Requirement 3: 時間別の波と格子点の距離
+### Requirement 3: 時間別の波と波の予報地点
 **Objective:** As a 呼び出し元, I want 1 時間ごとの波・うねりの値と、その値がどの地点の予報かを知りたい, so that 波の条件を判断しつつ、釣り場との距離による信頼性の差を考慮できる
 
 #### Acceptance Criteria
 1. When 条件データが要求されたとき, the Marine Conditions Service shall 各時刻について有義波高（m）、波向（度）、波の周期（秒）、うねりの波高（m）・波向（度）・周期（秒）を返す
-2. When 波の値を取得したとき, the Marine Conditions Service shall 海洋予報が実際に値を返した格子点の緯度・経度と、指定座標からその格子点までの距離（km）を結果に含める
-3. If 格子点までの距離が警告距離（既定 5 km、運用者が設定可能）以上の場合, the Marine Conditions Service shall 遠方格子点の警告フラグを立て、波の値が沖合の状況を表すことを示す
+2. When 波の値を取得したとき, the Marine Conditions Service shall 波の予報地点として、海洋予報が実際に値を返した格子点の緯度・経度と、指定座標からその格子点までの距離（km）を結果に含める
+3. If 波の予報地点までの距離が警告距離（既定 5 km、運用者が設定可能）以上の場合, the Marine Conditions Service shall 遠方の予報地点であることを示す警告フラグを立て、波の値が沖合の状況を表すことを示す
 4. If 外部ソースがある時刻の波の値を返さなかった場合, the Marine Conditions Service shall その値を「値なし」として返し、0 や番兵値で代用しない
 
 ### Requirement 4: 気象庁潮位表による潮汐
@@ -112,3 +112,6 @@
 2. The Marine Conditions Service shall 数値の項目名に単位を含め（例: m/s、度、mm、m、秒、cm、km）、欠損値を常に「値なし」で表す
 3. The Marine Conditions Service shall 要求に使った座標・期間・指定された地点コードを結果に含める
 4. The Marine Conditions Service shall 外部ソースを実ネットワークに接続せずに差し替えて検証できるようにする
+
+## 改訂履歴
+- 2026-12-20（#22）: 要件 3 の語を用語集に合わせ、「格子点」で表していた波の値の出どころを「波の予報地点」、遠方の警告を「遠方の予報地点」とした。「格子点」は予報地点の座標を指す語として残す。値と振る舞いは変えない
