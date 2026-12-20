@@ -56,7 +56,7 @@
 | フェーズ | 用語集に足すもの |
 |---|---|
 | requirements | 用語集にない業務の語の `ja` と `definition`（`en: null`、`code: []`）。同じ日本語がほかのコンテキストで別の意味なら、自分のコンテキストに別の用語として載せる |
-| design | 決めた `en`、`code`（`種類:名前`。種類は `java`・`config`・`db`・`db-value`・`log`・`log-key`・`error`）、`exposure`、`kind` |
+| design | 決めた `en`、`code`（`種類:名前`。種類は `java`・`config`・`db`・`db-value`・`log`・`log-key`・`error`）、`exposure`、`kind`。モジュールのコードがまだないときは、design.md の表で承認を受け、そのコードを作るタスクで YAML に書く（用語集の検査がコード上の場所の実在を確かめるため） |
 | 実装 | コードを用語集どおりに書き、用語集の検査を通す。用語集と食い違う名前が必要になったら、先に design と用語集を直す |
 | 既存の名前の変更 | 上の改名の規則で進め方を決め、元の名前を `avoid` か `legacyNames` に記録する |
 
