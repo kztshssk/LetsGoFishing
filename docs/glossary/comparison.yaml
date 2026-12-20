@@ -1,7 +1,7 @@
 # 用語集の正本（comparison）。形は schema.json、人が読む文書は ./gradlew generateGlossaryDocs で生成する
 # spot-comparison は design 前なので、承認済みの requirements の日本語と定義だけを載せる（英語名とコード上の場所は未定）。
 # core・spots・conditions と同じ意味の語（利用者、比較対象、風向、天気コード、潮位の基準面、代替の潮位、満干が推定値、潮回り、
-# 遠方の予報地点、取得状態、古いデータ、予報の失効時刻、出典など）は、そのコンテキストのファイルを見る。
+# 波の予報地点・遠方の予報地点、取得状態、古いデータ、出典など）は、そのコンテキストのファイルを見る。
 context: comparison
 title: 釣り場の比較
 module: null
