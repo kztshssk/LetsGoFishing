@@ -9,6 +9,8 @@
 # エディタ・OS
 .idea/
 .vscode/
+# VS Code の Java 拡張機能がエディタの中でコンパイルした結果（Gradle の出力は build/）
+bin/
 .DS_Store
 Thumbs.db
 
