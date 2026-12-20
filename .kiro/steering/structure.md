@@ -70,12 +70,13 @@ conditions/
 
 ```java
 // ワイルドカード import は使わない。並び順は Spotless に任せる
-import java.time.ZonedDateTime;
+// （static の import、空行、static でない import を 1 つのブロックで ASCII 順）
+import static java.util.Objects.requireNonNull;
 
-import org.springframework.stereotype.Service;
-
-import com.letsgofishing.spots.FindSpotsUseCase;      // 他領域は公開 API だけを使う（出力アダプタの中で）
 import com.letsgofishing.conditions.HourlyConditions; // 他領域の受け渡し用 record は使ってよい
+import com.letsgofishing.spots.FindSpotsUseCase; // 他領域は公開 API だけを使う（出力アダプタの中で）
+import java.time.ZonedDateTime;
+import org.springframework.stereotype.Service;
 ```
 
 - 他の領域のサブパッケージ（ドメイン、アダプタ、エンティティ）は import しない
