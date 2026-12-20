@@ -71,7 +71,7 @@ graph TB
         UpToDate[GlossaryDocumentsUpToDateTest]
         CodeTest[GlossaryCodeConsistencyTest]
         DbTest[GlossaryDatabaseConsistencyTest]
-        Generator[GlossaryDocumentsGenerator]
+        Generator[GlossaryDocumentationTest]
         Tokens[IdentifierTokens]
     end
     App[application classes and sources]
@@ -141,7 +141,7 @@ src/test/java/com/letsgofishing/glossary/
 ├── IdentifierTokens.java               # 識別子を単語に分ける（camelCase・kebab-case・snake_case）
 ├── GlossaryFormatTest.java             # 要件 1.2〜1.4、1.7、2.2: スキーマ、コンテキストの中の重複
 ├── GlossaryDocumentsUpToDateTest.java  # 要件 2.3: 生成結果と commit 済みの Markdown の一致
-├── GlossaryDocumentsGenerator.java     # タグ glossary-docs: Markdown を書き出す（通常の test では動かない）
+├── GlossaryDocumentationTest.java      # タグ glossary-docs: Markdown を書き出す（通常の test では動かない）
 ├── GlossaryCodeConsistencyTest.java    # 要件 3.1、3.2、3.4: Java・設定キー・ログ・エラーコードとの照合
 └── GlossaryDatabaseConsistencyTest.java # 要件 3.1〜3.3: DB の列・値との照合、使わない語、識別子の形式（Testcontainers）
 
@@ -201,7 +201,7 @@ flowchart LR
 | 1.7 | comparison は日本語と定義だけ | `comparison.yaml`（`en: null`）、`GlossaryMarkdownRenderer` | 「未定」と表示 |
 | 1.8 | 同じ日本語を別のコンテキストで別定義 | コンテキストごとのファイル | 重複の検査はファイルの中だけ |
 | 1.9 | spec とコンテキストの対応 | YAML の `specs`、生成した `README.md` | 索引に表を出す |
-| 2.1 | 正本 1 つ、文書は生成 | `GlossaryLoader`、`GlossaryMarkdownRenderer`、`GlossaryDocumentsGenerator` | 生成の流れ |
+| 2.1 | 正本 1 つ、文書は生成 | `GlossaryLoader`、`GlossaryMarkdownRenderer`、`GlossaryDocumentationTest` | 生成の流れ |
 | 2.2 | 必須の項目・値の誤りを示す | `GlossaryLoader`、`GlossaryFormatTest` | スキーマの誤りの位置を用語の `ja` に読み替えて示す |
 | 2.3 | 文書のずれを示す | `GlossaryDocumentsUpToDateTest` | 生成結果との比較 |
 | 2.4 | 文書をリポジトリに含める | `docs/glossary/*.md`、`README.md` | commit |
@@ -357,9 +357,9 @@ record LegacyName(String name, String where) {}
 - 要件 1.2〜1.4、1.7、2.2、3.1。`GlossaryLoader.loadAll` が誤りなく読めること、各ファイルの中で `ja` と `en`（null を除く）が重複しないこと、`module` が null のファイル（comparison）では全用語の `en` が null で `code` が空であることを確かめる
 - 英語名との対応（場所のどれか 1 つが英語名の単語の列を含む）もここで判定する。場所の文字列だけで決まり、コードや DB を読まなくてよいので、照合のテスト（実在の確認）と持ち主を分ける
 
-#### GlossaryDocumentsUpToDateTest と GlossaryDocumentsGenerator
+#### GlossaryDocumentsUpToDateTest と GlossaryDocumentationTest
 - 要件 2.3、2.4。`UpToDateTest` は各ファイルについて `renderContext`・`renderIndex` の結果と commit 済みの Markdown を（`\r\n` を `\n` に直して）比べ、違えば「`./gradlew generateGlossaryDocs` を実行して commit してください」と示して失敗する
-- `Generator` は `@Tag("glossary-docs")` を付け、同じ結果を `docs/glossary/` に UTF-8 で書く。通常の `test` からは除外する
+- `GlossaryDocumentationTest` は `@Tag("glossary-docs")` を付け、同じ結果を `docs/glossary/` に UTF-8 で書く。通常の `test` からは除外する
 
 #### IdentifierTokens
 - 要件 3.1、3.2。`static List<String> split(String identifier)`: 大文字の境目、`-`・`_`・`.`・空白で分け、小文字にする（例: `isFresh` → `is, fresh`、`retry_not_before` → `retry, not, before`）。`containsSequence(List<String> haystack, List<String> needle)` で単語の列が連続して含まれるかを判定する（部分文字列では照合しない）

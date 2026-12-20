@@ -258,7 +258,7 @@ src/e2eTest/java/com/letsgofishing/spots/
 ### 実装で追加したファイル（実装後に同期）
 上の計画に加えて、実装の中で次を足した。どれも計画の責務の範囲内で、境界は変えていない。
 - **テンプレート**: `templates/spots/fragments/delete-button.html`（一覧と編集画面で共有する削除の操作）、`templates/error/4xx.html`（404 以外の要求の誤り）
-- **テスト（src/test）**: `LetsGoFishingApplicationTests`、`core/web/ErrorPagesTest`（実サーバーでのエラー画面。MockMvc ではエラーの転送を再現できない）、`core/web/RequestIdFilterTest`、core の値と設定の単体テスト、`spots/` の公開 API の単体テスト、`spots/SpotsApplicationIntegrationTest`（アプリ全体の起動）、`SpotPersistenceAdapterFailureTest`（例外の変換）、`SpotPersistenceRestartTest`（再起動しても保持、8.6）
+- **テスト（src/test）**: `LetsGoFishingApplicationTest`、`core/web/ErrorPagesTest`（実サーバーでのエラー画面。MockMvc ではエラーの転送を再現できない）、`core/web/RequestIdFilterTest`、core の値と設定の単体テスト、`spots/` の公開 API の単体テスト、`spots/SpotsApplicationIntegrationTest`（アプリ全体の起動）、`SpotPersistenceAdapterFailureTest`（例外の変換）、`SpotPersistenceRestartTest`（再起動しても保持、8.6）
 - **E2E（src/e2eTest）**: `e2e/E2ETestBase`（外部への要求の遮断とタイルのスタブ）と、流れごとに分けた `SpotRegistrationE2ETest`、`SpotListE2ETest`
 - **ビルド**: `generateArchitectureDocs`・`architectureDocs`（PlantUML の専用の configuration）、`playwrightInstall`・`e2eTest`。e2e のソースのコンパイルは `check` に含める
 
