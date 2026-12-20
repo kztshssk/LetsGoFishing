@@ -25,4 +25,4 @@
 
 - steering や ADR を変えたら、関係する図も同じ変更で直す
 - 実装が始まったら、方針ではなく実態に合わせる
-- `generated/` の中は手で編集しない。`./gradlew architectureDocs` で生成し直す（CI で差分がないことを確かめる）
+- `generated/` の中は手で編集しない。`./gradlew architectureDocs` で生成し直す（CI で `.puml` と `.adoc` に差分がないことを確かめる。SVG は OS のフォントで変わるので比べない。ADR-0023）

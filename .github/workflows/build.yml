@@ -102,12 +102,23 @@ jobs:
       - name: Generate architecture docs
         run: ./gradlew architectureDocs
 
-      # 変わったファイルと増えたファイルの両方を差分とみなす
+      # SVG は OS のフォントで大きさが変わるので比べず、.puml と .adoc だけを比べる（ADR-0023）。
+      # 変わったファイル、増えたファイル、消えたファイルのどれも差分とみなす
       - name: Check architecture docs are up to date
         run: |
-          if [ -n "$(git status --porcelain -- docs/architecture/generated/)" ]; then
-            git status --short -- docs/architecture/generated/
-            git diff -- docs/architecture/generated/
-            echo "::error::docs/architecture/generated/ がコードと食い違っています。./gradlew architectureDocs を実行してコミットしてください"
+          dir=docs/architecture/generated
+          if [ -n "$(git status --porcelain -- "$dir" ":(exclude)$dir/*.svg")" ]; then
+            git status --short -- "$dir" ":(exclude)$dir/*.svg"
+            git diff -- "$dir" ":(exclude)$dir/*.svg"
+            echo "::error::$dir がコードと食い違っています。./gradlew architectureDocs を実行してコミットしてください"
             exit 1
           fi
+          missing=0
+          for puml in "$dir"/*.puml; do
+            svg="${puml%.puml}.svg"
+            if ! git ls-files --error-unmatch "$svg" > /dev/null 2>&1; then
+              echo "::error::$svg がコミットされていません。./gradlew architectureDocs を実行してコミットしてください"
+              missing=1
+            fi
+          done
+          exit "$missing"
