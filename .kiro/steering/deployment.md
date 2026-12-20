@@ -49,7 +49,7 @@
 
 ```
 プルリクエスト: テスト（./gradlew build）→ E2E テスト（./gradlew e2eTest）→ CDK の差分確認（cdk diff）
-main へのマージ: テスト → イメージのビルド → ECR へ push → cdk deploy → 稼働確認
+master へのマージ: テスト → イメージのビルド → ECR へ push → cdk deploy → 稼働確認
 ```
 
 - **E2E テスト**: プルリクエストのたびに実行し、失敗したらマージしない。ランナーには Docker（Testcontainers）と Playwright のブラウザ（Chromium）が必要。ブラウザは Playwright の CLI で取得し、時間を短くするためにキャッシュする（ADR-0017）

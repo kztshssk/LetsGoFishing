@@ -1,6 +1,7 @@
 # PR と master への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、テスト）。
 # どの検査で落ちたかがわかるように、検査ごとにステップを分け、最後に build で残り（テストなど）をまとめて動かす。
-# E2E テスト（./gradlew e2eTest）は動かさない。アクションはコミットの SHA で固定する（deployment.md「再現性」）
+# PR では、E2E テスト（ADR-0017）と構成図の差分確認（ADR-0018）を別のジョブで動かす（deployment.md「CI/CD の流れ」）。
+# アクションはコミットの SHA で固定する（deployment.md「再現性」）
 name: Build
 
 on:
@@ -44,3 +45,69 @@ jobs:
       # テストは Testcontainers の PostgreSQL を使う（ランナーの Docker で起動する）
       - name: Build and test
         run: ./gradlew build
+
+  e2e-test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # ブラウザのキャッシュのキーは Playwright の版にする（版が変わればブラウザも変わる）
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(grep -oP 'com\.microsoft\.playwright:playwright:\K[0-9.]+' build.gradle.kts)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # ブラウザが動くための OS のパッケージはキャッシュできないので、毎回入れる（ブラウザはキャッシュにあれば取得しない）
+      - name: Install Chromium and its OS dependencies
+        run: ./gradlew playwrightInstall --args="install --with-deps chromium"
+
+      # アプリは Testcontainers の PostgreSQL で起動する（ランナーの Docker で起動する）
+      - name: Run E2E tests
+        run: ./gradlew e2eTest
+
+  architecture-docs:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Generate architecture docs
+        run: ./gradlew architectureDocs
+
+      # 変わったファイルと増えたファイルの両方を差分とみなす
+      - name: Check architecture docs are up to date
+        run: |
+          if [ -n "$(git status --porcelain -- docs/architecture/generated/)" ]; then
+            git status --short -- docs/architecture/generated/
+            git diff -- docs/architecture/generated/
+            echo "::error::docs/architecture/generated/ がコードと食い違っています。./gradlew architectureDocs を実行してコミットしてください"
+            exit 1
+          fi
