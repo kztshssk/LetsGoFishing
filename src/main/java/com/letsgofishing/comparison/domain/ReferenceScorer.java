@@ -2,6 +2,7 @@ package com.letsgofishing.comparison.domain;
 
 import com.letsgofishing.comparison.HourlyValues;
 import com.letsgofishing.comparison.Judgement;
+import com.letsgofishing.comparison.ReferenceScore;
 import com.letsgofishing.comparison.ScoreBasis;
 import com.letsgofishing.comparison.ScoringItem;
 import com.letsgofishing.comparison.SpotType;
@@ -16,13 +17,16 @@ import java.util.Optional;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
-/// 参考スコアの採点器。1 釣り場・1 時刻の条件から、採点項目ごとの加点・減点と判定を求める
-/// （spot-comparison 要件 5.2〜5.10、7.1、8.2、design「ReferenceScorer」）。
+/// 参考スコアの採点器。1 釣り場・1 時刻の条件から、参考スコアと採点項目ごとの加点・減点と判定を求める
+/// （spot-comparison 要件 5.1〜5.11、6.4、7.1〜7.3、8.2、design「ReferenceScorer」）。
 ///
 /// - 判定に必要な値が欠けた項目は 0 点・[Judgement.NoData]（spot-comparison 要件 7.1）
 /// - 重みを掛けた点数は [Math#round(double)] で丸める（0.5 は正の無限大の側。-2.5 は -2、2.5 は 3）
 /// - 時刻・乱数・採点パラメータ以外の状態を使わないので、同じ入力からは常に同じ結果になる（spot-comparison 要件 5.11）
 public final class ReferenceScorer {
+
+    private static final int MIN_SCORE = 0;
+    private static final int MAX_SCORE = 100;
 
     private final ScoringParameters parameters;
     private final WindRelationRule windRelationRule;
@@ -63,6 +67,34 @@ public final class ReferenceScorer {
             highs = List.copyOf(highs);
             lows = List.copyOf(lows);
         }
+    }
+
+    /// 1 釣り場・1 時刻の参考スコアを求める（spot-comparison design「参考スコアの算出」）。
+    ///
+    /// - 風速・有義波高・降水量がすべて欠けていれば [ReferenceScore.NotScorable]（spot-comparison 要件 7.3）
+    /// - それ以外は基準点と 7 項目の点数の合計を 0〜100 に収めてスコアにし、収める前の合計と収めたかどうかを返す
+    ///   （spot-comparison 要件 5.1、6.4）。合計がちょうど 0 か 100 なら収めたことにしない
+    /// - 1 つ以上の項目がデータなしなら欠けの印を立てる（spot-comparison 要件 7.2）
+    /// - 根拠は常に 7 項目を [ScoringItem] の順に並べる（spot-comparison 要件 5.11）
+    public ReferenceScore score(ScoringInput input) {
+        HourlyValues values = input.values();
+        if (values.windSpeedMs() == null && values.waveHeightM() == null && values.precipitationMm() == null) {
+            return new ReferenceScore.NotScorable();
+        }
+        List<ScoreBasis> bases = List.of(
+                windSpeed(input),
+                windDirection(input),
+                waveHeight(input),
+                precipitation(input),
+                movingTide(input),
+                tidePhase(input),
+                mazume(input));
+        int unclampedTotal = parameters.baseScore()
+                + bases.stream().mapToInt(ScoreBasis::points).sum();
+        int score = Math.clamp(unclampedTotal, MIN_SCORE, MAX_SCORE);
+        boolean partial = bases.stream().anyMatch(basis -> basis.judgement() instanceof Judgement.NoData);
+        return new ReferenceScore.Scored(
+                score, parameters.baseScore(), unclampedTotal, score != unclampedTotal, partial, bases);
     }
 
     /// 風速の項目。しきい値の段の点数にする（spot-comparison 要件 5.2）。風速が欠けていればデータなし。
