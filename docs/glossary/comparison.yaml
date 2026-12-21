@@ -23,11 +23,12 @@ terms:
 
   # ---- 比較画面
   - ja: 比較画面
-    en: null
+    en: "comparison"
     definition: 比較対象の釣り場を、釣り場（行）× 時間帯（列）の一覧で並べる画面。1 釣り場 1 行で、釣り場一覧と同じ名前順に並べ、各行に釣り場の名前と種別を出す。共通レイアウトのナビゲーションからリンクする。比較対象の釣り場が 1 件もなければ、一覧の代わりにそのことを伝えるメッセージと釣り場一覧画面へのリンクを出す。この画面から釣り場の登録・編集・削除と比較対象の切り替えはしない
     kind: concept
     exposure: internal
-    code: []
+    code:
+      - "java:com.letsgofishing.comparison.adapter.in.web.ComparisonController"
     avoid: []
     legacyNames: []
 

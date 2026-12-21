@@ -1,0 +1,12 @@
+<!--/*
+  比較一覧の部分 HTML（GET /comparison/table の応答）。比較画面の一覧の要素（#comparison-table）の中に入る。
+  変数:
+  - selection: Selection。解釈した後の選択
+  - table:     ComparisonTable
+  動き:
+  - 選択の操作の変更で読み込み直す間は、一覧の要素に付く htmx-request の印で「読み込み中」を出す（.htmx-indicator）
+  - 釣り場を変える操作は置かない（spot-comparison 要件 1.6）
+*/-->
+<div th:fragment="table" class="comparison-table">
+    <p class="comparison-loading htmx-indicator" role="status" th:text="#{comparison.loading}">一覧を読み込み中です…</p>
+</div>

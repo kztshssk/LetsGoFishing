@@ -15,7 +15,7 @@ spring:
       ddl-auto: validate
   messages:
     # 文言をモジュールごとに分ける。後続のモジュールはここに1つ足す
-    basename: i18n/core,i18n/spots
+    basename: i18n/core,i18n/spots,i18n/comparison
 
 server:
   # CloudFront と内部 ALB の背後で動くので、リダイレクトは相対 URL にする
