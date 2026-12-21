@@ -41,11 +41,13 @@ terms:
     legacyNames: []
 
   - ja: 比較できる日付
-    en: null
+    en: "ComparableDates"
     definition: 比較画面で選べる日付。今日（Asia/Tokyo）から 3 日後までの 4 日。1 度に 1 日分を表示し、日付を指定しないで開くと翌日を表示する。URL で範囲外の日付が指定されたら既定値に置き換え、指定が無効だったことを出す
     kind: concept
     exposure: internal
-    code: []
+    code:
+      - "java:com.letsgofishing.comparison.domain.ComparableDates"
+      - "java:com.letsgofishing.comparison.Selection#comparableDates"
     avoid: []
     legacyNames: []
 
