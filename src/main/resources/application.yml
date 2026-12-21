@@ -2,6 +2,9 @@
 spring:
   application:
     name: letsgofishing
+  config:
+    # 運用者の設定ファイル（比較画面の採点と表示）。あれば同梱の既定値より優先する。変更は再起動で反映する
+    import: optional:file:./config/comparison.yml
   profiles:
     # ./gradlew bootRun だけでローカルの構成で起動する
     default: local
@@ -58,3 +61,84 @@ letsgofishing:
     weather-base-url: https://api.open-meteo.com
     marine-base-url: https://marine-api.open-meteo.com
     jma-base-url: https://www.data.jma.go.jp
+  comparison:
+    # 比較画面の表示と採点の既定値。運用者は ./config/comparison.yml で上書きする（リストは丸ごと置き換わる）
+    display:
+      # 表示上限（1〜50）
+      max-spots: 10
+      # 表示範囲「日中」の開始・終了の時刻（開始 < 終了）
+      daytime-start: "05:00"
+      daytime-end: "19:00"
+      # 同時に要求する釣り場数の上限（1〜10）
+      max-concurrent-requests: 3
+    scoring:
+      # 基準点（0〜100）
+      base-score: 50
+      # しきい値の段: 値が below 未満なら points（最初に当たった段）。どの段にも当たらなければ points-at-or-above
+      # 風速（m/s）。below は正で昇順、点数は値とともに増えない
+      wind-speed:
+        thresholds:
+          - { below: 3, points: 15 }
+          - { below: 5, points: 5 }
+          - { below: 7, points: -5 }
+          - { below: 10, points: -20 }
+        points-at-or-above: -35
+      wind-direction:
+        # 向かい風・追い風・横風を判定する角度（0〜180、合計 180 以下）
+        head-wind-within-deg: 45
+        tail-wind-within-deg: 45
+        # 重みを掛ける前の点数（向かい風は 0 以下、追い風は 0 以上）
+        head-wind-points: -10
+        tail-wind-points: 5
+        # 風向の採点を行う風速の下限（m/s、0 以上）
+        min-wind-speed-ms: 3
+        # 種別ごとの重み（0 以上）
+        spot-type-weights:
+          breakwater: 1.0
+          rocky: 1.5
+          surf: 1.5
+      # 有義波高（m）の、種別ごとのしきい値。below は正で昇順
+      wave-height:
+        breakwater:
+          thresholds:
+            - { below: 0.5, points: 10 }
+            - { below: 1.0, points: 5 }
+            - { below: 1.5, points: -5 }
+            - { below: 2.5, points: -20 }
+          points-at-or-above: -40
+        rocky:
+          thresholds:
+            - { below: 0.5, points: 10 }
+            - { below: 1.0, points: 0 }
+            - { below: 1.5, points: -15 }
+            - { below: 2.0, points: -30 }
+          points-at-or-above: -50
+        surf:
+          thresholds:
+            - { below: 0.5, points: 0 }
+            - { below: 1.0, points: 5 }
+            - { below: 1.5, points: 0 }
+            - { below: 2.0, points: -15 }
+          points-at-or-above: -35
+      # 降水量（mm）。below は正で昇順、点数は値とともに増えない
+      precipitation:
+        thresholds:
+          - { below: 0.1, points: 0 }
+          - { below: 1, points: -5 }
+          - { below: 3, points: -15 }
+        points-at-or-above: -30
+      # 潮が動く時間帯: 満潮・干潮の前後の時間（0 より長く 6 時間以下）と加点（0 以上）
+      moving-tide:
+        window: 1h
+        points: 10
+      # 潮回りごとの点数
+      tide-phase-points:
+        ooshio: 10
+        nakashio: 5
+        koshio: -5
+        nagashio: -10
+        wakashio: -5
+      # 朝まずめ・夕まずめ: 日の出・日の入りの前後の時間（0 より長く 6 時間以下）と加点（0 以上）
+      mazume:
+        window: 1h
+        points: 10

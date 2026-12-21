@@ -2,6 +2,9 @@
 /data/
 /dist/
 
+# 運用者の設定ファイル（比較画面の採点と表示。application.yml が ./config/comparison.yml を取り込む）
+/config/
+
 # ローカル環境ファイル
 .env
 .env.*

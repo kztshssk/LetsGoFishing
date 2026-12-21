@@ -32,11 +32,12 @@ terms:
     legacyNames: []
 
   - ja: 表示上限
-    en: null
+    en: "maxSpots"
     definition: 比較画面に表示する釣り場の数の上限。運用者が設定ファイルで決める。比較対象の釣り場がこれを超えると、上限までの釣り場だけを表示し、表示していない釣り場があることとその件数を出す
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.display.max-spots"
     avoid: []
     legacyNames: []
 
@@ -88,6 +89,8 @@ terms:
     exposure: internal
     code:
       - "java:com.letsgofishing.comparison.TimeRange#ALL_DAY"
+      - "config:letsgofishing.comparison.display.daytime-start"
+      - "config:letsgofishing.comparison.display.daytime-end"
     avoid: []
     legacyNames: []
 
@@ -98,6 +101,8 @@ terms:
     exposure: operational
     code:
       - "java:com.letsgofishing.comparison.TimeRange#DAYTIME"
+      - "config:letsgofishing.comparison.display.daytime-start"
+      - "config:letsgofishing.comparison.display.daytime-end"
     avoid: []
     legacyNames: []
 
@@ -165,11 +170,14 @@ terms:
     legacyNames: []
 
   - ja: 向かい風・追い風・横風を判定する角度
-    en: null
+    en: "windRelationAngles"
     definition: 風向と釣り場の海側の方位の関係を、向かい風・追い風・横風のどれとみなすかを決める角度。採点パラメータの 1 つで、運用者が設定ファイルで決める
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.scoring.wind-direction.head-wind-within-deg"
+      - "config:letsgofishing.comparison.scoring.wind-direction.tail-wind-within-deg"
+      - "java:com.letsgofishing.comparison.config.ComparisonProperties.WindDirection#isWindRelationAnglesTotalAtMost180"
     avoid: []
     legacyNames: []
 
@@ -264,11 +272,12 @@ terms:
     legacyNames: []
 
   - ja: 基準点
-    en: null
+    en: "baseScore"
     definition: 採点項目ごとの加点・減点を足し合わせる元の点数。運用者が設定ファイルで決める
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.scoring.base-score"
     avoid: []
     legacyNames: []
 
@@ -303,20 +312,24 @@ terms:
     legacyNames: []
 
   - ja: 種別ごとの重み
-    en: null
+    en: "spotTypeWeights"
     definition: 風向と海側の方位の関係（向かい風・追い風）による加点・減点の大きさを、釣り場の種別（堤防・磯・サーフ）ごとに変える値。運用者が設定ファイルで決める
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.scoring.wind-direction.spot-type-weights.breakwater"
+      - "config:letsgofishing.comparison.scoring.wind-direction.spot-type-weights.rocky"
+      - "config:letsgofishing.comparison.scoring.wind-direction.spot-type-weights.surf"
     avoid: []
     legacyNames: []
 
   - ja: 風向の採点を行う風速の下限
-    en: null
+    en: "minWindSpeedMs"
     definition: 風向と海側の方位の関係で採点する、最も弱い風速。風速がこれ未満の時刻は、向かい風・追い風による加点・減点をしない。運用者が設定ファイルで決める
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.scoring.wind-direction.min-wind-speed-ms"
     avoid: []
     legacyNames: []
 
@@ -369,11 +382,16 @@ terms:
     legacyNames: []
 
   - ja: 潮回りごとの点数
-    en: null
+    en: "tidePhasePoints"
     definition: その日の潮回り（大潮・中潮・小潮・長潮・若潮）に応じて加点または減点する点数。潮回りごとに運用者が設定ファイルで決める
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.scoring.tide-phase-points.ooshio"
+      - "config:letsgofishing.comparison.scoring.tide-phase-points.nakashio"
+      - "config:letsgofishing.comparison.scoring.tide-phase-points.koshio"
+      - "config:letsgofishing.comparison.scoring.tide-phase-points.nagashio"
+      - "config:letsgofishing.comparison.scoring.tide-phase-points.wakashio"
     avoid: []
     legacyNames: []
 
@@ -429,11 +447,12 @@ terms:
     legacyNames: []
 
   - ja: 同時に要求する釣り場数の上限
-    en: null
+    en: "maxConcurrentRequests"
     definition: 複数の釣り場の条件データを並行して要求するとき、同時に要求する釣り場の数の上限。運用者が設定ファイルで決める。一覧を 1 回表示するごとに、1 つの釣り場につき条件データを 1 回だけ要求する
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "config:letsgofishing.comparison.display.max-concurrent-requests"
     avoid: []
     legacyNames: []
 

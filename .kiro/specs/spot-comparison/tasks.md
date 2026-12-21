@@ -101,7 +101,7 @@
   - _Requirements: 7.4_
 
 - [ ] 5. 設定と画面
-- [ ] 5.1 採点と表示の設定を外出しし、起動時に検証する
+- [x] 5.1 採点と表示の設定を外出しし、起動時に検証する
   - `letsgofishing.comparison.*` の設定を、design の表のキー・既定値・検証で作る。種別・潮回りごとの値は値ごとの構成要素を持たせ、欠けた値がその項目名でエラーになるようにする。素の Java の採点パラメータと表示の設定に変える
   - 既定値を `application.yml` に置き、運用者の設定ファイル（`optional:file:./config/comparison.yml`）を取り込む。`/config/` を `.gitignore` に足す
   - 用語集に、表示上限、基準点、種別ごとの重み、風向の採点を行う風速の下限、潮回りごとの点数、向かい風・追い風・横風を判定する角度、同時に要求する釣り場数の上限の `en`・`code` を書き、終日・日中の `code` に日中の開始・終了の設定キーを足す
@@ -167,3 +167,4 @@
 - 1.2: `ScoringParameters.WindDirectionScoring` は向かい風 ≤ 0・追い風 ≥ 0 をコンストラクタで確かめない。範囲・符号の検証は 5.1 の `ComparisonProperties` で必ず行う
 - 1.2: 表示上限と同時に要求する釣り場数の上限の用語集の `code`（`config:` キー）は 5.1 で書く
 - 4.2: 他モジュールの入力 port（`@PrimaryPort`）を呼ぶ出力アダプタの package-info は修飾なしの `@Adapter` にする（jMolecules の Secondary adapter は Primary port を参照できない）。人の判断で design 178・181 行を直した。4.3 の `adapter/out/conditions` も同じ
+- 5.1: 設定の既定値は `application.yml` にだけあり、コードには持たない。5.2 で有効にした後は、`application.yml` なしで起動するコンテキストは失敗する。運用者の設定ファイルでリストを書くと丸ごと置き換わる（6.4 の文書に書く）
