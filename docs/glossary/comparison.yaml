@@ -291,11 +291,12 @@ terms:
     legacyNames: []
 
   - ja: しきい値
-    en: null
+    en: "ThresholdScale"
     definition: 採点項目の値を区切って点数を決める境目の値。有義波高のしきい値は釣り場の種別ごとに持つ。運用者が設定ファイルで決め、順序が誤っているとアプリケーションの起動時にエラーになる
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "java:com.letsgofishing.comparison.domain.ThresholdScale"
     avoid: []
     legacyNames: []
 
@@ -328,11 +329,12 @@ terms:
     legacyNames: []
 
   - ja: 満潮・干潮の前後の時間
-    en: null
+    en: "tideEventWindow"
     definition: 潮が動く時間帯とみなす、満潮・干潮の時刻より前と後の長さ。運用者が設定ファイルで決める
     kind: duration
     exposure: operational
-    code: []
+    code:
+      - "java:com.letsgofishing.comparison.domain.ScoringParameters#tideEventWindow"
     avoid: []
     legacyNames: []
 
@@ -355,11 +357,12 @@ terms:
     legacyNames: []
 
   - ja: 日の出・日の入りの前後の時間
-    en: null
+    en: "sunEventWindow"
     definition: 朝まずめ・夕まずめとみなす、日の出・日の入りの時刻より前と後の長さ。運用者が設定ファイルで決める
     kind: duration
     exposure: operational
-    code: []
+    code:
+      - "java:com.letsgofishing.comparison.domain.ScoringParameters#sunEventWindow"
     avoid: []
     legacyNames: []
 
@@ -405,11 +408,12 @@ terms:
     legacyNames: []
 
   - ja: 採点パラメータ
-    en: null
+    en: "ScoringParameters"
     definition: 参考スコアの算出に使う設定の総称。基準点、各採点項目のしきい値と点数、種別ごとの重み、向かい風・追い風・横風を判定する角度、風向の採点を行う風速の下限、満潮・干潮と日の出・日の入りの前後の時間、潮回りごとの点数
     kind: concept
     exposure: operational
-    code: []
+    code:
+      - "java:com.letsgofishing.comparison.domain.ScoringParameters"
     avoid: []
     legacyNames: []
 

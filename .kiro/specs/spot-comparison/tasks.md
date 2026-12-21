@@ -9,7 +9,7 @@
   - 単体テストで、16 方位の境目（0°、11.25°、348.75°、360°）と最大の加点・減点（同点・該当なし）を確かめられ、ModularityTest・HexagonalArchitectureTest・用語集の検査を含む `./gradlew test` が通る
   - _Requirements: 3.1, 6.2_
 
-- [ ] 1.2 採点パラメータと表示の設定を素の Java で作る
+- [x] 1.2 採点パラメータと表示の設定を素の Java で作る
   - しきい値の段（値がこれ未満なら何点、どの段にも当たらなければ以上の点数）、採点パラメータ（風向の採点を含む）、表示の設定（表示上限、日中の開始・終了の時刻、同時に要求する釣り場数の上限）を design の形で作る
   - コンストラクタで不変条件（しきい値の昇順、種別・潮回りのキーがそろう、日中の開始 < 終了、上限が 1 以上）を確かめ、違えば `IllegalArgumentException` にする
   - 用語集に、しきい値・採点パラメータ・満潮・干潮の前後の時間・日の出・日の入りの前後の時間の `en`・`code` を書く
@@ -162,3 +162,7 @@
   - `.kiro/steering/error-handling.md` の「一部だけの失敗」に、釣り場ごとの取得の失敗（想定外の例外を含む）を行の表示にすることを足す
   - `./gradlew generateGlossaryDocs` と `./gradlew architectureDocs` で生成し直し、生成した構成図に comparison から `core`・`spots`・`conditions` への依存が描かれ、文書のキーと既定値が `application.yml` と一致する
   - _Requirements: 9.1, 9.3, 9.5_
+
+## Implementation Notes
+- 1.2: `ScoringParameters.WindDirectionScoring` は向かい風 ≤ 0・追い風 ≥ 0 をコンストラクタで確かめない。範囲・符号の検証は 5.1 の `ComparisonProperties` で必ず行う
+- 1.2: 表示上限と同時に要求する釣り場数の上限の用語集の `code`（`config:` キー）は 5.1 で書く
