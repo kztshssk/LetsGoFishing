@@ -83,8 +83,8 @@ class TidePhaseTableTest {
             if (line.startsWith("## ")) {
                 break;
             }
-            String[] cells = line.split("\\|");
-            // | 0, 1, 2 | 大潮 | → ["", " 0, 1, 2 ", " 大潮 "]
+            String[] cells = line.split("\\|", -1);
+            // | 0, 1, 2 | 大潮 | → ["", " 0, 1, 2 ", " 大潮 ", ""]
             if (cells.length < 3 || !cells[1].trim().matches("\\d+(, \\d+)*")) {
                 continue;
             }

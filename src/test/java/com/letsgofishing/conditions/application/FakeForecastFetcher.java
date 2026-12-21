@@ -29,7 +29,10 @@ abstract class FakeForecastFetcher<T> {
     /** 次の呼び出しで返す結果を積む。 */
     @SafeVarargs
     final FakeForecastFetcher<T> willReturn(FetchResult<T>... results) {
-        scripted.addAll(List.of(results));
+        // 可変引数の配列を別の可変引数に渡さない（-Xlint:varargs）
+        for (FetchResult<T> result : results) {
+            scripted.add(result);
+        }
         return this;
     }
 

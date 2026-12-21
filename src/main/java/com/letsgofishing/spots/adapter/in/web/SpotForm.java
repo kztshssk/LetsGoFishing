@@ -24,6 +24,8 @@ import org.jspecify.annotations.Nullable;
  * <p>型の不一致（整数でない方位、列挙にない種別、数値でない緯度・経度）は Spring のデータバインドがエラーにし、文言は
  * {@code typeMismatch.spotForm.*} のキーで引く。入力した値はエラーの拒否値としてフォームに戻る。
  */
+// 入力の検証の前は項目が空でありうるので @Nullable を付ける。Bean Validation の @NotNull は「空なら検証エラー」の意味で、型の null の注釈ではない
+@SuppressWarnings("MultipleNullnessAnnotations")
 public class SpotForm {
 
     @NotNull(message = "{spots.name.required}")

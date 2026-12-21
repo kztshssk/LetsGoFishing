@@ -69,6 +69,8 @@ public class JmaTideTableClient implements TideTableFetcher {
     }
 
     /** 404 だけを掲載なし（空）にする。その他のステータスは null（失敗として分類する）。 */
+    // null は ExternalCall の取り決め（想定したステータスでない）で、空の Optional（掲載なし）と区別する
+    @SuppressWarnings("NullableOptional")
     private static @Nullable Optional<String> notPublished(int status) {
         return status == HttpStatus.NOT_FOUND.value() ? Optional.empty() : null;
     }
