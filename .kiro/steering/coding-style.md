@@ -73,3 +73,9 @@ public interface ForecastCache {
 - コンパイルで doclint（`-Xdoclint:all,-missing`、`-Werror`）が動き、書いた Javadoc の誤り（壊れた参照、HTML の誤り、存在しない `@param`）でビルドが落ちる
 - 書き忘れは検査しない。上の「書く範囲」に従って人と AI が判断する
 - `/** */` の中で `<` を文字として書くと HTML のタグとして読まれる。コード上の名前は `{@code ...}` で囲む
+
+## 静的解析
+
+- コンパイルで Error Prone・NullAway・`-Xlint` が動き、指摘でビルドが落ちる（ADR-0024）。指摘は抑止より先に、振る舞いを変えない書き方で直す
+- null になりうる型にだけ `@Nullable` を付ける。注釈の無い型は null にならないとみなされる（本番のコード）。null にならないと分かっていて NullAway が追えないときは `requireNonNull` で示し、理由をコメントに書く
+- 抑止するときは `@SuppressWarnings("<チェック名>")` を最も狭い範囲（メソッドかフィールド。同じ理由が型のすべての項目に当たるときだけ型）に付け、理由を 1 行のコメントで書く

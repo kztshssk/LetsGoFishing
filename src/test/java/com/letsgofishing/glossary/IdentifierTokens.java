@@ -28,8 +28,8 @@ final class IdentifierTokens {
     /** 識別子を小文字の単語の列に分ける。空の単語は含めない。 */
     static List<String> split(String identifier) {
         List<String> words = new ArrayList<>();
-        for (String part : SEPARATORS.split(identifier)) {
-            for (String word : CASE_BOUNDARY.split(part)) {
+        for (String part : SEPARATORS.split(identifier, -1)) {
+            for (String word : CASE_BOUNDARY.split(part, -1)) {
                 if (!word.isEmpty()) {
                     words.add(word.toLowerCase(Locale.ROOT));
                 }

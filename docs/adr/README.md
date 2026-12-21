@@ -46,3 +46,4 @@
 | [0021](0021-google-java-style-with-deviations.md) | Google Java Style を土台にし、違うところと Javadoc の規約を明記する | 採用 | coding-style.md、tech.md |
 | [0022](0022-one-worktree-per-ticket.md) | 並行して進めるチケットは、1 チケット = 1 ブランチ = 1 worktree にする | 採用（実装前） | tickets.md |
 | [0023](0023-compare-architecture-docs-without-svg.md) | 構成図の差分確認では、PlantUML と Canvas だけを比べ、SVG は比べない | 採用 | deployment.md |
+| [0024](0024-compile-time-static-analysis.md) | コンパイルで Error Prone・NullAway・-Xlint を動かし、指摘でビルドを落とす | 採用 | tech.md、coding-style.md |

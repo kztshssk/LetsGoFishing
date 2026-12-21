@@ -147,9 +147,12 @@ final class ExternalCall {
     }
 
     /** 例外の種類だけを出す（ステータスの例外のメッセージには応答の本文が入りうるため）。形式の誤りは自前の説明を出す。 */
+    // 原因の連鎖が自分を指すかは同一性で判定する（Throwable は equals を同一性のまま使う）
+    @SuppressWarnings("ReferenceEquality")
     private static String detail(Exception e) {
         if (e instanceof MalformedResponseException) {
-            return e.getMessage();
+            // MalformedResponseException は必ず説明を持って作る
+            return Objects.requireNonNull(e.getMessage());
         }
         Throwable root = e;
         while (root.getCause() != null && root.getCause() != root) {

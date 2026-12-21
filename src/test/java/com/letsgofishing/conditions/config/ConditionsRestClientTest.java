@@ -44,7 +44,7 @@ class ConditionsRestClientTest {
     private static final long STALL_MILLIS = 5_000;
 
     /** 打ち切りまでの許容の上限（時間切れ + ゆとり）。接続と読み取りの時間切れが積み重なれば超える。 */
-    private static final Duration UPPER_BOUND = Duration.ofMillis(2_000);
+    private static final Duration UPPER_BOUND = Duration.ofSeconds(2);
 
     private HttpServer server;
     private ExecutorService executor;

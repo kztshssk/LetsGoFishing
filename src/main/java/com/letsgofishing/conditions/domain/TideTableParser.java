@@ -1,5 +1,7 @@
 package com.letsgofishing.conditions.domain;
 
+import static java.util.Objects.requireNonNull;
+
 import com.letsgofishing.conditions.TideEvent;
 import java.time.DateTimeException;
 import java.time.LocalDate;
@@ -74,7 +76,8 @@ public final class TideTableParser {
                 throw malformed(lineNumber, "duplicate date " + day.date());
             }
         }
-        return new TideTableYear(stationCode, year, days);
+        // 行が 1 つ以上あることを先に確かめたので、年は必ず決まっている
+        return new TideTableYear(stationCode, requireNonNull(year), days);
     }
 
     private static TideTableYear.Day parseLine(String line, String stationCode, int lineNumber) {

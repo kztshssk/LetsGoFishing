@@ -214,6 +214,8 @@ class OpenMeteoWeatherClientTest {
     }
 
     @Test
+    // Retry-After の秒数と同じ単位で期待値を書く
+    @SuppressWarnings("CanonicalDuration")
     void 利用上限429はRATE_LIMITEDになりRetry_Afterの秒数を渡す() {
         server.expect(requestTo(Matchers.startsWith(BASE_URL))).andRespond(withTooManyRequests(120));
 
