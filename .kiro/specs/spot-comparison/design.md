@@ -175,10 +175,10 @@ comparison/
 │   │   └── ComparisonController.java  # GET /comparison（枠）、GET /comparison/table（一覧の部分 HTML）
 │   └── out/
 │       ├── spots/
-│       │   ├── package-info.java      # @SecondaryAdapter
+│       │   ├── package-info.java      # @Adapter（修飾なし。他モジュールの入力 port を呼ぶため。jMolecules の Secondary adapter は Primary port を参照できない）
 │       │   └── SpotSourceAdapter.java # FindSpotsUseCase.findComparisonTargets を写す
 │       └── conditions/
-│           ├── package-info.java      # @SecondaryAdapter
+│           ├── package-info.java      # @Adapter（修飾なし。理由は spots と同じ）
 │           └── ConditionsSourceAdapter.java # MarineConditionsUseCase.get を写し、例外を「取得できなかった」にする
 └── config/
     ├── ComparisonConfig.java          # ユースケースの Bean、ナビゲーションの「比較」

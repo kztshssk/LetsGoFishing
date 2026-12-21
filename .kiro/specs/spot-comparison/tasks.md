@@ -85,7 +85,7 @@
   - _Depends: 2.1, 2.2, 3.3_
   - _Requirements: 1.1, 1.3, 1.4, 7.4, 10.1, 11.2, 11.3_
 
-- [ ] 4.2 (P) 比較対象の釣り場の出力アダプタを作る
+- [x] 4.2 (P) 比較対象の釣り場の出力アダプタを作る
   - spots の比較対象の一覧を名前順のまま写す。種別は `default` のない `switch` 式で網羅し、上流の型は完全修飾名で書く
   - 単体テストで、写しの全項目と順、種別の全値（`@EnumSource`）が同じ名前の値に写ることを確かめられる
   - _Boundary: SpotSourceAdapter_
@@ -166,3 +166,4 @@
 ## Implementation Notes
 - 1.2: `ScoringParameters.WindDirectionScoring` は向かい風 ≤ 0・追い風 ≥ 0 をコンストラクタで確かめない。範囲・符号の検証は 5.1 の `ComparisonProperties` で必ず行う
 - 1.2: 表示上限と同時に要求する釣り場数の上限の用語集の `code`（`config:` キー）は 5.1 で書く
+- 4.2: 他モジュールの入力 port（`@PrimaryPort`）を呼ぶ出力アダプタの package-info は修飾なしの `@Adapter` にする（jMolecules の Secondary adapter は Primary port を参照できない）。人の判断で design 178・181 行を直した。4.3 の `adapter/out/conditions` も同じ
