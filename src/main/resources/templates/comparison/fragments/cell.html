@@ -1,0 +1,58 @@
+<!--/*
+  比較一覧の 1 セル（1 つの釣り場の 1 つの時間帯）。一覧（comparison/fragments/table.html）の行から使う。
+  変数:
+  - cell:          Cell
+  - tideAvailable: その釣り場に潮汐データがあるなら true（DaySummary の基準面が null でない）
+  中身:
+  - 参考スコアの数値と色の区分（70 以上・40 以上・それ未満）。色は画面の表示だけの区分で、数値を常に出す（spot-comparison 要件 6.5）
+  - 算出不可なら数値の代わりに「算出不可」（要件 7.3）。データなしの項目があれば欠けの印（要件 7.2）
+  - 加点・減点が最も大きい項目の名前（要件 6.2）。最も高い時間帯は強調のクラスと「最高」の文字（色だけに頼らない、要件 6.6）
+  - 風速・風向（16 方位と向かい風・追い風・横風）・最大瞬間風速・天気・降水量・有義波高・潮位の動き（要件 3.1、3.2、4.2）
+  - 値なしは「—」で、0 として出さない（要件 3.7）。潮汐データがなければ潮位の動きは「データなし」（要件 4.6）
+  - 天気は天気コードの表示名（comparison.weather-code.<コード>）。表示名がなければコードの数値（要件 3.3、3.4）
+  - セルの要約（.cell-summary）の中は、セル全体を詳細を開くボタンにできるよう、フレーズの要素（span）だけで組む
+*/-->
+<td th:fragment="cell(cell, tideAvailable)" class="comparison-cell"
+    th:classappend="${cell.best()} ? 'comparison-cell-best'"
+    th:with="v=${cell.conditions().values()}, c=${cell.conditions()}, s=${cell.score()},
+             scored=${cell.score() instanceof T(com.letsgofishing.comparison.ReferenceScore$Scored)},
+             none=#{comparison.row.no-value}">
+    <span class="cell-summary">
+        <span class="cell-score-line">
+            <span th:if="${scored}" class="cell-score"
+                  th:classappend="${s.score() >= 70} ? 'score-band-high' : (${s.score() >= 40} ? 'score-band-mid' : 'score-band-low')"><span
+                    class="cell-score-value" th:text="${s.score()}">72</span></span>
+            <span th:unless="${scored}" class="cell-score cell-score-not-scorable"
+                  th:text="#{comparison.cell.score-not-scorable}">算出不可</span>
+            <span th:if="${scored and s.partial()}" class="cell-partial"
+                  th:title="#{comparison.cell.partial.description}"
+                  th:text="#{comparison.cell.partial}">一部欠け</span>
+            <span th:if="${cell.best()}" class="cell-best" th:text="#{comparison.cell.best}">最高</span>
+        </span>
+        <th:block th:if="${scored}">
+            <span th:if="${s.topPlus().isPresent()}" class="cell-top cell-top-plus"><span
+                    class="cell-label" th:text="#{comparison.cell.top-plus}">加点</span> <span
+                    th:text="#{|comparison.scoring-item.${s.topPlus().get().item()}|}">風速</span></span>
+            <span th:if="${s.topMinus().isPresent()}" class="cell-top cell-top-minus"><span
+                    class="cell-label" th:text="#{comparison.cell.top-minus}">減点</span> <span
+                    th:text="#{|comparison.scoring-item.${s.topMinus().get().item()}|}">有義波高</span></span>
+        </th:block>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.wind}">風</span> <span
+                th:text="${v.windSpeedMs() != null} ? #{comparison.cell.wind-speed(${#numbers.formatDecimal(v.windSpeedMs(), 1, 1)})} : ${none}">3.2 m/s</span> <span
+                th:text="${c.windCompassPoint() != null} ? #{|comparison.compass-point.${c.windCompassPoint()}|} : ${none}">北北東</span><span
+                th:if="${c.windCompassPoint() != null and c.windRelation() != null}"
+                th:text="#{comparison.cell.wind-relation(${#messages.msg('comparison.wind-relation.' + c.windRelation())})}">（追い風）</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.gust}">最大瞬間</span> <span
+                th:text="${v.windGustMs() != null} ? #{comparison.cell.wind-speed(${#numbers.formatDecimal(v.windGustMs(), 1, 1)})} : ${none}">5.0 m/s</span></span>
+        <span class="cell-condition"
+              th:with="weatherName=${v.weatherCode() != null} ? ${#messages.msgOrNull('comparison.weather-code.' + v.weatherCode())} : null"><span
+                class="cell-label" th:text="#{comparison.cell.weather}">天気</span> <span
+                th:text="${v.weatherCode() == null} ? ${none} : (${weatherName} ?: ${v.weatherCode()})">小雨</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.precipitation}">降水</span> <span
+                th:text="${v.precipitationMm() != null} ? #{comparison.cell.precipitation-value(${#numbers.formatDecimal(v.precipitationMm(), 1, 1)})} : ${none}">0.5 mm</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.wave-height}">波高</span> <span
+                th:text="${v.waveHeightM() != null} ? #{comparison.cell.wave-height-value(${#numbers.formatDecimal(v.waveHeightM(), 1, 1)})} : ${none}">1.2 m</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.tide-movement}">潮</span> <span
+                th:text="${!tideAvailable} ? #{comparison.row.no-tide-data} : (${c.tideMovement() != null} ? #{|comparison.tide-movement.${c.tideMovement()}|} : ${none})">上げ</span></span>
+    </span>
+</td>

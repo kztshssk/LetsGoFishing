@@ -7,11 +7,19 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import com.letsgofishing.comparison.Attribution;
+import com.letsgofishing.comparison.Cell;
+import com.letsgofishing.comparison.CellConditions;
 import com.letsgofishing.comparison.CompareSpotsUseCase;
 import com.letsgofishing.comparison.ComparisonTable;
+import com.letsgofishing.comparison.CompassPoint;
 import com.letsgofishing.comparison.DataKind;
 import com.letsgofishing.comparison.DaySummary;
+import com.letsgofishing.comparison.HourlyValues;
+import com.letsgofishing.comparison.Judgement;
+import com.letsgofishing.comparison.ReferenceScore;
 import com.letsgofishing.comparison.RowNotice;
+import com.letsgofishing.comparison.ScoreBasis;
+import com.letsgofishing.comparison.ScoringItem;
 import com.letsgofishing.comparison.Selection;
 import com.letsgofishing.comparison.SelectionField;
 import com.letsgofishing.comparison.SelectionInput;
@@ -20,9 +28,11 @@ import com.letsgofishing.comparison.SpotRow;
 import com.letsgofishing.comparison.SpotType;
 import com.letsgofishing.comparison.TideDatum;
 import com.letsgofishing.comparison.TideEvent;
+import com.letsgofishing.comparison.TideMovement;
 import com.letsgofishing.comparison.TidePhase;
 import com.letsgofishing.comparison.TimeInterval;
 import com.letsgofishing.comparison.TimeRange;
+import com.letsgofishing.comparison.WindRelation;
 import com.letsgofishing.core.config.CoreConfig;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +42,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -467,6 +478,280 @@ class ComparisonControllerTest {
         String html = renderTable(table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())), 0));
 
         assertThat(html).doesNotContain("<canvas").doesNotContain("<svg");
+    }
+
+    @Test
+    void セルに風速と16方位と風向の関係と最大瞬間風速と天気と降水量と有義波高と潮位の動きを出す() {
+        Cell cell = cell(
+                at(6, 0),
+                values(at(6, 0), 3.24, 22.5, 5.04, 0.5, 61, 1.2),
+                CompassPoint.NNE,
+                WindRelation.TAILWIND,
+                TideMovement.RISING,
+                scored(72, false, List.of()),
+                false);
+
+        String html = cellHtml(renderTable(tableWithCells(tideTableDay(), cell)), 0);
+
+        assertThat(html)
+                .containsSubsequence(
+                        "風", "3.2 m/s", "北北東", "追い風", "最大瞬間", "5.0 m/s", "天気", "小雨", "降水", "0.5 mm", "波高", "1.2 m", "潮",
+                        "上げ")
+                .doesNotContain("NNE")
+                .doesNotContain("TAILWIND")
+                .doesNotContain("RISING");
+    }
+
+    @Test
+    void 列挙の値をそれぞれの表示名で出す() {
+        Cell headwind = cell(
+                at(6, 0),
+                values(at(6, 0), 8.0, 180.0, 10.0, 0.0, 3, 2.0),
+                CompassPoint.S,
+                WindRelation.HEADWIND,
+                TideMovement.NEAR_HIGH,
+                scored(30, false, List.of()),
+                false);
+        Cell crosswind = cell(
+                at(9, 0),
+                values(at(9, 0), 4.0, 270.0, 6.0, 0.0, 45, 1.0),
+                CompassPoint.W,
+                WindRelation.CROSSWIND,
+                TideMovement.NEAR_LOW,
+                scored(50, false, List.of()),
+                false);
+
+        String html = renderTable(tableWithCells(tideTableDay(), headwind, crosswind));
+
+        assertThat(cellHtml(html, 0))
+                .contains("南")
+                .contains("向かい風")
+                .contains("曇り")
+                .contains("満潮付近");
+        assertThat(cellHtml(html, 1)).contains("西").contains("横風").contains("霧").contains("干潮付近");
+    }
+
+    @Test
+    void 天気コードに表示名がなければコードの数値を出す() {
+        Cell cell = cell(
+                at(6, 0),
+                values(at(6, 0), 3.0, 0.0, 4.0, 0.0, 4, 1.0),
+                CompassPoint.N,
+                WindRelation.CROSSWIND,
+                TideMovement.FALLING,
+                scored(60, false, List.of()),
+                false);
+
+        String html = cellHtml(renderTable(tableWithCells(tideTableDay(), cell)), 0);
+
+        assertThat(html).containsSubsequence("天気", "4", "降水").contains("下げ").doesNotContain("??");
+    }
+
+    @Test
+    void 値なしの条件は横棒で出し0として出さない() {
+        Cell cell = cell(
+                at(6, 0),
+                new HourlyValues(at(6, 0), null, null, null, null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                null,
+                new ReferenceScore.NotScorable(),
+                false);
+
+        String html = cellHtml(renderTable(tableWithCells(tideTableDay(), cell)), 0);
+
+        assertThat(html)
+                .containsSubsequence("風", "—", "最大瞬間", "—", "天気", "—", "降水", "—", "波高", "—", "潮", "—")
+                .doesNotContain("0.0")
+                .doesNotContain("m/s")
+                .doesNotContain("データなし");
+    }
+
+    @Test
+    void 風向があり風向の関係がなければ16方位だけを出す() {
+        Cell cell = cell(
+                at(6, 0),
+                values(at(6, 0), 3.0, 90.0, 4.0, 0.0, 0, 1.0),
+                CompassPoint.E,
+                null,
+                TideMovement.RISING,
+                scored(60, false, List.of()),
+                false);
+
+        String html = cellHtml(renderTable(tableWithCells(tideTableDay(), cell)), 0);
+
+        assertThat(html).contains("東").doesNotContain("風）").doesNotContain("（）");
+    }
+
+    @Test
+    void 潮汐データがなければセルの潮位の動きにデータなしと出す() {
+        DaySummary day = new DaySummary(at(6, 48), at(16, 35), TidePhase.WAKASHIO, null, List.of(), List.of(), false);
+        Cell cell = cell(
+                at(6, 0),
+                values(at(6, 0), 3.0, 0.0, 4.0, 0.0, 0, 1.0),
+                CompassPoint.N,
+                WindRelation.CROSSWIND,
+                null,
+                scored(60, true, List.of()),
+                false);
+
+        String html = cellHtml(renderTable(tableWithCells(day, cell)), 0);
+
+        assertThat(html).containsSubsequence("潮", "データなし");
+    }
+
+    @Test
+    void スコアの数値を色の区分とともに出す() {
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(at(6, 0), scored(70, false, List.of()), false),
+                scoredCell(at(9, 0), scored(69, false, List.of()), false),
+                scoredCell(at(12, 0), scored(40, false, List.of()), false),
+                scoredCell(at(15, 0), scored(39, false, List.of()), false)));
+
+        assertThat(cellHtml(html, 0)).containsSubsequence("score-band-high", ">70<");
+        assertThat(cellHtml(html, 1)).containsSubsequence("score-band-mid", ">69<");
+        assertThat(cellHtml(html, 2)).containsSubsequence("score-band-mid", ">40<");
+        assertThat(cellHtml(html, 3)).containsSubsequence("score-band-low", ">39<");
+    }
+
+    @Test
+    void 算出不可ならスコアの代わりに算出不可と出し色の区分を付けない() {
+        String html = cellHtml(
+                renderTable(
+                        tableWithCells(tideTableDay(), scoredCell(at(6, 0), new ReferenceScore.NotScorable(), false))),
+                0);
+
+        assertThat(html)
+                .contains("算出不可")
+                .doesNotContain("score-band-")
+                .doesNotContain("加点")
+                .doesNotContain("減点");
+    }
+
+    @Test
+    void データなしの項目があるスコアに欠けの印を付ける() {
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(at(6, 0), scored(55, true, List.of()), false),
+                scoredCell(at(9, 0), scored(55, false, List.of()), false)));
+
+        assertThat(cellHtml(html, 0)).containsSubsequence(">55<", "一部のデータが欠けています");
+        assertThat(cellHtml(html, 1)).doesNotContain("一部のデータが欠けています");
+    }
+
+    @Test
+    void 最も高い時間帯に強調のクラスと最高の文字を付ける() {
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(at(6, 0), scored(80, false, List.of()), true),
+                scoredCell(at(9, 0), scored(60, false, List.of()), false)));
+
+        assertThat(cellHtml(html, 0)).contains("comparison-cell-best").contains("最高");
+        assertThat(cellHtml(html, 1)).doesNotContain("comparison-cell-best").doesNotContain("最高");
+    }
+
+    @Test
+    void 加点と減点が最も大きい項目の名前を出す() {
+        List<ScoreBasis> bases = List.of(
+                new ScoreBasis(ScoringItem.WIND_SPEED, 10, new Judgement.WindSpeed(2.0)),
+                new ScoreBasis(
+                        ScoringItem.WIND_DIRECTION,
+                        -5,
+                        new Judgement.WindDirection(WindRelation.HEADWIND, 2.0, SpotType.ROCKY, false)),
+                new ScoreBasis(ScoringItem.WAVE_HEIGHT, -15, new Judgement.WaveHeight(1.8, SpotType.ROCKY, false)),
+                new ScoreBasis(ScoringItem.PRECIPITATION, 0, new Judgement.Precipitation(0.0)),
+                new ScoreBasis(ScoringItem.MOVING_TIDE, 10, new Judgement.MovingTide(null, true, false)),
+                new ScoreBasis(ScoringItem.TIDE_PHASE, 5, new Judgement.TidePhaseOfDay(TidePhase.OOSHIO)),
+                new ScoreBasis(ScoringItem.MAZUME, 0, new Judgement.Mazume(null, null, false, false)));
+
+        String html = cellHtml(
+                renderTable(tableWithCells(tideTableDay(), scoredCell(at(6, 0), scored(55, false, bases), false))), 0);
+
+        assertThat(html)
+                .containsSubsequence("加点", "風速", "減点", "有義波高")
+                .doesNotContain("潮が動く時間帯")
+                .doesNotContain("潮回り");
+    }
+
+    @Test
+    void 加点も減点もなければ項目名を出さない() {
+        List<ScoreBasis> bases = List.of(new ScoreBasis(ScoringItem.WIND_SPEED, 0, new Judgement.NoData()));
+
+        String html = cellHtml(
+                renderTable(tableWithCells(tideTableDay(), scoredCell(at(6, 0), scored(50, true, bases), false))), 0);
+
+        assertThat(html).doesNotContain("加点").doesNotContain("減点");
+    }
+
+    /// 一覧の n 番目（0 始まり）のセルの HTML。
+    private static String cellHtml(String html, int index) {
+        int start = -1;
+        for (int i = 0; i <= index; i++) {
+            start = html.indexOf("<td class=\"comparison-cell", start + 1);
+            assertThat(start).as("セル %d", i).isNotNegative();
+        }
+        return html.substring(start, html.indexOf("</td>", start));
+    }
+
+    private static ComparisonTable tableWithCells(DaySummary day, Cell... cells) {
+        List<Cell> cellList = List.of(cells);
+        return new ComparisonTable(
+                selection(DAY, TimeInterval.HOURLY, TimeRange.DAYTIME, Set.of()),
+                cellList.stream().map(Cell::time).toList(),
+                List.of(new SpotRow.Compared("城ヶ島", SpotType.ROCKY, day, cellList, List.of())),
+                0,
+                List.of());
+    }
+
+    private static Cell scoredCell(ZonedDateTime time, ReferenceScore score, boolean best) {
+        return cell(
+                time,
+                values(time, 3.0, 0.0, 4.0, 0.0, 0, 1.0),
+                CompassPoint.N,
+                WindRelation.CROSSWIND,
+                TideMovement.RISING,
+                score,
+                best);
+    }
+
+    private static Cell cell(
+            ZonedDateTime time,
+            HourlyValues values,
+            @Nullable CompassPoint compassPoint,
+            @Nullable WindRelation windRelation,
+            @Nullable TideMovement tideMovement,
+            ReferenceScore score,
+            boolean best) {
+        return new Cell(time, new CellConditions(values, compassPoint, windRelation, tideMovement), score, best);
+    }
+
+    private static HourlyValues values(
+            ZonedDateTime time,
+            double windSpeedMs,
+            double windDirectionDeg,
+            double windGustMs,
+            double precipitationMm,
+            int weatherCode,
+            double waveHeightM) {
+        return new HourlyValues(
+                time,
+                windSpeedMs,
+                windDirectionDeg,
+                windGustMs,
+                precipitationMm,
+                weatherCode,
+                waveHeightM,
+                90.0,
+                7.0,
+                0.8,
+                120.0,
+                10.0,
+                120.0);
+    }
+
+    private static ReferenceScore.Scored scored(int score, boolean partial, List<ScoreBasis> bases) {
+        return new ReferenceScore.Scored(score, 50, score, false, partial, bases);
     }
 
     private String renderTable(ComparisonTable table) {

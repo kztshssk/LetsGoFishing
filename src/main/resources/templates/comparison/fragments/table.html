@@ -10,7 +10,7 @@
   - 比較対象が 0 件なら、一覧の代わりに案内と釣り場一覧へのリンクを出す（spot-comparison 要件 1.3）
   - 行の見出し: 名前・種別（要件 1.2）、日の出・日の入り・潮回り・満潮と干潮（要件 3.5）、基準面と推定（要件 4.1、4.3）、
     行の警告（要件 4.3、4.6、8.1、8.3、8.4）。取得できなかった行は取得できなかったことだけを出す（要件 7.4）
-  - 潮位のグラフや釣り場をまたぐ潮位の並べ替えは作らない（要件 4.4、4.5）。セルの中身は comparison/fragments の別の部品が受け持つ
+  - 潮位のグラフや釣り場をまたぐ潮位の並べ替えは作らない（要件 4.4、4.5）。セルは comparison/fragments/cell.html が受け持つ
   - 一覧の下に出典を出す（要件 10.1）
   - 釣り場を変える操作は置かない（spot-comparison 要件 1.6）
 */-->
@@ -48,7 +48,9 @@
                     <td th:unless="${compared}" class="spot-row-unavailable" th:colspan="${#lists.size(table.timeSlots())}"
                         th:text="#{comparison.row.unavailable}">条件データを取得できませんでした</td>
                     <th:block th:if="${compared}">
-                        <td th:each="cell : ${row.cells()}" class="comparison-cell"></td>
+                        <th:block th:each="cell : ${row.cells()}">
+                            <td th:replace="~{comparison/fragments/cell :: cell(cell=${cell}, tideAvailable=${row.day().tideDatum() != null})}"></td>
+                        </th:block>
                     </th:block>
                 </tr>
                 </tbody>
