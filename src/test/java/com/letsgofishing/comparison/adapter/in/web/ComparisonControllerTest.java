@@ -6,16 +6,30 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.letsgofishing.comparison.Attribution;
 import com.letsgofishing.comparison.CompareSpotsUseCase;
 import com.letsgofishing.comparison.ComparisonTable;
+import com.letsgofishing.comparison.DataKind;
+import com.letsgofishing.comparison.DaySummary;
+import com.letsgofishing.comparison.RowNotice;
 import com.letsgofishing.comparison.Selection;
 import com.letsgofishing.comparison.SelectionField;
 import com.letsgofishing.comparison.SelectionInput;
+import com.letsgofishing.comparison.SourceProblem;
+import com.letsgofishing.comparison.SpotRow;
+import com.letsgofishing.comparison.SpotType;
+import com.letsgofishing.comparison.TideDatum;
+import com.letsgofishing.comparison.TideEvent;
+import com.letsgofishing.comparison.TidePhase;
 import com.letsgofishing.comparison.TimeInterval;
 import com.letsgofishing.comparison.TimeRange;
 import com.letsgofishing.core.config.CoreConfig;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -26,8 +40,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/// 比較画面の枠と一覧のエンドポイントの検査（spot-comparison 要件 1.6、2.1、2.7、2.8、2.9、6.1、10.2、11.1、11.4）。
-/// 一覧の行・セルの中身は 5.4〜5.6 の検査で確かめる。
+/// 比較画面の枠と一覧の検査（spot-comparison 要件 1.2〜1.4、1.6、2.1、2.7〜2.9、3.5、4.1、4.3〜4.6、6.1、7.4、8.1、8.3、8.4、
+/// 10.1、10.2、11.1、11.4）。セルの中身は 5.5・5.6 の検査で確かめる。
 @WebMvcTest(ComparisonController.class)
 @Import(CoreConfig.class)
 class ComparisonControllerTest {
@@ -35,6 +49,8 @@ class ComparisonControllerTest {
     static final LocalDate TODAY = LocalDate.of(2026, 12, 22);
     static final List<LocalDate> COMPARABLE_DATES =
             List.of(TODAY, TODAY.plusDays(1), TODAY.plusDays(2), TODAY.plusDays(3));
+    static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
+    static final LocalDate DAY = TODAY.plusDays(1);
 
     @Autowired
     MockMvcTester mvc;
@@ -202,6 +218,296 @@ class ComparisonControllerTest {
     void 枠と一覧に更新の要求を受けない() {
         assertThat(mvc.post().uri("/comparison").exchange()).hasStatus(405);
         assertThat(mvc.post().uri("/comparison/table").exchange()).hasStatus(405);
+    }
+
+    @Test
+    void 枠の一覧の要素は差し替えのたびに全体を読み上げず状態の行だけを読み上げる() {
+        given(compareSpots.resolveSelection(any()))
+                .willReturn(selection(DAY, TimeInterval.HOURLY, TimeRange.DAYTIME, Set.of()));
+
+        String html = renderPage("/comparison");
+
+        assertThat(html)
+                .containsSubsequence("id=\"comparison-status\"", "role=\"status\"", "id=\"comparison-table\"")
+                .doesNotContain("aria-live");
+    }
+
+    @Test
+    void 枠の無効の告知は選択の操作で一覧を読み込み直すときに消す() {
+        given(compareSpots.resolveSelection(any()))
+                .willReturn(selection(DAY, TimeInterval.HOURLY, TimeRange.DAYTIME, Set.of(SelectionField.DATE)));
+
+        String html = renderPage("/comparison?date=bogus");
+
+        assertThat(html)
+                .containsSubsequence("id=\"comparison-page-notice\"", "既定の値で表示しています", "<form")
+                .contains("hx-on::before-request=\"document.getElementById('comparison-page-notice')"
+                        + ".replaceChildren()\"");
+    }
+
+    @Test
+    void 一覧は状態の行を枠の状態の行へ差し込み日付と件数を知らせる() {
+        String html = renderTable(table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())), 0));
+
+        assertThat(html)
+                .containsSubsequence(
+                        "id=\"comparison-status\"", "hx-swap-oob=\"innerHTML\"", "12/23（水）の一覧を表示しました（釣り場 1 件）");
+    }
+
+    @Test
+    void 行の見出しに釣り場の名前と種別を出す() {
+        String html = renderTable(table(
+                List.of(
+                        comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of()),
+                        comparedRow("大磯港", SpotType.BREAKWATER, tideTableDay(), List.of()),
+                        new SpotRow.Unavailable("鵠沼海岸", SpotType.SURF)),
+                0));
+
+        assertThat(html)
+                .containsSubsequence(
+                        "<table",
+                        "<th scope=\"row\"",
+                        "城ヶ島",
+                        "磯",
+                        "<th scope=\"row\"",
+                        "大磯港",
+                        "堤防",
+                        "<th scope=\"row\"",
+                        "鵠沼海岸",
+                        "サーフ",
+                        "</table>")
+                .containsSubsequence("<th scope=\"col\"", "06:00", "<th scope=\"col\"", "09:00")
+                .doesNotContain("BREAKWATER")
+                .doesNotContain("比較対象の釣り場がありません");
+    }
+
+    @Test
+    void 比較対象が0件なら一覧の代わりに案内と釣り場一覧へのリンクを出す() {
+        String html = renderTable(table(List.of(), 0));
+
+        assertThat(html)
+                .containsSubsequence("比較対象の釣り場がありません", "href=\"/spots\"")
+                .doesNotContain("<table");
+    }
+
+    @Test
+    void 表示上限を超えた釣り場があれば表示していない件数と表示上限を出す() {
+        String html = renderTable(table(
+                List.of(
+                        comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of()),
+                        comparedRow("大磯港", SpotType.BREAKWATER, tideTableDay(), List.of())),
+                3));
+
+        assertThat(html).contains("ほかに 3 件の比較対象があります（表示上限 2 件）");
+    }
+
+    @Test
+    void 表示していない釣り場がなければ件数を出さない() {
+        String html = renderTable(table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())), 0));
+
+        assertThat(html).doesNotContain("ほかに");
+    }
+
+    @Test
+    void 一覧の要求でも無効だった項目があれば一覧に告知を出す() {
+        Selection selection = selection(DAY, TimeInterval.HOURLY, TimeRange.DAYTIME, Set.of(SelectionField.DATE));
+        given(compareSpots.resolveSelection(any())).willReturn(selection);
+        given(compareSpots.compare(selection))
+                .willReturn(new ComparisonTable(selection, timeSlots(), List.of(), 0, List.of()));
+
+        String html = body(mvc.get().uri("/comparison/table?date=2026-12-21").exchange());
+
+        assertThat(html).containsSubsequence("role=\"status\"", "日付", "既定の値で表示しています");
+    }
+
+    @Test
+    void 行の見出しに日の出と日の入りと潮回りと満潮干潮の時刻を基準面とともに出す() {
+        String html = renderTable(table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())), 0));
+
+        assertThat(html)
+                .containsSubsequence("日の出", "06:48", "日の入り", "16:35")
+                .containsSubsequence("潮回り", "大潮")
+                .containsSubsequence("満潮", "05:12", "152 cm", "17:40", "160 cm")
+                .containsSubsequence("干潮", "11:20", "20 cm")
+                .containsSubsequence("潮位の基準面", "潮位表基準面")
+                .doesNotContain("推定")
+                .doesNotContain("平均海面")
+                .doesNotContain("データなし");
+    }
+
+    @Test
+    void 日の出と日の入りの値がなければ横棒を出す() {
+        DaySummary day =
+                new DaySummary(null, null, TidePhase.KOSHIO, TideDatum.TIDE_TABLE_DATUM, List.of(), List.of(), false);
+
+        String html = renderTable(table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, day, List.of())), 0));
+
+        assertThat(html).containsSubsequence("日の出", "—", "日の入り", "—").containsSubsequence("潮回り", "小潮");
+    }
+
+    @Test
+    void 代替の潮位なら平均海面と推定と代替の理由を出す() {
+        DaySummary day = new DaySummary(
+                at(6, 48),
+                at(16, 35),
+                TidePhase.NAKASHIO,
+                TideDatum.MEAN_SEA_LEVEL,
+                List.of(new TideEvent(at(5, 30), 48.6)),
+                List.of(new TideEvent(at(11, 50), -52.4)),
+                true);
+
+        String html = renderTable(table(
+                List.of(comparedRow(
+                        "城ヶ島",
+                        SpotType.ROCKY,
+                        day,
+                        List.of(new RowNotice.TideFallback(SourceProblem.NO_STATION_NEARBY)))),
+                0));
+
+        assertThat(html)
+                .containsSubsequence("潮回り", "中潮")
+                .containsSubsequence("満潮", "05:30", "49 cm", "推定")
+                .containsSubsequence("干潮", "11:50", "-52 cm", "推定")
+                .containsSubsequence("潮位の基準面", "平均海面")
+                .containsSubsequence("潮位は代替値（平均海面基準）", "近くに観測地点がない");
+    }
+
+    @Test
+    void 代替の理由がなければ代替であることだけを出す() {
+        String html = renderTable(table(
+                List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of(new RowNotice.TideFallback(null)))),
+                0));
+
+        assertThat(html).contains("潮位は代替値（平均海面基準）").doesNotContain("理由");
+    }
+
+    @Test
+    void 潮汐データがなければ満潮干潮にデータなしと出し基準面を出さない() {
+        DaySummary day = new DaySummary(at(6, 48), at(16, 35), TidePhase.WAKASHIO, null, List.of(), List.of(), false);
+
+        String html = renderTable(
+                table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, day, List.of(new RowNotice.NoTideData()))), 0));
+
+        assertThat(html)
+                .containsSubsequence("満潮", "データなし", "干潮", "データなし")
+                .contains("潮汐のデータがありません")
+                .doesNotContain("潮位の基準面");
+    }
+
+    @Test
+    void 行の警告に遠方の予報地点の距離と欠けているデータと古いデータの取得時刻を順に出す() {
+        String html = renderTable(table(
+                List.of(comparedRow(
+                        "城ヶ島",
+                        SpotType.ROCKY,
+                        tideTableDay(),
+                        List.of(
+                                new RowNotice.FarForecastPoint(23.44),
+                                new RowNotice.MissingData(DataKind.WEATHER),
+                                new RowNotice.MissingData(DataKind.WAVES),
+                                new RowNotice.StaleData(
+                                        DataKind.TIDE, ZonedDateTime.of(TODAY, LocalTime.of(9, 5), TOKYO))))),
+                0));
+
+        assertThat(html)
+                .containsSubsequence(
+                        "波の値は沖合の状況を表します", "23.4 km", "気象のデータが欠けています", "波のデータが欠けています", "潮汐は古いデータです", "12/22 09:05");
+    }
+
+    @Test
+    void 取得できなかった行は名前と種別と取得できなかったことだけを出し他の行は通常どおり出す() {
+        String html = renderTable(table(
+                List.of(
+                        new SpotRow.Unavailable("鵠沼海岸", SpotType.SURF),
+                        comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())),
+                0));
+
+        assertThat(html).containsSubsequence("鵠沼海岸", "サーフ", "colspan=\"2\"", "条件データを取得できませんでした", "城ヶ島", "日の出", "06:48");
+        String unavailableRow = html.substring(html.indexOf("鵠沼海岸"), html.indexOf("城ヶ島"));
+        assertThat(unavailableRow).doesNotContain("日の出").doesNotContain("潮回り").doesNotContain("満潮");
+    }
+
+    @Test
+    void 一覧の下に出典の表示文とリンクとライセンスを出す() {
+        ComparisonTable table = new ComparisonTable(
+                selection(DAY, TimeInterval.HOURLY, TimeRange.DAYTIME, Set.of()),
+                timeSlots(),
+                List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())),
+                0,
+                List.of(
+                        new Attribution(
+                                "Weather data by Open-Meteo.com", URI.create("https://open-meteo.com/"), "CC BY 4.0"),
+                        new Attribution(
+                                "出典：気象庁ホームページ（潮位表）を加工して作成",
+                                URI.create("https://www.data.jma.go.jp/kaiyou/db/tide/suisan/"),
+                                null)));
+
+        String html = renderTable(table);
+
+        assertThat(html)
+                .containsSubsequence(
+                        "</table>",
+                        "データの出典",
+                        "href=\"https://open-meteo.com/\"",
+                        "Weather data by Open-Meteo.com",
+                        "ライセンス: CC BY 4.0",
+                        "href=\"https://www.data.jma.go.jp/kaiyou/db/tide/suisan/\"",
+                        "出典：気象庁ホームページ（潮位表）を加工して作成")
+                .containsOnlyOnce("ライセンス:");
+    }
+
+    @Test
+    void 出典がなければ出典の見出しを出さない() {
+        assertThat(renderTable(table(List.of(new SpotRow.Unavailable("鵠沼海岸", SpotType.SURF)), 0)))
+                .doesNotContain("データの出典");
+    }
+
+    @Test
+    void 潮位のグラフを描かない() {
+        String html = renderTable(table(List.of(comparedRow("城ヶ島", SpotType.ROCKY, tideTableDay(), List.of())), 0));
+
+        assertThat(html).doesNotContain("<canvas").doesNotContain("<svg");
+    }
+
+    private String renderTable(ComparisonTable table) {
+        given(compareSpots.resolveSelection(any())).willReturn(table.selection());
+        given(compareSpots.compare(table.selection())).willReturn(table);
+        MvcTestResult result =
+                mvc.get().uri("/comparison/table").header("HX-Request", "true").exchange();
+        assertThat(result).hasStatusOk();
+        return body(result);
+    }
+
+    private static ComparisonTable table(List<SpotRow> rows, int hiddenSpotCount) {
+        return new ComparisonTable(
+                selection(DAY, TimeInterval.HOURLY, TimeRange.DAYTIME, Set.of()),
+                timeSlots(),
+                rows,
+                hiddenSpotCount,
+                List.of());
+    }
+
+    private static List<ZonedDateTime> timeSlots() {
+        return List.of(at(6, 0), at(9, 0));
+    }
+
+    private static SpotRow comparedRow(String name, SpotType type, DaySummary day, List<RowNotice> notices) {
+        return new SpotRow.Compared(name, type, day, List.of(), notices);
+    }
+
+    private static DaySummary tideTableDay() {
+        return new DaySummary(
+                at(6, 48),
+                at(16, 35),
+                TidePhase.OOSHIO,
+                TideDatum.TIDE_TABLE_DATUM,
+                List.of(new TideEvent(at(5, 12), 152.4), new TideEvent(at(17, 40), 160.0)),
+                List.of(new TideEvent(at(11, 20), 20.0)),
+                false);
+    }
+
+    private static ZonedDateTime at(int hour, int minute) {
+        return ZonedDateTime.of(DAY, LocalTime.of(hour, minute), TOKYO);
     }
 
     private String renderPage(String path) {

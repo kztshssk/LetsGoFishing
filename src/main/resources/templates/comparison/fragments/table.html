@@ -5,8 +5,107 @@
   - table:     ComparisonTable
   動き:
   - 選択の操作の変更で読み込み直す間は、一覧の要素に付く htmx-request の印で「読み込み中」を出す（.htmx-indicator）
+  - 状態の行（#comparison-status）は hx-swap-oob="innerHTML" で枠の状態の行の中身だけを差し替える（live region を作り直さない）
+  - 一覧の要求でも無効だった項目があれば告知する（日付の変わり目、spot-comparison 要件 2.9）
+  - 比較対象が 0 件なら、一覧の代わりに案内と釣り場一覧へのリンクを出す（spot-comparison 要件 1.3）
+  - 行の見出し: 名前・種別（要件 1.2）、日の出・日の入り・潮回り・満潮と干潮（要件 3.5）、基準面と推定（要件 4.1、4.3）、
+    行の警告（要件 4.3、4.6、8.1、8.3、8.4）。取得できなかった行は取得できなかったことだけを出す（要件 7.4）
+  - 潮位のグラフや釣り場をまたぐ潮位の並べ替えは作らない（要件 4.4、4.5）。セルの中身は comparison/fragments の別の部品が受け持つ
+  - 一覧の下に出典を出す（要件 10.1）
   - 釣り場を変える操作は置かない（spot-comparison 要件 1.6）
 */-->
 <div th:fragment="table" class="comparison-table">
+    <p id="comparison-status" hx-swap-oob="innerHTML"
+       th:text="#{comparison.status.loaded(${#messages.msg('comparison.selection.date.option', selection.date().monthValue, selection.date().dayOfMonth, #messages.msg('comparison.day-of-week.' + selection.date().dayOfWeek))}, ${#lists.size(table.rows())})}">12/23（水）の一覧を表示しました（釣り場 1 件）</p>
     <p class="comparison-loading htmx-indicator" role="status" th:text="#{comparison.loading}">一覧を読み込み中です…</p>
+    <p th:replace="~{comparison/page :: invalid-notice}"></p>
+    <p th:if="${#lists.isEmpty(table.rows())}" class="empty">
+        <span th:text="#{comparison.table.empty}">比較対象の釣り場がありません</span>
+        <a th:href="@{/spots}" th:text="#{comparison.table.empty.link}">釣り場一覧で比較対象を選ぶ</a>
+    </p>
+    <th:block th:unless="${#lists.isEmpty(table.rows())}">
+        <p th:if="${table.hiddenSpotCount() > 0}" class="notice"
+           th:text="#{comparison.table.hidden(${table.hiddenSpotCount()}, ${#lists.size(table.rows())})}">ほかに 3 件の比較対象があります（表示上限 10 件）</p>
+        <div class="comparison-grid-scroll">
+            <table class="comparison-grid">
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{comparison.table.column.spot}">釣り場</th>
+                    <th scope="col" th:each="t : ${table.timeSlots()}" th:text="${#temporals.format(t, 'HH:mm')}">06:00</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${table.rows()}"
+                    th:with="compared=${row instanceof T(com.letsgofishing.comparison.SpotRow$Compared)}">
+                    <th scope="row" class="spot-row-header">
+                        <span class="spot-name" th:text="${row.spotName()}">城ヶ島</span>
+                        <span class="spot-type" th:text="#{|comparison.spot-type.${row.spotType()}|}">磯</span>
+                        <th:block th:if="${compared}">
+                            <div th:replace="~{:: day-summary(day=${row.day()})}"></div>
+                            <ul th:replace="~{:: row-notices(notices=${row.notices()})}"></ul>
+                        </th:block>
+                    </th>
+                    <td th:unless="${compared}" class="spot-row-unavailable" th:colspan="${#lists.size(table.timeSlots())}"
+                        th:text="#{comparison.row.unavailable}">条件データを取得できませんでした</td>
+                    <th:block th:if="${compared}">
+                        <td th:each="cell : ${row.cells()}" class="comparison-cell"></td>
+                    </th:block>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+    <section th:unless="${#lists.isEmpty(table.attributions())}" class="comparison-attributions">
+        <h2 th:text="#{comparison.attributions}">データの出典</h2>
+        <ul class="attributions">
+            <li th:each="a : ${table.attributions()}"><a th:href="${a.link()}" th:text="${a.text()}">Weather data by Open-Meteo.com</a><th:block
+                    th:if="${a.license() != null}">（<span th:text="#{comparison.attribution.license(${a.license()})}">ライセンス: CC BY 4.0</span>）</th:block></li>
+        </ul>
+    </section>
 </div>
+
+<!--/*
+  行の日別の要約（spot-comparison 要件 3.5、4.1、4.3、4.6）。変数: day（DaySummary）
+  - 日の出・日の入りの値がなければ「—」
+  - 潮汐データがなければ（基準面が null）満潮・干潮は「データなし」で、基準面を出さない
+  - 満潮・干潮の潮位（cm）には基準面を併記し、代替の潮位の極値から推定したなら「推定」を付ける
+*/-->
+<dl th:fragment="day-summary(day)" class="day-summary">
+    <dt th:text="#{comparison.row.sunrise}">日の出</dt>
+    <dd th:text="${day.sunrise() != null} ? ${#temporals.format(day.sunrise(), 'HH:mm')} : #{comparison.row.no-value}">06:48</dd>
+    <dt th:text="#{comparison.row.sunset}">日の入り</dt>
+    <dd th:text="${day.sunset() != null} ? ${#temporals.format(day.sunset(), 'HH:mm')} : #{comparison.row.no-value}">16:35</dd>
+    <dt th:text="#{comparison.row.tide-phase}">潮回り</dt>
+    <dd th:text="#{|comparison.tide-phase.${day.tidePhase()}|}">大潮</dd>
+    <th:block th:each="kind : ${ {'high-tides', 'low-tides'} }"
+              th:with="events=${kind == 'high-tides'} ? ${day.highTides()} : ${day.lowTides()}">
+        <dt th:text="#{|comparison.row.${kind}|}">満潮</dt>
+        <dd th:if="${day.tideDatum() == null}" th:text="#{comparison.row.no-tide-data}">データなし</dd>
+        <dd th:if="${day.tideDatum() != null and #lists.isEmpty(events)}" th:text="#{comparison.row.no-value}">—</dd>
+        <dd th:if="${day.tideDatum() != null and !#lists.isEmpty(events)}"><span th:each="e, s : ${events}"
+                th:text="#{comparison.row.tide-event(${#temporals.format(e.time(), 'HH:mm')}, ${#numbers.formatDecimal(e.tideCm(), 1, 0)})} + (${s.last} ? '' : '、')">05:12（152 cm）</span><span
+                th:if="${day.tideEventsEstimated()}" class="tide-estimated" th:text="#{comparison.row.tide-estimated}">推定</span></dd>
+    </th:block>
+    <th:block th:if="${day.tideDatum() != null}">
+        <dt th:text="#{comparison.row.tide-datum}">潮位の基準面</dt>
+        <dd th:text="#{|comparison.tide-datum.${day.tideDatum()}|}">潮位表基準面</dd>
+    </th:block>
+</dl>
+
+<!--/*
+  行の警告（spot-comparison 要件 4.3、4.6、8.1、8.3、8.4）。変数: notices（List<RowNotice>）。並びは受け取った順のまま
+*/-->
+<ul th:fragment="row-notices(notices)" th:unless="${#lists.isEmpty(notices)}" class="row-notices">
+    <li th:each="n : ${notices}" th:switch="${true}">
+        <th:block th:case="${n instanceof T(com.letsgofishing.comparison.RowNotice$FarForecastPoint)}"
+                  th:text="#{comparison.notice.far-forecast-point(${#numbers.formatDecimal(n.distanceKm(), 1, 1)})}">波の値は沖合の状況を表します</th:block>
+        <th:block th:case="${n instanceof T(com.letsgofishing.comparison.RowNotice$MissingData)}"
+                  th:text="#{comparison.notice.missing-data(${#messages.msg('comparison.data-kind.' + n.kind())})}">気象のデータが欠けています</th:block>
+        <th:block th:case="${n instanceof T(com.letsgofishing.comparison.RowNotice$NoTideData)}"
+                  th:text="#{comparison.notice.no-tide-data}">潮汐のデータがありません</th:block>
+        <th:block th:case="${n instanceof T(com.letsgofishing.comparison.RowNotice$TideFallback)}"
+                  th:text="${n.reason() != null} ? #{comparison.notice.tide-fallback(${#messages.msg('comparison.source-problem.' + n.reason())})} : #{comparison.notice.tide-fallback.no-reason}">潮位は代替値です</th:block>
+        <th:block th:case="${n instanceof T(com.letsgofishing.comparison.RowNotice$StaleData)}"
+                  th:text="#{comparison.notice.stale-data(${#messages.msg('comparison.data-kind.' + n.kind())}, ${#temporals.format(n.fetchedAt(), 'M/d HH:mm')})}">波は古いデータです</th:block>
+    </li>
+</ul>
