@@ -1,9 +1,9 @@
 ---
 name: kiro-impl
-description: 承認済みのタスクを TDD で実装する。サブエージェントで未完了タスクをすべて自律実行するか、指定したタスクを手動で実行する。
+description: 承認済みのタスクを TDD で実装する。サブエージェントで未完了タスクを上限件数まで自律実行するか、指定したタスクを手動で実行する。
 disable-model-invocation: true
 allowed-tools: Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch, WebFetch
-argument-hint: <feature-name> [task-numbers] [--review required|inline|off]
+argument-hint: <feature-name> [task-numbers] [--review required|inline|off] [--max-tasks N|all]
 ---
 
 # kiro-impl Skill
@@ -26,6 +26,14 @@ You operate in two modes:
 - Accept explicit forms: `--review required|inline|off`
 - Also accept clear natural-language opt-outs such as `skip review` or `without review` as `off`
 - If the request is ambiguous, keep `required`
+
+## Task Limit
+- Applies to autonomous mode only; manual mode runs every task number the user listed
+- Default limit is `5` sub-tasks per run
+- Accept explicit forms: `--max-tasks N` (positive integer) or `--max-tasks all` (no limit)
+- Also accept clear natural-language forms such as `only 3 tasks` or `do all tasks`
+- If the request is ambiguous, keep `5`
+- Count every sub-task this run starts, whether it ends `[x]` or `_Blocked:_`; do not count tasks skipped because they were already `_Blocked:_` or had unmet dependencies, nor major-task headers
 
 ## Execution Steps
 
@@ -59,11 +67,12 @@ Select skills for the current task even when steering/spec context is already av
 **Parse arguments**:
 - Extract feature name from first argument
 - If task numbers provided (e.g., "1.1" or "1,2,3"): **manual mode**
-- If no task numbers: **autonomous mode** (all pending tasks)
+- If no task numbers: **autonomous mode** (pending tasks, up to the task limit)
 - Determine review mode from the invocation:
   - `--review required` or omitted → `required`
   - `--review inline` → `inline`
   - `--review off`, `skip review`, or `without review` → `off`
+- In autonomous mode, determine the task limit (see Task Limit)
 
 **Build task queue**:
 - Read tasks.md, identify actionable sub-tasks (X.Y numbering like 1.1, 2.3)
@@ -72,6 +81,7 @@ Select skills for the current task even when steering/spec context is already av
 - For each selected task, check `_Depends:_` annotations -- verify referenced tasks are `[x]`
 - If prerequisites incomplete, execute them first or warn the user
 - Use `_Boundary:_` annotations to understand the task's component scope
+- In autonomous mode, take tasks in tasks.md order; stop on the task count alone, not at major-task boundaries
 
 ### Step 3: Execute Implementation
 
@@ -164,6 +174,8 @@ For each task (one at a time):
 
 **`(P)` markers**: Tasks marked `(P)` in tasks.md indicate they have no inter-dependencies and could theoretically run in parallel. However, kiro-impl processes them sequentially (one at a time) to avoid git conflicts and simplify review. The `(P)` marker is informational for task planning, not an execution directive.
 
+**Task limit check**: After each task ends (`[x]` or `_Blocked:_`), increment the started-task count. When it reaches the task limit, stop dispatching and go to Step 4.
+
 **Completion check**: If all remaining tasks are BLOCKED, stop and report blocked tasks with reasons to the user.
 
 #### Manual Mode (main context)
@@ -193,7 +205,8 @@ Before writing any code, read the relevant sections of requirements.md and desig
 ### Step 4: Final Validation
 
 **Autonomous mode**:
-- After all tasks complete, run `/kiro-validate-impl {feature}` as a GO/NO-GO gate
+- If pending sub-tasks remain because the task limit was reached, skip validation: report this run's results and the remaining count, then guide the user to continue with `/clear` followed by `/kiro-impl {feature}`
+- After all tasks complete (no pending sub-tasks remain), run `/kiro-validate-impl {feature}` as a GO/NO-GO gate
 - If validation returns GO → before reporting feature success, apply `kiro-verify-completion` to the feature-level claim using the validation result and fresh supporting evidence
 - If validation returns NO-GO:
   - Fix only concrete findings from the validation report
@@ -228,7 +241,8 @@ For tasks that add or change behavior, enforce RED → GREEN with a feature flag
 **Autonomous mode**: For each task, report:
 1. Task ID, implementer status, reviewer verdict
 2. Files changed, commit hash
-3. After all tasks: final validation result (GO/NO-GO)
+3. If stopped by the task limit: remaining sub-task count and the continuation command
+4. After all tasks: final validation result (GO/NO-GO)
 
 **Manual mode**:
 1. Tasks executed: task numbers and test results
