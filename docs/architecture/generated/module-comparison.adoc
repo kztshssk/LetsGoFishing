@@ -1,0 +1,12 @@
+[%autowidth.stretch, cols="h,a"]
+|===
+|Base package
+|`com.letsgofishing.comparison`
+|Spring components
+|_Primary ports_
+
+* `c.l.c.CompareSpotsUseCase`
+|Bean references
+|* `c.l.c.MarineConditionsUseCase` (in Conditions)
+* `c.l.s.FindSpotsUseCase` (in Spots)
+|===
