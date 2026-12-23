@@ -142,7 +142,7 @@
   - _Requirements: 3.6, 3.7, 4.1, 6.3, 6.4, 8.2_
 
 - [ ] 6. 組み立てと全体の検証
-- [ ] 6.1 ナビゲーションに比較画面を出す
+- [x] 6.1 ナビゲーションに比較画面を出す
   - 共通レイアウトのナビゲーションに「比較」（`/comparison`、順 20）を登録する
   - アプリが既定の設定で起動し、どの画面のナビゲーションにも比較画面へのリンクが出ることをテストで確かめられる
   - _Requirements: 1.5_
@@ -173,3 +173,4 @@
 - 5.4: 枠の無効の告知は、選択のフォームの `hx-on::before-request` で消す（最初の読み込みは解釈した後の選択なので、`hx-swap-oob` で消すと開いた直後に消える）。htmx の既定の `allowEval=true` に頼る。CSP を入れる・`allowEval` を切るときはこれが壊れる
 - 5.4: `#comparison-table` の `aria-live` はやめ、枠の `#comparison-status`（role=status）を一覧の応答の入れ子の `hx-swap-oob="innerHTML"` で書き換える（htmx 2 の `allowNestedOobSwaps` の既定に頼る）。ブラウザでの動きは 6.3 の E2E で確かめる
 - 5.5: セルの中身は `.cell-summary` の中を `<span>` だけで作ってある。5.6 でセル全体を Popover を開く `<button popovertarget>` にするときは、ここを包む
+- 6.1: `ComparisonApplicationIntegrationTest`（アプリ全体の起動、ナビゲーションの検査）は 6.1 で作った。6.2 の結合テストはこのクラスに足す

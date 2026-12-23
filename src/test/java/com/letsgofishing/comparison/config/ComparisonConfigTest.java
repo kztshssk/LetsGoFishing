@@ -10,6 +10,7 @@ import com.letsgofishing.comparison.application.ConditionsSource;
 import com.letsgofishing.comparison.application.ConditionsSource.ConditionsLookup;
 import com.letsgofishing.comparison.application.SpotSource;
 import com.letsgofishing.core.AppTime;
+import com.letsgofishing.core.web.NavigationItem;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -48,6 +49,14 @@ class ComparisonConfigTest {
             assertThat(table.timeSlots()).isNotEmpty();
             assertThat(table.timeSlots().getFirst().toLocalTime()).isEqualTo(LocalTime.of(5, 0));
         });
+    }
+
+    @Test
+    void 共通レイアウトのナビゲーションに比較画面を順20で登録する() {
+        runner.withInitializer(new ConfigDataApplicationContextInitializer())
+                .run(context -> assertThat(
+                                context.getBeansOfType(NavigationItem.class).values())
+                        .containsExactly(new NavigationItem("比較", "/comparison", 20)));
     }
 
     @Test
