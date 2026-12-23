@@ -37,7 +37,7 @@ public final class SelectionResolver {
 
         LocalDate date = comparableDates.defaultDate();
         String rawDate = input.date();
-        if (isSpecified(rawDate)) {
+        if (rawDate != null && isSpecified(rawDate)) {
             Optional<LocalDate> parsed = parseDate(rawDate).filter(comparableDates::contains);
             if (parsed.isPresent()) {
                 date = parsed.get();

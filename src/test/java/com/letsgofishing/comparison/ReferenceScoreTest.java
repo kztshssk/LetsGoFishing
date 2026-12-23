@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /// 最大の加点・減点の項目の選び方を確かめる（spot-comparison 要件 6.2、design「参考スコアと根拠の型」）。
@@ -66,8 +67,8 @@ class ReferenceScoreTest {
     /// 採点項目の順に 7 項目の点数を並べた採点の結果。判定は選び方に関わらないのでデータなしで代用する。
     private static ReferenceScore.Scored scored(int... points) {
         ScoringItem[] items = ScoringItem.values();
-        List<ScoreBasis> bases = Arrays.stream(items)
-                .map(item -> basis(item, points[item.ordinal()]))
+        List<ScoreBasis> bases = IntStream.range(0, items.length)
+                .mapToObj(i -> basis(items[i], points[i]))
                 .toList();
         int total = 50 + Arrays.stream(points).sum();
         return new ReferenceScore.Scored(Math.clamp(total, 0, 100), 50, total, total < 0 || total > 100, false, bases);
