@@ -13,7 +13,7 @@
 | 反映の時点 | アプリの再起動。実行中にファイルを変えても、次に起動するまで反映されない |
 | リポジトリ | `/config/` は `.gitignore` で追跡から外している。設定ファイルはリポジトリに入れない |
 
-- 本番（ECS）で設定ファイルを置く方法は **要補記**（deployment.md で決める）。作業ディレクトリの下の `config/comparison.yml` に置けば取り込まれる
+- 設定ファイルを使うのはローカル。本番（ECS）では設定ファイルを置かず、下の「本番での変え方」のとおり環境変数で上書きする（ADR-0025）
 - 設定ファイルには `letsgofishing.comparison` から書く。最小の例（基準点だけを変える）:
 
   ```yaml
@@ -166,7 +166,36 @@ Update your application's configuration
     Reason: thresholds[].below must be in strictly ascending order
 ```
 
+## 本番での変え方
+
+本番（ECS）では、タスク定義（CDK）の `environment` に環境変数を書いて既定値を上書きする（ADR-0025）。環境変数は `application.yml` と `./config/comparison.yml` より優先される。
+
+- 変数名は、キーを大文字にし、`.` を `_` にし、`-` を取り除く
+
+  | キー | 環境変数 |
+  |---|---|
+  | `scoring.base-score` | `LETSGOFISHING_COMPARISON_SCORING_BASESCORE` |
+  | `display.max-spots` | `LETSGOFISHING_COMPARISON_DISPLAY_MAXSPOTS` |
+  | `scoring.wind-speed.thresholds[0].below` | `LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_0_BELOW` |
+
+- しきい値の段は、添字を `_` で囲んで 1 つの値ずつ書く。**リストは丸ごと置き換わるので、変えない段も含めて段をすべて書く**。書かなかった段は既定値に戻らず消える。たとえば 0 番の段だけを書くと段は 1 段になり、検証を通ってしまうことがある。風速の段をすべて書く例:
+
+  ```
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_0_BELOW=3
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_0_POINTS=15
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_1_BELOW=5
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_1_POINTS=5
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_2_BELOW=7
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_2_POINTS=-5
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_3_BELOW=10
+  LETSGOFISHING_COMPARISON_SCORING_WINDSPEED_THRESHOLDS_3_POINTS=-20
+  ```
+
+- 反映は CDK のデプロイで行う。新しいタスクが起動したときに反映される（再起動にあたる）。値が不正なら新しいタスクが起動に失敗し、デプロイのサーキットブレーカーで前のバージョンに戻る。原因は CloudWatch Logs の起動時のエラー（下の「起動時のエラーの読み方」と同じ形）で確かめる
+
 ## 変えるときの手順
+
+ローカルでの手順。本番は上の「本番での変え方」で、1 の代わりに CDK の環境変数を直し、2 の代わりにデプロイする。
 
 1. `./config/comparison.yml` を作るか開き、変えるキーだけを書く（しきい値の段は、変える `thresholds` の段をすべて書く）
 2. アプリを再起動する
