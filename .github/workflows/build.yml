@@ -1,4 +1,4 @@
-# PR と master への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、テスト）。
+# PR と master への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、静的解析、テスト）。
 # どの検査で落ちたかがわかるように、検査ごとにステップを分け、最後に build で残り（テストなど）をまとめて動かす。
 # PR では、E2E テスト（ADR-0017）と構成図の差分確認（ADR-0018）を別のジョブで動かす（deployment.md「CI/CD の流れ」）。
 # アクションはコミットの SHA で固定する（deployment.md「再現性」）
@@ -38,8 +38,8 @@ jobs:
       - name: Check formatting (Spotless)
         run: ./gradlew spotlessCheck
 
-      # コンパイルと Javadoc の検査（doclint）。e2eTest のソースもコンパイルする
-      - name: Compile and check Javadoc
+      # コンパイルと、Javadoc の検査（doclint）・静的解析（Error Prone、NullAway、-Xlint。ADR-0024）。e2eTest のソースもコンパイルする
+      - name: Compile and run static analysis
         run: ./gradlew classes testClasses e2eTestClasses
 
       # テストは Testcontainers の PostgreSQL を使う（ランナーの Docker で起動する）

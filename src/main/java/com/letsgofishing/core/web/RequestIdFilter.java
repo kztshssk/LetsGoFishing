@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -24,7 +25,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
     public static final String REQUEST_ID = "requestId";
 
     /** この要求の要求 ID。フィルタを通っていなければ {@code null}。 */
-    public static String requestId(HttpServletRequest request) {
+    public static @Nullable String requestId(HttpServletRequest request) {
         return request.getAttribute(REQUEST_ID) instanceof String id ? id : null;
     }
 

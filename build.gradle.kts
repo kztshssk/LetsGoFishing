@@ -1,8 +1,12 @@
+import net.ltgt.gradle.errorprone.CheckSeverity
+import net.ltgt.gradle.errorprone.errorprone
+
 plugins {
     java
     id("org.springframework.boot") version "4.1.3"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
+    id("net.ltgt.errorprone") version "5.2.0"
 }
 
 group = "com.letsgofishing"
@@ -87,6 +91,10 @@ dependencies {
 
     // アーキテクチャの図（PlantUML を SVG に変換する。ADR-0018）
     plantuml("net.sourceforge.plantuml:plantuml:1.2026.9")
+
+    // コンパイル時の静的解析（ADR-0024）
+    errorprone("com.google.errorprone:error_prone_core:2.54.0")
+    errorprone("com.uber.nullaway:nullaway:0.14.4")
 }
 
 spotless {
@@ -108,9 +116,26 @@ spotless {
 // 書いた Javadoc の誤り（壊れた参照、HTML の誤り、存在しない @param など）だけをコンパイルで検査する。書き忘れ（missing）は検査しない。
 // javadoc タスクではなく javac で検査するのは、private のメンバーの Javadoc も対象にし、HTML を生成しないため
 tasks.withType<JavaCompile>().configureEach {
-    options.compilerArgs.addAll(listOf("-Xdoclint:all,-missing", "-Werror"))
+    // -Xlint から 2 つを外す（ADR-0024）。serial: 例外クラスを Java の直列化で送り受けしないので、serialVersionUID は意味を持たない。
+    // classfile: 依存のライブラリのクラスファイルの問題（例: commons-suncalc が参照する SpotBugs の注釈がクラスパスに無い）で、自分のコードでは直せない
+    options.compilerArgs.addAll(listOf("-Xdoclint:all,-missing", "-Xlint:all,-serial,-classfile", "-Werror"))
     // Gradle のプロセスの中で javac を呼ぶと、Markdown の Javadoc（///）の誤りを検出しない（JDK 25 で確かめた）。別のプロセスで javac を動かす
     options.isFork = true
+}
+
+// ---- コンパイル時の静的解析（ADR-0024）----
+// Error Prone の既定のチェックを本番とテストのコードに、NullAway を本番のコードだけに効かせる。
+// 注釈の無い型は null にならないとみなし、null になりうる型だけに @Nullable を付ける（tech.md「型と null の扱い」）
+tasks.withType<JavaCompile>().configureEach {
+    val isMain = name == "compileJava"
+    options.errorprone {
+        check("NullAway", if (isMain) CheckSeverity.ERROR else CheckSeverity.OFF)
+        option("NullAway:AnnotatedPackages", "com.letsgofishing")
+        // テストメソッドの名前は日本語で書く（ADR-0021）。本番のコードの識別子は英語なので、本番では検査を残す
+        if (!isMain) {
+            disable("UnicodeInCode")
+        }
+    }
 }
 
 tasks.withType<Test> {
