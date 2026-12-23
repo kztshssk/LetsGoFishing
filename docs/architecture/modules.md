@@ -6,7 +6,7 @@
 >
 > - 生成し直すには `./gradlew architectureDocs` を実行する（`generated/` は手で編集しない）
 > - 全モジュールの依存: [`components.svg`](generated/components.svg)
-> - モジュールごと: `core`（[図](generated/module-core.svg)・[Canvas](generated/module-core.adoc)）、`spots`（[図](generated/module-spots.svg)・[Canvas](generated/module-spots.adoc)）
+> - モジュールごと: `core`（[図](generated/module-core.svg)・[Canvas](generated/module-core.adoc)）、`spots`（[図](generated/module-spots.svg)・[Canvas](generated/module-spots.adoc)）、`conditions`（[図](generated/module-conditions.svg)・[Canvas](generated/module-conditions.adoc)）、`comparison`（[図](generated/module-comparison.svg)・[Canvas](generated/module-comparison.adoc)）
 >
 > ![コードから生成した全モジュールの依存の図](generated/components.svg)
 
