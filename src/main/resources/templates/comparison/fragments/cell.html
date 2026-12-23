@@ -1,0 +1,207 @@
+<!--/*
+  比較一覧の 1 セル（1 つの釣り場の 1 つの時間帯）。一覧（comparison/fragments/table.html）の行から使う。
+  変数:
+  - cell:      Cell
+  - spotName:  釣り場の名前（詳細の見出しに出す）
+  - tideDatum: その釣り場の潮位の基準面（DaySummary.tideDatum）。潮汐データがなければ null
+  - detailId:  詳細の要素の id（detail-{行}-{列}）
+  中身:
+  - 参考スコアの数値と色の区分（70 以上・40 以上・それ未満）。色は画面の表示だけの区分で、数値を常に出す（spot-comparison 要件 6.5）
+  - 算出不可なら数値の代わりに「算出不可」（要件 7.3）。データなしの項目があれば欠けの印（要件 7.2）
+  - 加点・減点が最も大きい項目の名前（要件 6.2）。最も高い時間帯は強調のクラスと「最高」の文字（色だけに頼らない、要件 6.6）
+  - 風速・風向（16 方位と向かい風・追い風・横風）・最大瞬間風速・天気・降水量・有義波高・潮位の動き（要件 3.1、3.2、4.2）
+  - 値なしは「—」で、0 として出さない（要件 3.7）。潮汐データがなければ潮位の動きは「データなし」（要件 4.6）
+  - 天気は天気コードの表示名（comparison.weather-code.<コード>）。表示名がなければコードの数値（要件 3.3、3.4）
+  - セルの要約（.cell-summary）全体を詳細（Popover）を開くボタンにする。ボタンの中はフレーズの要素（span）だけで組み、
+    要約の文がボタンのアクセシブルな名前になる（要件 3.6）
+  - 詳細: 全条件値（うねり・波の周期と波向・潮位 cm と基準面）と根拠の表（項目名、判定に使った値、点数、判定の説明）、
+    基準点と範囲に収める前の合計、収めたかどうか（要件 3.6、4.1、6.3、6.4、8.2）
+*/-->
+<td th:fragment="cell(cell, spotName, tideDatum, detailId)" class="comparison-cell"
+    th:classappend="${cell.best()} ? 'comparison-cell-best'"
+    th:with="v=${cell.conditions().values()}, c=${cell.conditions()}, s=${cell.score()},
+             scored=${cell.score() instanceof T(com.letsgofishing.comparison.ReferenceScore$Scored)},
+             tideAvailable=${tideDatum != null},
+             none=#{comparison.row.no-value}">
+    <button type="button" class="cell-button" th:popovertarget="${detailId}"><span class="cell-summary">
+        <span class="cell-score-line">
+            <span th:if="${scored}" class="cell-score"
+                  th:classappend="${s.score() >= 70} ? 'score-band-high' : (${s.score() >= 40} ? 'score-band-mid' : 'score-band-low')"><span
+                    class="cell-score-value" th:text="${s.score()}">72</span></span>
+            <span th:unless="${scored}" class="cell-score cell-score-not-scorable"
+                  th:text="#{comparison.cell.score-not-scorable}">算出不可</span>
+            <span th:if="${scored and s.partial()}" class="cell-partial"
+                  th:title="#{comparison.cell.partial.description}"
+                  th:text="#{comparison.cell.partial}">一部欠け</span>
+            <span th:if="${cell.best()}" class="cell-best" th:text="#{comparison.cell.best}">最高</span>
+        </span>
+        <th:block th:if="${scored}">
+            <span th:if="${s.topPlus().isPresent()}" class="cell-top cell-top-plus"><span
+                    class="cell-label" th:text="#{comparison.cell.top-plus}">加点</span> <span
+                    th:text="#{|comparison.scoring-item.${s.topPlus().get().item()}|}">風速</span></span>
+            <span th:if="${s.topMinus().isPresent()}" class="cell-top cell-top-minus"><span
+                    class="cell-label" th:text="#{comparison.cell.top-minus}">減点</span> <span
+                    th:text="#{|comparison.scoring-item.${s.topMinus().get().item()}|}">有義波高</span></span>
+        </th:block>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.wind}">風</span> <span
+                th:text="${v.windSpeedMs() != null} ? #{comparison.cell.wind-speed(${#numbers.formatDecimal(v.windSpeedMs(), 1, 1)})} : ${none}">3.2 m/s</span> <span
+                th:text="${c.windCompassPoint() != null} ? #{|comparison.compass-point.${c.windCompassPoint()}|} : ${none}">北北東</span><span
+                th:if="${c.windCompassPoint() != null and c.windRelation() != null}"
+                th:text="#{comparison.cell.wind-relation(${#messages.msg('comparison.wind-relation.' + c.windRelation())})}">（追い風）</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.gust}">最大瞬間</span> <span
+                th:text="${v.windGustMs() != null} ? #{comparison.cell.wind-speed(${#numbers.formatDecimal(v.windGustMs(), 1, 1)})} : ${none}">5.0 m/s</span></span>
+        <span class="cell-condition"
+              th:with="weatherName=${v.weatherCode() != null} ? ${#messages.msgOrNull('comparison.weather-code.' + v.weatherCode())} : null"><span
+                class="cell-label" th:text="#{comparison.cell.weather}">天気</span> <span
+                th:text="${v.weatherCode() == null} ? ${none} : (${weatherName} ?: ${v.weatherCode()})">小雨</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.precipitation}">降水</span> <span
+                th:text="${v.precipitationMm() != null} ? #{comparison.cell.precipitation-value(${#numbers.formatDecimal(v.precipitationMm(), 1, 1)})} : ${none}">0.5 mm</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.wave-height}">波高</span> <span
+                th:text="${v.waveHeightM() != null} ? #{comparison.cell.wave-height-value(${#numbers.formatDecimal(v.waveHeightM(), 1, 1)})} : ${none}">1.2 m</span></span>
+        <span class="cell-condition"><span class="cell-label" th:text="#{comparison.cell.tide-movement}">潮</span> <span
+                th:text="${!tideAvailable} ? #{comparison.row.no-tide-data} : (${c.tideMovement() != null} ? #{|comparison.tide-movement.${c.tideMovement()}|} : ${none})">上げ</span></span>
+    </span></button>
+    <div class="cell-detail" th:id="${detailId}" popover role="dialog" th:aria-labelledby="${detailId + '-title'}">
+        <header class="cell-detail-header">
+            <h3 th:id="${detailId + '-title'}"
+                th:text="#{comparison.detail.title(${spotName}, ${#temporals.format(cell.time(), 'M/d HH:mm')})}">城ヶ島 12/23 06:00 の詳細</h3>
+            <button type="button" class="cell-detail-close" th:popovertarget="${detailId}" popovertargetaction="hide"
+                    th:text="#{comparison.detail.close}">閉じる</button>
+        </header>
+        <dl class="cell-detail-conditions">
+            <dt th:text="#{comparison.detail.wind-speed}">風速</dt>
+            <dd th:text="${v.windSpeedMs() != null} ? #{comparison.cell.wind-speed(${#numbers.formatDecimal(v.windSpeedMs(), 1, 1)})} : ${none}">3.2 m/s</dd>
+            <dt th:text="#{comparison.detail.wind-direction}">風向</dt>
+            <dd th:if="${c.windCompassPoint() == null or v.windDirectionDeg() == null}" th:text="${none}">—</dd>
+            <dd th:unless="${c.windCompassPoint() == null or v.windDirectionDeg() == null}"><span
+                    th:text="#{comparison.detail.compass-value(${#messages.msg('comparison.compass-point.' + c.windCompassPoint())}, ${#numbers.formatDecimal(v.windDirectionDeg(), 1, 0)})}">北北東（22°）</span><span
+                    th:if="${c.windRelation() != null}"
+                    th:text="#{comparison.detail.wind-relation(${#messages.msg('comparison.wind-relation.' + c.windRelation())})}">・追い風</span></dd>
+            <dt th:text="#{comparison.detail.gust}">最大瞬間風速</dt>
+            <dd th:text="${v.windGustMs() != null} ? #{comparison.cell.wind-speed(${#numbers.formatDecimal(v.windGustMs(), 1, 1)})} : ${none}">5.0 m/s</dd>
+            <dt th:text="#{comparison.detail.weather}">天気</dt>
+            <dd th:with="weatherName=${v.weatherCode() != null} ? ${#messages.msgOrNull('comparison.weather-code.' + v.weatherCode())} : null"
+                th:text="${v.weatherCode() == null} ? ${none} : (${weatherName} ?: ${v.weatherCode()})">小雨</dd>
+            <dt th:text="#{comparison.detail.precipitation}">降水量</dt>
+            <dd th:text="${v.precipitationMm() != null} ? #{comparison.cell.precipitation-value(${#numbers.formatDecimal(v.precipitationMm(), 1, 1)})} : ${none}">0.5 mm</dd>
+            <dt th:text="#{comparison.detail.wave-height}">有義波高</dt>
+            <dd th:text="${v.waveHeightM() != null} ? #{comparison.cell.wave-height-value(${#numbers.formatDecimal(v.waveHeightM(), 1, 1)})} : ${none}">1.2 m</dd>
+            <dt th:text="#{comparison.detail.wave-period}">波の周期</dt>
+            <dd th:text="${v.wavePeriodS() != null} ? #{comparison.detail.period-value(${#numbers.formatDecimal(v.wavePeriodS(), 1, 1)})} : ${none}">7.0 s</dd>
+            <dt th:text="#{comparison.detail.wave-direction}">波向</dt>
+            <dd th:text="${v.waveDirectionDeg() != null} ? #{comparison.detail.direction-value(${#numbers.formatDecimal(v.waveDirectionDeg(), 1, 0)})} : ${none}">90°</dd>
+            <dt th:text="#{comparison.detail.swell-wave-height}">うねりの波高</dt>
+            <dd th:text="${v.swellWaveHeightM() != null} ? #{comparison.cell.wave-height-value(${#numbers.formatDecimal(v.swellWaveHeightM(), 1, 1)})} : ${none}">0.8 m</dd>
+            <dt th:text="#{comparison.detail.swell-wave-period}">うねりの周期</dt>
+            <dd th:text="${v.swellWavePeriodS() != null} ? #{comparison.detail.period-value(${#numbers.formatDecimal(v.swellWavePeriodS(), 1, 1)})} : ${none}">10.0 s</dd>
+            <dt th:text="#{comparison.detail.swell-wave-direction}">うねりの波向</dt>
+            <dd th:text="${v.swellWaveDirectionDeg() != null} ? #{comparison.detail.direction-value(${#numbers.formatDecimal(v.swellWaveDirectionDeg(), 1, 0)})} : ${none}">120°</dd>
+            <dt th:text="#{comparison.detail.tide}">潮位</dt>
+            <dd th:text="${!tideAvailable} ? #{comparison.row.no-tide-data} : (${v.tideCm() != null} ? #{comparison.detail.tide-value(${#numbers.formatDecimal(v.tideCm(), 1, 0)}, ${#messages.msg('comparison.tide-datum.' + tideDatum)})} : ${none})">120 cm（潮位表基準面）</dd>
+            <dt th:text="#{comparison.detail.tide-movement}">潮位の動き</dt>
+            <dd th:text="${!tideAvailable} ? #{comparison.row.no-tide-data} : (${c.tideMovement() != null} ? #{|comparison.tide-movement.${c.tideMovement()}|} : ${none})">上げ</dd>
+        </dl>
+        <p th:unless="${scored}" class="cell-detail-not-scorable" th:text="#{comparison.detail.not-scorable}">風速・有義波高・降水量がすべて欠けているため、スコアを算出していません</p>
+        <th:block th:if="${scored}">
+            <table class="cell-detail-evidence">
+                <caption th:text="#{comparison.detail.evidence}">スコアの根拠</caption>
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{comparison.detail.column.item}">項目</th>
+                    <th scope="col" th:text="#{comparison.detail.column.value}">判定に使った値</th>
+                    <th scope="col" th:text="#{comparison.detail.column.points}">点数</th>
+                    <th scope="col" th:text="#{comparison.detail.column.explanation}">判定の説明</th>
+                </tr>
+                </thead>
+                <tbody>
+                <th:block th:each="basis : ${s.bases()}">
+                    <tr th:replace="~{:: basis-row(basis=${basis}, tideDatum=${tideDatum})}"></tr>
+                </th:block>
+                </tbody>
+                <tfoot>
+                <tr>
+                    <th scope="row" th:text="#{comparison.detail.base-score}">基準点</th>
+                    <td></td>
+                    <td class="cell-detail-points" th:text="${s.baseScore()}">50</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <th scope="row" th:text="#{comparison.detail.unclamped-total}">合計（範囲に収める前）</th>
+                    <td></td>
+                    <td class="cell-detail-points" th:text="${s.unclampedTotal()}">72</td>
+                    <td></td>
+                </tr>
+                </tfoot>
+            </table>
+            <p class="cell-detail-score"><span th:text="#{comparison.detail.score}">参考スコア</span> <strong
+                    th:text="${s.score()}">72</strong><th:block th:if="${s.clamped()}"> <span
+                    th:text="#{comparison.detail.clamped(${s.unclampedTotal()}, ${s.score()})}">合計 112 を 0〜100 の範囲に収めて 100 にしました</span></th:block></p>
+            <p th:if="${s.partial()}" class="cell-partial" th:text="#{comparison.cell.partial.description}">一部のデータが欠けています</p>
+        </th:block>
+    </div>
+</td>
+
+<!--/*
+  根拠の表の 1 行（spot-comparison 要件 6.3、7.1、8.2）。変数: basis（ScoreBasis）、tideDatum（潮位の基準面。なければ null）
+  - 判定に使った値と判定の説明は、判定（Judgement）の種類ごとに作る。ドメインは画面の言葉を持たない
+  - 点数は加点に「+」を付ける。潮位の値（cm）には基準面を併記する（要件 4.1）
+*/-->
+<tr th:fragment="basis-row(basis, tideDatum)" th:with="j=${basis.judgement()}, none=#{comparison.row.no-value}">
+    <th scope="row" th:text="#{|comparison.scoring-item.${basis.item()}|}">風向</th>
+    <td th:switch="${true}">
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$NoData)}" th:text="${none}">—</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$WindSpeed)}"
+                  th:text="#{comparison.cell.wind-speed(${#numbers.formatDecimal(j.windSpeedMs(), 1, 1)})}">6.2 m/s</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$WindDirection)}"
+                  th:text="#{comparison.judgement.value.wind-direction(${#messages.msg('comparison.wind-relation.' + j.relation())}, ${#numbers.formatDecimal(j.windSpeedMs(), 1, 1)})}">向かい風・6.2 m/s</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$WaveHeight)}"
+                  th:text="#{comparison.cell.wave-height-value(${#numbers.formatDecimal(j.waveHeightM(), 1, 1)})}">1.8 m</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$Precipitation)}"
+                  th:text="#{comparison.cell.precipitation-value(${#numbers.formatDecimal(j.precipitationMm(), 1, 1)})}">0.5 mm</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$MovingTide)}"
+                  th:with="kind=${j.nearestIsHigh()} ? #{comparison.row.high-tides} : #{comparison.row.low-tides}"
+                  th:text="${j.nearest() == null} ? #{comparison.judgement.value.moving-tide.none} : (${tideDatum != null}
+                      ? #{comparison.judgement.value.tide-event(${kind}, ${#temporals.format(j.nearest().time(), 'HH:mm')}, ${#numbers.formatDecimal(j.nearest().tideCm(), 1, 0)}, ${#messages.msg('comparison.tide-datum.' + tideDatum)})}
+                      : #{comparison.judgement.value.tide-event.no-datum(${kind}, ${#temporals.format(j.nearest().time(), 'HH:mm')}, ${#numbers.formatDecimal(j.nearest().tideCm(), 1, 0)})})">満潮 05:12（152 cm・潮位表基準面）</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$TidePhaseOfDay)}"
+                  th:text="#{|comparison.tide-phase.${j.tidePhase()}|}">大潮</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$Mazume)}"
+                  th:text="#{comparison.judgement.value.sun(${j.sunrise() != null} ? ${#temporals.format(j.sunrise(), 'HH:mm')} : ${none}, ${j.sunset() != null} ? ${#temporals.format(j.sunset(), 'HH:mm')} : ${none})}">日の出 06:48・日の入り 16:35</th:block>
+    </td>
+    <td class="cell-detail-points"
+        th:text="${basis.points() > 0} ? #{comparison.detail.points.plus(${basis.points()})} : ${basis.points()}">-15</td>
+    <td th:switch="${true}">
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$NoData)}"
+                  th:text="#{comparison.judgement.no-data}">データなし</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$WindSpeed)}"
+                  th:text="#{comparison.judgement.wind-speed(${#numbers.formatDecimal(j.windSpeedMs(), 1, 1)})}">風速 6.2 m/s</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$WindDirection)}"
+                  th:with="relation=${#messages.msg('comparison.wind-relation.' + j.relation())},
+                           speed=${#numbers.formatDecimal(j.windSpeedMs(), 1, 1)},
+                           type=${#messages.msg('comparison.spot-type.' + j.spotType())}"
+                  th:text="${j.belowMinWindSpeed()}
+                      ? #{comparison.judgement.wind-direction.below-min-wind-speed(${relation}, ${speed}, ${type})}
+                      : #{comparison.judgement.wind-direction(${relation}, ${speed}, ${type})}">向かい風 6.2 m/s（磯）</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$WaveHeight)}"
+                  th:with="height=${#numbers.formatDecimal(j.waveHeightM(), 1, 1)},
+                           type=${#messages.msg('comparison.spot-type.' + j.spotType())}"
+                  th:text="${j.farForecastPoint()}
+                      ? #{comparison.judgement.wave-height.far-forecast-point(${height}, ${type})}
+                      : #{comparison.judgement.wave-height(${height}, ${type})}">有義波高 1.8 m（磯）</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$Precipitation)}"
+                  th:text="#{comparison.judgement.precipitation(${#numbers.formatDecimal(j.precipitationMm(), 1, 1)})}">降水量 0.5 mm</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$MovingTide)}"
+                  th:with="kind=${j.nearestIsHigh()} ? #{comparison.row.high-tides} : #{comparison.row.low-tides}"
+                  th:text="(${j.nearest() == null} ? #{comparison.judgement.moving-tide.outside}
+                      : #{comparison.judgement.moving-tide(${kind}, ${#temporals.format(j.nearest().time(), 'HH:mm')})})
+                      + (${j.estimated()} ? #{comparison.judgement.moving-tide.estimated} : '')">満潮 05:12 の前後（推定の満干）</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$TidePhaseOfDay)}"
+                  th:text="#{comparison.judgement.tide-phase(${#messages.msg('comparison.tide-phase.' + j.tidePhase())})}">その日の潮回りは大潮</th:block>
+        <th:block th:case="${j instanceof T(com.letsgofishing.comparison.Judgement$Mazume)}"
+                  th:text="${j.morning() and j.evening()}
+                      ? #{comparison.judgement.mazume.both(${#temporals.format(j.sunrise(), 'HH:mm')}, ${#temporals.format(j.sunset(), 'HH:mm')})}
+                      : (${j.morning()} ? #{comparison.judgement.mazume.morning(${#temporals.format(j.sunrise(), 'HH:mm')})}
+                      : (${j.evening()} ? #{comparison.judgement.mazume.evening(${#temporals.format(j.sunset(), 'HH:mm')})}
+                      : #{comparison.judgement.mazume.outside}))">朝まずめ（日の出 06:48 の前後）</th:block>
+    </td>
+</tr>

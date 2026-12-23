@@ -13,3 +13,7 @@ include::module-conditions.adoc[]
 plantuml::module-spots.puml[,,format=svg]
 include::module-spots.adoc[]
 
+== Comparison
+plantuml::module-comparison.puml[,,format=svg]
+include::module-comparison.adoc[]
+

@@ -20,10 +20,14 @@ System_Boundary("LetsGoFishingApplication_boundary", "LetsGoFishingApplication",
     Component(LetsGoFishingApplication.LetsGoFishingApplication.Core, "Core", $techn="Module", $descr="", $tags="", $link="")
     Component(LetsGoFishingApplication.LetsGoFishingApplication.Conditions, "Conditions", $techn="Module", $descr="", $tags="", $link="")
     Component(LetsGoFishingApplication.LetsGoFishingApplication.Spots, "Spots", $techn="Module", $descr="", $tags="", $link="")
+    Component(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, "Comparison", $techn="Module", $descr="", $tags="", $link="")
   }
 
 }
 
+Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
+Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Conditions, "uses", $techn="", $tags="", $link="")
+Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Spots, "uses", $techn="", $tags="", $link="")
 Rel(LetsGoFishingApplication.LetsGoFishingApplication.Conditions, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
 Rel(LetsGoFishingApplication.LetsGoFishingApplication.Spots, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
 

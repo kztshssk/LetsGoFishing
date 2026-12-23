@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!--/*
+  比較画面の枠（spot-comparison 要件 2.1、2.7〜2.9、6.1、10.2、11.1、11.4）。条件データを待たずに返す。
+  変数:
+  - selection: Selection。解釈した後の選択
+  動き:
+  - 一覧の要素（#comparison-table）が、読み込まれたときに解釈した後の選択で /comparison/table を取りに来る（hx-trigger="load"）。
+    取りに来るまでは「読み込み中」を出す
+  - 選択の操作（form）の change で /comparison/table を呼び、一覧の要素の中だけを差し替える。応答の HX-Replace-Url で URL が変わる
+  - 一覧の読み込みが 5xx・通信の失敗で終わったときは、core の htmx-setup.js がエラーの部分 HTML を一覧の要素に入れる（要求の差し替え先）
+  - 枠の無効の告知（#comparison-page-notice）は開いた URL の指定についての告知。選択の操作で一覧を読み込み直すときに消し、
+    以後は一覧の応答の告知（一覧の中）に任せる（hx-on::before-request）
+  - 読み上げ: 一覧の要素は差し替えのたびに全体を読み上げないよう live region にしない。一覧の応答が状態の行（#comparison-status、
+    role="status"）の中身だけを hx-swap-oob で差し替え、表示した日付と件数を知らせる
+  - 釣り場を変える操作は置かない（spot-comparison 要件 1.6）
+*/-->
+<html lang="ja" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::main}, ~{})}">
+<head>
+    <title th:text="|#{comparison.title} - #{core.app.name}|">釣り場の比較 - LetsGoFishing</title>
+</head>
+<body>
+<main id="comparison">
+    <h1 th:text="#{comparison.title}">釣り場の比較</h1>
+    <p class="reference-score-note" th:text="#{comparison.reference-score.note}">スコアは参考値です。最終的な判断はご自身で行ってください。</p>
+    <div id="comparison-page-notice"><p th:replace="~{:: invalid-notice}"></p></div>
+    <form class="comparison-selection" th:hx-get="@{/comparison/table}" hx-trigger="change"
+          hx-target="#comparison-table" hx-indicator="#comparison-table"
+          hx-on::before-request="document.getElementById('comparison-page-notice').replaceChildren()">
+        <fieldset>
+            <legend th:text="#{comparison.selection.date}">日付</legend>
+            <label th:each="d : ${selection.comparableDates()}"><input type="radio" name="date" th:value="${d}"
+                    th:checked="${d == selection.date()}"> <span
+                    th:text="#{comparison.selection.date.option(${d.monthValue}, ${d.dayOfMonth}, ${#messages.msg('comparison.day-of-week.' + d.dayOfWeek)})}">12/23（水）</span></label>
+        </fieldset>
+        <fieldset>
+            <legend th:text="#{comparison.selection.interval}">表示間隔</legend>
+            <label th:each="i : ${intervals}"><input type="radio"
+                    name="interval" th:value="${i.id()}" th:checked="${i == selection.interval()}"> <span
+                    th:text="#{|comparison.time-interval.${i}|}">1 時間ごと</span></label>
+        </fieldset>
+        <fieldset>
+            <legend th:text="#{comparison.selection.range}">表示範囲</legend>
+            <label th:each="r : ${ranges}"><input type="radio"
+                    name="range" th:value="${r.id()}" th:checked="${r == selection.range()}"> <span
+                    th:text="#{|comparison.time-range.${r}|}">日中</span></label>
+        </fieldset>
+    </form>
+    <p id="comparison-status" class="comparison-status" role="status"></p>
+    <div id="comparison-table" class="comparison-table-area"
+         th:hx-get="@{/comparison/table(date=${selection.date()},interval=${selection.interval().id()},range=${selection.range().id()})}"
+         hx-trigger="load">
+        <p class="comparison-loading" role="status" th:text="#{comparison.loading}">一覧を読み込み中です…</p>
+    </div>
+</main>
+<!--/*
+  無効だった項目の告知（spot-comparison 要件 2.9）。一覧の部分 HTML からも使える部品にする。
+  変数: selection（Selection）。無効だった項目がなければ何も出さない
+*/-->
+<p th:fragment="invalid-notice" th:unless="${#sets.isEmpty(selection.invalidFields())}" class="notice" role="status"><span
+        th:each="f, s : ${selection.invalidFields()}"
+        th:text="${#messages.msg('comparison.selection.field.' + f)} + (${s.last} ? '' : '、')">日付</span><span
+        th:text="#{comparison.selection.invalid}">の指定が無効だったため、既定の値で表示しています</span></p>
+</body>
+</html>

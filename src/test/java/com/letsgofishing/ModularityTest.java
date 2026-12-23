@@ -109,6 +109,20 @@ class ModularityTest {
     }
 
     /**
+     * comparison は core と、spots・conditions の名前付きインターフェース query だけに依存する。公開 API を他のモジュールに渡さないので、名前付きインターフェースを持たない
+     * （spot-comparison design「許可する依存」）。
+     */
+    @Test
+    void comparisonはcoreとspotsのqueryとconditionsのqueryだけを許可し名前付きインターフェースを持たない() {
+        ApplicationModule comparison = MODULES.getModuleByName("comparison").orElseThrow();
+
+        assertThat(declaredDependencies(comparison))
+                .containsExactlyInAnyOrder("core", "spots::query", "conditions::query");
+        assertThat(comparison.isOpen()).isFalse();
+        assertThat(comparison.getNamedInterfaces().hasExplicitInterfaces()).isFalse();
+    }
+
+    /**
      * Spring Modulith 2.1 では、名前付きでない直下の型（{@code ManageSpotsUseCase} など）が「名前なしのインターフェース」として公開されたまま残る。
      * {@code allowedDependencies} を宣言しないモジュールや {@code "spots"} と宣言したモジュールは書き込み側にも依存できてしまうので、宣言そのものを検査する。
      */

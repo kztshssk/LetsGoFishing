@@ -15,7 +15,7 @@
 
 | コンテキスト | 表示名 | モジュール | spec | 用語の数 |
 | --- | --- | --- | --- | ---: |
-| [comparison](comparison.md) | 釣り場の比較 | なし（コードを持たない） | spot-comparison | 42 |
+| [comparison](comparison.md) | 釣り場の比較 | `com.letsgofishing.comparison` | spot-comparison | 45 |
 | [conditions](conditions.md) | 海の条件 | `com.letsgofishing.conditions` | marine-conditions | 114 |
 | [core](core.md) | 共通 | `com.letsgofishing.core` | spot-registry | 9 |
 | [spots](spots.md) | 釣り場 | `com.letsgofishing.spots` | spot-registry | 25 |

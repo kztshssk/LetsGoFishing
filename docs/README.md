@@ -17,7 +17,7 @@
 | [`adr/`](adr/README.md) | 設計判断の記録（Architecture Decision Record） |
 | [`glossary/`](glossary/README.md) | 用語集（ユビキタス言語）。業務の語の日本語・英語名・定義をコンテキストごとに決めた一覧。正本は YAML、Markdown は生成物 |
 | [`tickets/`](tickets/README.md) | チケットの書き方。種別（不具合・変更・雑務）の判定、必須の項目、テンプレート、実装の進め方 |
-| [`operations/`](operations/tide-stations.md) | 運用の手順（[潮位観測地点マスタの作り方と年版の更新](operations/tide-stations.md)） |
+| [`operations/`](operations/tide-stations.md) | 運用の手順（[潮位観測地点マスタの作り方と年版の更新](operations/tide-stations.md)、[比較画面の採点と表示の設定](operations/comparison-settings.md)） |
 
 ## 初めて読む人の順番
 
