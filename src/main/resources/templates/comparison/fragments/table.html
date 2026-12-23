@@ -35,7 +35,7 @@
                 </tr>
                 </thead>
                 <tbody>
-                <tr th:each="row : ${table.rows()}"
+                <tr th:each="row, rowStat : ${table.rows()}"
                     th:with="compared=${row instanceof T(com.letsgofishing.comparison.SpotRow$Compared)}">
                     <th scope="row" class="spot-row-header">
                         <span class="spot-name" th:text="${row.spotName()}">城ヶ島</span>
@@ -48,8 +48,8 @@
                     <td th:unless="${compared}" class="spot-row-unavailable" th:colspan="${#lists.size(table.timeSlots())}"
                         th:text="#{comparison.row.unavailable}">条件データを取得できませんでした</td>
                     <th:block th:if="${compared}">
-                        <th:block th:each="cell : ${row.cells()}">
-                            <td th:replace="~{comparison/fragments/cell :: cell(cell=${cell}, tideAvailable=${row.day().tideDatum() != null})}"></td>
+                        <th:block th:each="cell, cellStat : ${row.cells()}">
+                            <td th:replace="~{comparison/fragments/cell :: cell(cell=${cell}, spotName=${row.spotName()}, tideDatum=${row.day().tideDatum()}, detailId=${'detail-' + rowStat.index + '-' + cellStat.index})}"></td>
                         </th:block>
                     </th:block>
                 </tr>

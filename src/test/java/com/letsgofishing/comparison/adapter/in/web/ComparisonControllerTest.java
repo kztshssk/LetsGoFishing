@@ -42,6 +42,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,8 +52,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/// 比較画面の枠と一覧の検査（spot-comparison 要件 1.2〜1.4、1.6、2.1、2.7〜2.9、3.5、4.1、4.3〜4.6、6.1、7.4、8.1、8.3、8.4、
-/// 10.1、10.2、11.1、11.4）。セルの中身は 5.5・5.6 の検査で確かめる。
+/// 比較画面の枠と一覧とセルの詳細の検査（spot-comparison 要件 1.2〜1.4、1.6、2.1、2.7〜2.9、3.1〜3.7、4.1〜4.6、6.1〜6.6、
+/// 7.2〜7.4、8.1〜8.4、10.1、10.2、11.1、11.4）。
 @WebMvcTest(ComparisonController.class)
 @Import(CoreConfig.class)
 class ComparisonControllerTest {
@@ -62,6 +63,9 @@ class ComparisonControllerTest {
             List.of(TODAY, TODAY.plusDays(1), TODAY.plusDays(2), TODAY.plusDays(3));
     static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     static final LocalDate DAY = TODAY.plusDays(1);
+
+    /// セルの詳細（Popover）の要素の印。
+    static final String DETAIL_MARKER = "class=\"cell-detail\"";
 
     @Autowired
     MockMvcTester mvc;
@@ -684,14 +688,325 @@ class ComparisonControllerTest {
         assertThat(html).doesNotContain("加点").doesNotContain("減点");
     }
 
-    /// 一覧の n 番目（0 始まり）のセルの HTML。
+    @Test
+    void セル全体を詳細を開くボタンにし行と列ごとの詳細のPopoverを置く() {
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(at(6, 0), scored(60, false, basesWithPoints(10, 0, 0, 0, 0, 0, 0)), false),
+                scoredCell(at(9, 0), scored(60, false, basesWithPoints(10, 0, 0, 0, 0, 0, 0)), false)));
+
+        assertThat(cellHtml(html, 1))
+                .containsSubsequence(
+                        "<button type=\"button\"",
+                        "popovertarget=\"detail-0-1\"",
+                        "class=\"cell-summary\"",
+                        ">60<",
+                        "</button>");
+        assertThat(detailHtml(html, 1))
+                .containsSubsequence(
+                        "id=\"detail-0-1\"",
+                        "popover",
+                        "role=\"dialog\"",
+                        "aria-labelledby=\"detail-0-1-title\"",
+                        "id=\"detail-0-1-title\"",
+                        "城ヶ島 12/23 09:00 の詳細",
+                        "popovertarget=\"detail-0-1\"",
+                        "popovertargetaction=\"hide\"",
+                        "閉じる");
+        assertThat(detailHtml(html, 0)).contains("id=\"detail-0-0\"").contains("城ヶ島 12/23 06:00 の詳細");
+    }
+
+    @Test
+    void 詳細にうねりと波の周期と波向と潮位を基準面とともに含む全条件値を出す() {
+        Cell cell = cell(
+                at(6, 0),
+                values(at(6, 0), 3.24, 90.0, 5.04, 0.5, 61, 1.2),
+                CompassPoint.E,
+                WindRelation.TAILWIND,
+                TideMovement.RISING,
+                scored(72, false, basesWithPoints(15, 5, 0, 0, 0, 0, 2)),
+                false);
+
+        String detail = detailHtml(renderTable(tableWithCells(tideTableDay(), cell)), 0);
+
+        assertThat(detail)
+                .containsSubsequence(
+                        "風速",
+                        "3.2 m/s",
+                        "風向",
+                        "東（90°）",
+                        "追い風",
+                        "最大瞬間風速",
+                        "5.0 m/s",
+                        "天気",
+                        "小雨",
+                        "降水量",
+                        "0.5 mm",
+                        "有義波高",
+                        "1.2 m",
+                        "波の周期",
+                        "7.0 s",
+                        "波向",
+                        "90°",
+                        "うねりの波高",
+                        "0.8 m",
+                        "うねりの周期",
+                        "10.0 s",
+                        "うねりの波向",
+                        "120°",
+                        "潮位",
+                        "120 cm（潮位表基準面）",
+                        "潮位の動き",
+                        "上げ");
+    }
+
+    @Test
+    void 詳細の値なしの条件は横棒で出し潮汐データがなければ潮位にデータなしと出す() {
+        Cell missing = cell(
+                at(6, 0),
+                new HourlyValues(at(6, 0), null, null, null, null, null, null, null, null, null, null, null, null),
+                null,
+                null,
+                null,
+                new ReferenceScore.NotScorable(),
+                false);
+        DaySummary noTide =
+                new DaySummary(at(6, 48), at(16, 35), TidePhase.WAKASHIO, null, List.of(), List.of(), false);
+
+        String withTide = detailHtml(renderTable(tableWithCells(tideTableDay(), missing)), 0);
+        String withoutTide = detailHtml(renderTable(tableWithCells(noTide, missing)), 0);
+
+        assertThat(withTide)
+                .containsSubsequence(
+                        "風速", "—", "風向", "—", "最大瞬間風速", "—", "天気", "—", "降水量", "—", "有義波高", "—", "波の周期", "—", "波向", "—",
+                        "うねりの波高", "—", "うねりの周期", "—", "うねりの波向", "—", "潮位", "—", "潮位の動き", "—")
+                .doesNotContain("0.0")
+                .doesNotContain(" cm")
+                .doesNotContain("データなし");
+        assertThat(withoutTide).containsSubsequence("潮位", "データなし", "潮位の動き", "データなし");
+    }
+
+    @Test
+    void 算出不可の詳細は算出しなかったことを出し根拠の表を出さない() {
+        String detail = detailHtml(
+                renderTable(
+                        tableWithCells(tideTableDay(), scoredCell(at(6, 0), new ReferenceScore.NotScorable(), false))),
+                0);
+
+        assertThat(detail)
+                .contains("風速・有義波高・降水量がすべて欠けているため、スコアを算出していません")
+                .doesNotContain("<table")
+                .doesNotContain("基準点");
+    }
+
+    @Test
+    void 詳細の根拠の表に採点項目ごとの項目名と判定に使った値と点数と判定の説明を7行出す() {
+        List<ScoreBasis> bases = List.of(
+                new ScoreBasis(ScoringItem.WIND_SPEED, -5, new Judgement.WindSpeed(6.2)),
+                new ScoreBasis(
+                        ScoringItem.WIND_DIRECTION,
+                        -15,
+                        new Judgement.WindDirection(WindRelation.HEADWIND, 6.2, SpotType.ROCKY, false)),
+                new ScoreBasis(ScoringItem.WAVE_HEIGHT, 0, new Judgement.NoData()),
+                new ScoreBasis(ScoringItem.PRECIPITATION, -5, new Judgement.Precipitation(0.5)),
+                new ScoreBasis(
+                        ScoringItem.MOVING_TIDE,
+                        10,
+                        new Judgement.MovingTide(new TideEvent(at(5, 12), 152.4), true, true)),
+                new ScoreBasis(ScoringItem.TIDE_PHASE, 10, new Judgement.TidePhaseOfDay(TidePhase.OOSHIO)),
+                new ScoreBasis(ScoringItem.MAZUME, 10, new Judgement.Mazume(at(6, 48), at(16, 35), true, false)));
+
+        String detail = detailHtml(
+                renderTable(tableWithCells(
+                        tideTableDay(),
+                        scoredCell(at(6, 0), new ReferenceScore.Scored(55, 50, 55, false, true, bases), false))),
+                0);
+        String body = evidenceBody(detail);
+
+        assertThat(detail)
+                .containsSubsequence(
+                        "<th scope=\"col\">項目</th>",
+                        "<th scope=\"col\">判定に使った値</th>",
+                        "<th scope=\"col\">点数</th>",
+                        "<th scope=\"col\">判定の説明</th>",
+                        "<tbody>");
+        assertThat(body.split("<tr", -1)).as("根拠の表の行").hasSize(8);
+        assertThat(body.split("<th scope=\"row\"", -1)).as("行の見出し").hasSize(8);
+        assertThat(body)
+                .containsSubsequence(
+                        "風速",
+                        "6.2 m/s",
+                        "-5",
+                        "風速 6.2 m/s",
+                        "風向",
+                        "向かい風・6.2 m/s",
+                        "-15",
+                        "向かい風 6.2 m/s（磯）",
+                        "有義波高",
+                        "—",
+                        "0",
+                        "データなし",
+                        "降水量",
+                        "0.5 mm",
+                        "-5",
+                        "降水量 0.5 mm",
+                        "潮が動く時間帯",
+                        "満潮 05:12（152 cm・潮位表基準面）",
+                        "+10",
+                        "満潮 05:12 の前後",
+                        "推定の満干",
+                        "潮回り",
+                        "大潮",
+                        "+10",
+                        "その日の潮回りは大潮",
+                        "朝まずめ・夕まずめ",
+                        "日の出 06:48・日の入り 16:35",
+                        "+10",
+                        "朝まずめ（日の出 06:48 の前後）")
+                .doesNotContain("HEADWIND")
+                .doesNotContain("ROCKY");
+    }
+
+    @Test
+    void 判定の説明に風速の下限未満と前後の時間の外と夕まずめを出す() {
+        List<ScoreBasis> bases = List.of(
+                new ScoreBasis(ScoringItem.WIND_SPEED, 15, new Judgement.WindSpeed(2.0)),
+                new ScoreBasis(
+                        ScoringItem.WIND_DIRECTION,
+                        0,
+                        new Judgement.WindDirection(WindRelation.TAILWIND, 2.0, SpotType.BREAKWATER, true)),
+                new ScoreBasis(ScoringItem.WAVE_HEIGHT, 5, new Judgement.WaveHeight(0.8, SpotType.BREAKWATER, false)),
+                new ScoreBasis(ScoringItem.PRECIPITATION, 0, new Judgement.Precipitation(0.0)),
+                new ScoreBasis(ScoringItem.MOVING_TIDE, 0, new Judgement.MovingTide(null, false, false)),
+                new ScoreBasis(ScoringItem.TIDE_PHASE, -5, new Judgement.TidePhaseOfDay(TidePhase.KOSHIO)),
+                new ScoreBasis(ScoringItem.MAZUME, 10, new Judgement.Mazume(at(6, 48), at(16, 35), false, true)));
+        List<ScoreBasis> outsideMazume = basesWithPoints(0, 0, 0, 0, 0, 0, 0);
+
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(at(16, 0), new ReferenceScore.Scored(75, 50, 75, false, false, bases), false),
+                scoredCell(at(12, 0), new ReferenceScore.Scored(50, 50, 50, false, false, outsideMazume), false)));
+        String body = evidenceBody(detailHtml(html, 0));
+
+        assertThat(body)
+                .containsSubsequence(
+                        "追い風 2.0 m/s（堤防）。風速が下限未満のため採点しません",
+                        "有義波高 0.8 m（堤防）",
+                        "降水量 0.0 mm",
+                        "前後に満干なし",
+                        "満潮・干潮の前後の時間の外",
+                        "その日の潮回りは小潮",
+                        "夕まずめ（日の入り 16:35 の前後）")
+                .doesNotContain("推定の満干");
+        assertThat(evidenceBody(detailHtml(html, 1))).contains("日の出・日の入りの前後の時間の外");
+    }
+
+    @Test
+    void 波高の根拠に予報地点が遠いことを遠方のときだけ併記する() {
+        List<ScoreBasis> far = List.of(
+                new ScoreBasis(ScoringItem.WIND_SPEED, 0, new Judgement.NoData()),
+                new ScoreBasis(ScoringItem.WIND_DIRECTION, 0, new Judgement.NoData()),
+                new ScoreBasis(ScoringItem.WAVE_HEIGHT, -20, new Judgement.WaveHeight(1.8, SpotType.SURF, true)),
+                new ScoreBasis(ScoringItem.PRECIPITATION, 0, new Judgement.NoData()),
+                new ScoreBasis(ScoringItem.MOVING_TIDE, 0, new Judgement.NoData()),
+                new ScoreBasis(ScoringItem.TIDE_PHASE, 0, new Judgement.TidePhaseOfDay(TidePhase.NAKASHIO)),
+                new ScoreBasis(ScoringItem.MAZUME, 0, new Judgement.NoData()));
+
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(at(6, 0), new ReferenceScore.Scored(30, 50, 30, false, true, far), false),
+                scoredCell(at(9, 0), scored(50, false, basesWithPoints(0, 0, 0, 0, 0, 0, 0)), false)));
+
+        assertThat(evidenceBody(detailHtml(html, 0)))
+                .containsSubsequence("有義波高", "1.8 m", "-20", "有義波高 1.8 m（サーフ）。波の予報地点が遠く、沖合の値です");
+        assertThat(evidenceBody(detailHtml(html, 1))).doesNotContain("予報地点");
+    }
+
+    @Test
+    void 詳細に基準点と範囲に収める前の合計と範囲に収めたことを出す() {
+        String html = renderTable(tableWithCells(
+                tideTableDay(),
+                scoredCell(
+                        at(6, 0),
+                        new ReferenceScore.Scored(100, 50, 112, true, false, basesWithPoints(15, 5, 10, 0, 10, 10, 12)),
+                        false),
+                scoredCell(
+                        at(9, 0),
+                        new ReferenceScore.Scored(
+                                0, 50, -20, true, false, basesWithPoints(-35, -15, -40, 0, 10, 0, 10)),
+                        false),
+                scoredCell(
+                        at(12, 0),
+                        new ReferenceScore.Scored(72, 50, 72, false, false, basesWithPoints(15, 5, -10, 0, 10, 2, 0)),
+                        false)));
+
+        assertThat(detailHtml(html, 0))
+                .containsSubsequence(
+                        "<tfoot>",
+                        "<th scope=\"row\">基準点</th>",
+                        "50",
+                        "<th scope=\"row\">合計（範囲に収める前）</th>",
+                        "112",
+                        "</tfoot>",
+                        "参考スコア",
+                        "100",
+                        "合計 112 を 0〜100 の範囲に収めて 100 にしました");
+        assertThat(detailHtml(html, 1)).contains("合計 -20 を 0〜100 の範囲に収めて 0 にしました");
+        assertThat(detailHtml(html, 2))
+                .containsSubsequence("基準点", "50", "合計（範囲に収める前）", "72", "参考スコア", "72")
+                .doesNotContain("範囲に収めて");
+    }
+
+    /// 一覧の n 番目（0 始まり）のセルの要約の HTML。詳細（Popover）の中身は含めない。
     private static String cellHtml(String html, int index) {
+        String cell = wholeCellHtml(html, index);
+        int detail = cell.indexOf(DETAIL_MARKER);
+        return detail < 0 ? cell : cell.substring(0, detail);
+    }
+
+    /// 一覧の n 番目（0 始まり）のセルの詳細（Popover）の HTML。
+    private static String detailHtml(String html, int index) {
+        String cell = wholeCellHtml(html, index);
+        int detail = cell.indexOf(DETAIL_MARKER);
+        assertThat(detail).as("セル %d の詳細", index).isNotNegative();
+        return cell.substring(cell.lastIndexOf("<div", detail));
+    }
+
+    private static String wholeCellHtml(String html, int index) {
         int start = -1;
         for (int i = 0; i <= index; i++) {
             start = html.indexOf("<td class=\"comparison-cell", start + 1);
             assertThat(start).as("セル %d", i).isNotNegative();
         }
-        return html.substring(start, html.indexOf("</td>", start));
+        // 詳細の根拠の表にも td があるので、詳細があればその要素（中に div を持たない）を閉じた後の </td> までにする
+        int detail = html.indexOf(DETAIL_MARKER, start);
+        int next = html.indexOf("<td class=\"comparison-cell", start + 1);
+        boolean hasDetail = detail >= 0 && (next < 0 || detail < next);
+        int end = html.indexOf("</td>", hasDetail ? html.indexOf("</div>", detail) : start);
+        return html.substring(start, end);
+    }
+
+    /// 詳細の根拠の表の本体（tbody）の HTML。
+    private static String evidenceBody(String detail) {
+        int start = detail.indexOf("<tbody>");
+        assertThat(start).as("根拠の表").isNotNegative();
+        return detail.substring(start, detail.indexOf("</tbody>", start));
+    }
+
+    /// 7 つの採点項目の根拠。判定は点数に関係しない最小のもの。
+    private static List<ScoreBasis> basesWithPoints(int... points) {
+        List<Judgement> judgements = List.of(
+                new Judgement.WindSpeed(3.0),
+                new Judgement.WindDirection(WindRelation.CROSSWIND, 3.0, SpotType.ROCKY, false),
+                new Judgement.WaveHeight(1.0, SpotType.ROCKY, false),
+                new Judgement.Precipitation(0.0),
+                new Judgement.MovingTide(null, false, false),
+                new Judgement.TidePhaseOfDay(TidePhase.OOSHIO),
+                new Judgement.Mazume(at(6, 48), at(16, 35), false, false));
+        ScoringItem[] items = ScoringItem.values();
+        return IntStream.range(0, items.length)
+                .mapToObj(i -> new ScoreBasis(items[i], points[i], judgements.get(i)))
+                .toList();
     }
 
     private static ComparisonTable tableWithCells(DaySummary day, Cell... cells) {
