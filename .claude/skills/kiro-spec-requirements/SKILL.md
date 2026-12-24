@@ -71,6 +71,7 @@ After all research completes, synthesize findings in main context before generat
 - Write `.kiro/specs/{feature}/requirements.md` only after the requirements review gate passes
 - Set `phase: "requirements-generated"`
 - Set `approvals.requirements.generated: true`
+- If any approval was already `true` (reopening the requirements of an approved spec), set `approvals.requirements.approved`, `approvals.design.approved`, and `approvals.tasks.approved` to `false`, and `ready_for_implementation: false`. Design and tasks must be regenerated and approved again
 - Update `updated_at` timestamp
 
 ## Important Constraints

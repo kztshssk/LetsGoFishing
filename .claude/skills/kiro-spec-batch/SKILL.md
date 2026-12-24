@@ -24,7 +24,8 @@ allowed-tools: Read, Glob, Grep, Agent
    - Feature names
    - One-line descriptions
    - Dependencies for each feature
-   - Completion status (`[x]` = done, `[ ]` = pending)
+   - Completion status (`[x]` = implemented and validated: set by `/kiro-validate-impl` on `GO`; `[ ]` = not yet)
+   - A feature is **pending** when it is `[ ]` and `.kiro/specs/<feature>/tasks.md` does not exist. A feature is **completed** for wave planning when it is `[x]` or its `tasks.md` exists
 3. If present, also read for context:
    - `## Existing Spec Updates`
    - `## Direct Implementation Candidates`
@@ -130,7 +131,7 @@ Output format:
 
 1. Glob `.kiro/specs/*/tasks.md` to verify all specs exist
 2. For each completed spec, read spec.json to confirm phase and approvals
-3. Update roadmap.md: mark completed specs as `[x]`
+3. Leave the roadmap.md checkboxes unchanged: `[x]` marks a validated implementation, which `/kiro-validate-impl` sets on `GO`
 4. If roadmap.md includes `Existing Spec Updates` or `Direct Implementation Candidates`, leave them untouched and mention them as remaining follow-up items unless already explicitly completed elsewhere
 
 Display final summary:

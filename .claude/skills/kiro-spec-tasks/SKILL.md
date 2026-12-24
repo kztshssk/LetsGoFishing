@@ -109,20 +109,21 @@ Proceed only when the Task Plan Review Gate is satisfied and the latest task-gra
 - Update spec.json metadata:
   - Set `phase: "tasks-generated"`
   - Set `approvals.tasks.generated: true, approved: false`
+  - Set `ready_for_implementation: false` (set back to `true` on approval below)
   - Set `approvals.requirements.approved: true`
   - Set `approvals.design.approved: true`
   - Update `updated_at` timestamp
 
 **Approval**:
 - If auto-approve flag (`-y`) is true:
-  - Set `approvals.tasks.approved: true` in spec.json
+  - Set `approvals.tasks.approved: true` and `ready_for_implementation: true` in spec.json
   - Display task summary (task count, major groups, parallel markers)
   - Respond: "Tasks generated and auto-approved. Start implementation with `/kiro-impl {feature}`"
 - Otherwise (interactive):
   - Display a summary of the generated tasks (task count, major groups, parallel markers)
   - Ask the user: "Tasks generated. Approve and proceed to implementation?"
   - If the user approves:
-    - Set `approvals.tasks.approved: true` in spec.json
+    - Set `approvals.tasks.approved: true` and `ready_for_implementation: true` in spec.json
     - Respond: "Tasks approved. Start implementation with `/kiro-impl {feature}`"
   - If the user wants changes:
     - Keep `approvals.tasks.approved: false`
