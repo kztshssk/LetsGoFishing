@@ -163,7 +163,7 @@
   - `./gradlew generateGlossaryDocs` と `./gradlew architectureDocs` で生成し直し、生成した構成図に comparison から `core`・`spots`・`conditions` への依存が描かれ、文書のキーと既定値が `application.yml` と一致する
   - _Requirements: 9.1, 9.3, 9.5_
 
-- [ ] 7. 改訂（#30）: 日中に列が 0 個になる設定を起動時に止める
+- [x] 7. 改訂（#30）: 日中に列が 0 個になる設定を起動時に止める
 - [x] 7.1 日中に列があるかの判定を作り、表示の設定の不変条件にする
   - 列にする時刻の選び方に、表示間隔と日中の開始・終了の時刻から、日中に入る候補の時刻が 1 つ以上あるかの判定を足す。表示の設定を受け取らず、作る前の値で呼べる形にする
   - 列の選び方と同じ候補（表示間隔の倍数の時）と同じ日中の判定（開始以上・終了以下）を 1 か所の共通の処理にまとめ、選び方と判定がずれないようにする
@@ -172,7 +172,7 @@
   - _Boundary: TimeSlotSelector, DisplaySettings_
   - _Requirements: 9.6_
 
-- [ ] 7.2 設定の検証に日中の列の検査を足し、運用の文書に書く
+- [x] 7.2 設定の検証に日中の列の検査を足し、運用の文書に書く
   - 表示の設定の関係の検査を足し、どの表示間隔でも 7.1 の判定が真であることを確かめる。報告に `letsgofishing.comparison.display.daytimeSlotForEveryInterval` と、理由の文に `daytime-start`・`daytime-end` が出るようにする（既存の開始 < 終了の検査と同じ形）
   - 開始・終了のどちらかが未設定か、開始が終了より前でないときは検査を通し、1 つの誤りに 2 つのエラーを出さない
   - `docs/operations/comparison-settings.md` のキーの表の `display.daytime-end` の検証に「どの表示間隔でも日中に列が 1 つ以上ある」を足し、項目どうしの関係の検査の表に `display.daytimeSlotForEveryInterval` の行（理由の文と直し方: 日中に 3 時間の倍数の時を 1 つ以上含める）を足す
