@@ -25,8 +25,8 @@ System_Boundary("LetsGoFishingApplication_boundary", "LetsGoFishingApplication",
 
 }
 
-Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
 Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Conditions, "uses", $techn="", $tags="", $link="")
+Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
 Rel(LetsGoFishingApplication.LetsGoFishingApplication.Comparison, LetsGoFishingApplication.LetsGoFishingApplication.Spots, "uses", $techn="", $tags="", $link="")
 Rel(LetsGoFishingApplication.LetsGoFishingApplication.Conditions, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")
 Rel(LetsGoFishingApplication.LetsGoFishingApplication.Spots, LetsGoFishingApplication.LetsGoFishingApplication.Core, "depends on", $techn="", $tags="", $link="")

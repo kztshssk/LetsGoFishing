@@ -161,6 +161,23 @@ tasks.test {
     inputs.files(fileTree(glossaryDir)).withPropertyName("glossary").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
+// 条件に合う行が続く区間ごとに、その区間の中だけを昇順に並べる。ほかの行の位置は変えない
+fun sortConsecutiveLines(lines: List<String>, matches: (String) -> Boolean): List<String> {
+    val result = mutableListOf<String>()
+    val run = mutableListOf<String>()
+    for (line in lines) {
+        if (matches(line)) {
+            run += line
+        } else {
+            result += run.sorted()
+            run.clear()
+            result += line
+        }
+    }
+    result += run.sorted()
+    return result
+}
+
 val generateArchitectureDocs = tasks.register<Test>("generateArchitectureDocs") {
     description = "Spring Modulith の Documenter で、モジュールの図（PlantUML）と Canvas を docs/architecture/generated/ に書き出す。"
     group = "documentation"
@@ -175,9 +192,12 @@ val generateArchitectureDocs = tasks.register<Test>("generateArchitectureDocs") 
     outputs.upToDateWhen { false }
     doLast {
         // OS によらず同じ出力にする（Documenter は OS の改行コードで書き、末尾に改行を付けない）
+        // 依存の線（Rel 行）の順は実行のたびに変わるので、連続する Rel 行を文字列の昇順に並べる
         outputDir.walkTopDown().filter { it.isFile }.forEach { file ->
             val text = file.readText()
-            val normalized = text.replace("\r\n", "\n").let { if (it.endsWith("\n")) it else it + "\n" }
+            val lines = text.replace("\r\n", "\n").removeSuffix("\n").split("\n")
+            val sorted = if (file.name.endsWith(".puml")) sortConsecutiveLines(lines) { it.startsWith("Rel(") } else lines
+            val normalized = sorted.joinToString("\n") + "\n"
             if (normalized != text) {
                 file.writeText(normalized)
             }
