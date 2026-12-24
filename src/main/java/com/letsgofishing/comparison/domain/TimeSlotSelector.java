@@ -8,6 +8,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /// 列にする時刻の選び方。選んだ日付の時間帯を、表示間隔と表示範囲で絞って時刻順に並べる（spot-comparison 要件 2.3〜2.6）。
 ///
@@ -27,15 +28,28 @@ public final class TimeSlotSelector {
     /// @return 時刻の昇順。変更できない
     public static List<ZonedDateTime> select(
             LocalDate date, TimeInterval interval, TimeRange range, DisplaySettings display) {
-        return IntStream.range(0, HOURS_PER_DAY)
-                .filter(hour -> hour % interval.hours() == 0)
-                .mapToObj(hour -> LocalTime.of(hour, 0))
-                .filter(time -> range == TimeRange.ALL_DAY || isDaytime(time, display))
+        return candidates(interval)
+                .filter(time ->
+                        range == TimeRange.ALL_DAY || isDaytime(time, display.daytimeStart(), display.daytimeEnd()))
                 .map(time -> ZonedDateTime.of(date, time, TOKYO))
                 .toList();
     }
 
-    private static boolean isDaytime(LocalTime time, DisplaySettings display) {
-        return !time.isBefore(display.daytimeStart()) && !time.isAfter(display.daytimeEnd());
+    /// その表示間隔で、日中に入る列の時刻が 1 つ以上あるかを判定する（spot-comparison 要件 9.6）。
+    ///
+    /// [#select] と同じ候補と同じ日中の判定を使うので、真なら表示範囲「日中」の [#select] は空にならない。
+    /// [DisplaySettings] を受け取らないのは、その不変条件と設定の検証の両方から、作る前の値で呼ぶため。
+    public static boolean hasDaytimeSlot(TimeInterval interval, LocalTime daytimeStart, LocalTime daytimeEnd) {
+        return candidates(interval).anyMatch(time -> isDaytime(time, daytimeStart, daytimeEnd));
+    }
+
+    private static Stream<LocalTime> candidates(TimeInterval interval) {
+        return IntStream.range(0, HOURS_PER_DAY)
+                .filter(hour -> hour % interval.hours() == 0)
+                .mapToObj(hour -> LocalTime.of(hour, 0));
+    }
+
+    private static boolean isDaytime(LocalTime time, LocalTime daytimeStart, LocalTime daytimeEnd) {
+        return !time.isBefore(daytimeStart) && !time.isAfter(daytimeEnd);
     }
 }
