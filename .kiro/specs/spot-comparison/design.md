@@ -45,6 +45,7 @@
 - conditions の公開 API の形や列挙の値が変わるとき（`MarineConditions.SCHEMA_VERSION` が上がるとき）— `ConditionsSourceAdapter` の写しと、その網羅の `switch`
 - spots の `SpotView`・`SpotType` が変わるとき — `SpotSourceAdapter`
 - 設定キーや既定値を変えるとき — `docs/operations/comparison-settings.md`、deployment（本番で設定ファイルを置く方法）
+- 表示間隔（`TimeInterval`）の値を足す・変えるとき — 日中の列の検証（要件 9.6）は全値を回すので自動で対象になるが、いまは起動できる運用者の設定が起動しなくなることがある。`docs/operations/comparison-settings.md` の検証の説明
 - 同時に要求する釣り場数の上限の既定を上げるとき — conditions の DB 接続の使い方（1 件あたり最大 3）と HikariCP のプール
 - 比較画面の URL（`/comparison` のクエリ）を変えるとき — 利用者のブックマーク（naming.md「外部の契約」）
 
@@ -216,6 +217,14 @@ src/e2eTest/java/com/letsgofishing/comparison/
 - `.kiro/steering/error-handling.md` — 「一部だけの失敗」に、釣り場ごとの取得の失敗（想定外の例外を含む）を行の表示にすることを足す
 - `.gitignore` — 運用者の設定ファイルの場所（`/config/`）を追跡から外す
 
+### 改訂（#30、要件 9.6）で変更するファイル
+新しいファイルは作らない。
+- `src/main/java/com/letsgofishing/comparison/domain/TimeSlotSelector.java` — 日中に列があるかの判定 `hasDaytimeSlot` を足し、`select` と同じ候補・同じ日中の判定を使う
+- `src/main/java/com/letsgofishing/comparison/domain/DisplaySettings.java` — 不変条件に「どの表示間隔でも日中に列がある」を足す
+- `src/main/java/com/letsgofishing/comparison/config/ComparisonProperties.java` — `Display` に関係の検査 `isDaytimeSlotForEveryInterval` を足す
+- `src/test/java/com/letsgofishing/comparison/domain/TimeSlotSelectorTest.java`、`DisplaySettingsTest.java`、`src/test/java/com/letsgofishing/comparison/config/ComparisonPropertiesTest.java` — 下の「テスト戦略」の項目を足す
+- `docs/operations/comparison-settings.md` — キーの表の `display.daytime-end` の検証と、項目どうしの関係の検査の表に 1 行足す
+
 ## システムの流れ
 
 ### 比較画面を開いて一覧を読み込む
@@ -329,6 +338,7 @@ flowchart TB
 | 9.3 | 同梱の既定の設定 | application.yml | `letsgofishing.comparison.*` の既定値 | – |
 | 9.4 | 不正な設定は起動時にエラー | ComparisonProperties | `@Validated`、`@AssertTrue` | – |
 | 9.5 | 再起動で反映 | application.yml | `spring.config.import: optional:file:./config/comparison.yml` | – |
+| 9.6 | 日中に列がない設定は起動時にエラー | ComparisonProperties、TimeSlotSelector、DisplaySettings | `Display.isDaytimeSlotForEveryInterval`、`TimeSlotSelector.hasDaytimeSlot` | – |
 | 10.1 | 一覧の近くの出典（重複なし） | CompareSpotsService、table.html | `ComparisonTable.attributions` | – |
 | 10.2 | フッターの出典を省かない | layout.html（core） | 共通レイアウトをそのまま使う | – |
 | 11.1 | 枠を先に出し読み込み中を示す | ComparisonController、page.html | `hx-trigger="load"`、`.htmx-indicator` | 比較画面を開く |
@@ -342,7 +352,7 @@ flowchart TB
 |---|---|---|---|---|---|
 | CompareSpotsUseCase | 公開 API | 選択の解釈と比較一覧の提供 | 1.1〜1.4、2.1〜2.9、11.2、11.3 | – | Service |
 | SelectionResolver・ComparableDates | domain | 選択の解釈、比較できる日付 | 2.1、2.2、2.8、2.9 | – | Service |
-| TimeSlotSelector | domain | 列にする時刻 | 2.3〜2.6 | DisplaySettings (P0) | Service |
+| TimeSlotSelector | domain | 列にする時刻、日中に列があるかの判定 | 2.3〜2.6、9.6 | DisplaySettings (P0) | Service |
 | WindRelationRule | domain | 風向と海側の方位の関係 | 3.2、5.3 | – | Service |
 | TideMovementRule | domain | 潮位の動き、満干・日の出入りの前後 | 3.1、4.2、5.8、5.10 | – | Service |
 | ReferenceScorer | domain | 参考スコアと根拠 | 5.1〜5.11、6.2〜6.4、7.1〜7.3、8.2 | ScoringParameters (P0) | Service |
@@ -351,7 +361,7 @@ flowchart TB
 | SpotSourceAdapter | adapter/out | spots から比較対象を写す | 1.1、1.6 | FindSpotsUseCase (P0) | Service |
 | ConditionsSourceAdapter | adapter/out | conditions から条件データを写す | 7.4、全般 | MarineConditionsUseCase (P0) | Service |
 | ComparisonController | adapter/in/web | 枠と一覧の部分 HTML | 1.3〜1.6、2.7〜2.9、3.3〜3.7、4.1〜4.6、6.1、6.5、8.x、10.1、11.1、11.4 | CompareSpotsUseCase (P0) | API |
-| ComparisonProperties・ComparisonConfig | config | 設定の検証と組み立て、ナビゲーション | 1.5、2.6、9.1〜9.5 | – | State |
+| ComparisonProperties・ComparisonConfig | config | 設定の検証と組み立て、ナビゲーション | 1.5、2.6、9.1〜9.6 | TimeSlotSelector (P1) | State |
 
 ### comparison の公開 API
 
@@ -547,13 +557,15 @@ public record Attribution(String text, URI link, @Nullable String license) {}
 
 | 項目 | 内容 |
 |---|---|
-| 役割 | 選んだ日付の列の時刻を決める |
-| 要件 | 2.3〜2.6 |
+| 役割 | 選んだ日付の列の時刻を決める。日中に列があるかを判定する |
+| 要件 | 2.3〜2.6、9.6 |
 
 - `select(LocalDate date, TimeInterval interval, TimeRange range, DisplaySettings display) → List<ZonedDateTime>`
 - 候補は 0 時から 23 時までのうち、時が `interval.hours()` の倍数のもの（3 時間ごとなら 0、3、…、21 時）。`DAYTIME` は、時刻が日中の開始以上・終了以下のものだけ（例: 5:00〜19:00 なら 5〜19 時。3 時間ごとなら 6、9、12、15、18 時）
 - 時刻の昇順。Asia/Tokyo（夏時間がないので 1 日は常に 24 時間）
-- `DisplaySettings(int maxSpots, LocalTime daytimeStart, LocalTime daytimeEnd, int maxConcurrentRequests)`: 表示の設定を素の Java で持つ（`daytimeStart` < `daytimeEnd`、ほかは 1 以上。違えば `IllegalArgumentException`）
+- `hasDaytimeSlot(TimeInterval interval, LocalTime daytimeStart, LocalTime daytimeEnd) → boolean`: その表示間隔の候補のうち、日中（開始以上・終了以下）に入るものが 1 つ以上あるか。`select` と同じ候補と同じ日中の判定（private の共通のメソッド）を使い、列の選び方の正本を 1 か所にする（要件 9.6）。`DisplaySettings` を受け取らないのは、`DisplaySettings` の不変条件と設定の検証の両方から、作る前の値で呼ぶため
+  - 例: 07:00〜08:00 は 1 時間ごとで 7・8 時があり、3 時間ごとでなし。07:10〜07:50 はどちらもなし。08:30〜09:00・09:00〜09:30 はどちらも 9 時（境目を含む）
+- `DisplaySettings(int maxSpots, LocalTime daytimeStart, LocalTime daytimeEnd, int maxConcurrentRequests)`: 表示の設定を素の Java で持つ（`daytimeStart` < `daytimeEnd`、`TimeInterval` のすべての値で `hasDaytimeSlot` が真、ほかは 1 以上。違えば `IllegalArgumentException`）。不変条件にも持つので、`TimeRange.DAYTIME` の `select` は空の一覧を返さない
 
 #### WindRelationRule
 
@@ -787,12 +799,15 @@ public interface ConditionsSource {
 
 - `@Validated @ConfigurationProperties("letsgofishing.comparison")` の `record`。入れ子は構成要素に `@Valid @NotNull`。種別・潮回りごとの値は、列挙の値ごとの構成要素を持つ `record`（`breakwater`・`rocky`・`surf`、`ooshio`…`wakashio`）にし、欠けた値がその項目名でエラーになるようにする
 - 誤りがあれば起動を失敗させ、Spring Boot の起動時のエラーの報告に不正な項目名（例: `letsgofishing.comparison.scoring.wind-speed.thresholds[1].below`）を出す（要件 9.4、error-handling.md「設定の誤りは起動時に止める」）
+- 日中に列がない設定（要件 9.6）は、`Display` の関係の検査 `@AssertTrue(message = "daytime-start and daytime-end must include a time slot for every interval") isDaytimeSlotForEveryInterval()` で止める。`TimeInterval.values()` のすべてで `TimeSlotSelector.hasDaytimeSlot` が真であること。項目名は報告に `letsgofishing.comparison.display.daytimeSlotForEveryInterval` と出て、理由の文に `daytime-start`・`daytime-end` が出る（既存の `isDaytimeStartBeforeEnd` と同じ形）
+  - どちらかが未設定、または開始が終了より前でなければ真を返し、その項目の検証と `isDaytimeStartBeforeEnd` に任せる（1 つの誤りに 2 つのエラーを出さない）
+  - 表示間隔の全値を回すので、表示間隔を足しても検証の漏れが起きない
 - `toScoringParameters()`・`toDisplaySettings()` で素の Java の値にしてユースケースに渡す
 
 | キー（`letsgofishing.comparison.`） | 既定値 | 検証 | 要件 |
 |---|---|---|---|
 | `display.max-spots` | `10` | 1 以上 50 以下 | 1.4、9.2 |
-| `display.daytime-start` / `daytime-end` | `05:00` / `19:00` | 開始 < 終了 | 2.6、9.2 |
+| `display.daytime-start` / `daytime-end` | `05:00` / `19:00` | 開始 < 終了。どの表示間隔でも日中に列が 1 つ以上ある | 2.6、9.2、9.6 |
 | `display.max-concurrent-requests` | `3` | 1 以上 10 以下 | 11.2、9.2 |
 | `scoring.base-score` | `50` | 0 以上 100 以下 | 5.1 |
 | `scoring.wind-speed` | 3 未満 +15、5 未満 +5、7 未満 −5、10 未満 −20、以上 −35 | しきい値が正で昇順、点数が非増加 | 5.2 |
@@ -869,7 +884,7 @@ public interface ConditionsSource {
 | ソースの欠け・代替・古いデータ | 条件データの取得状態のまま | 行の警告（要件 4.3、4.6、8.3、8.4） | 出さない（conditions が出す） |
 | 比較対象の読み取りの失敗（spots の DB） | 例外のまま上げる | core のエラーの部分 HTML を一覧の位置に（要件 11.4） | ERROR（core の共通のハンドラ） |
 | 通信の失敗（応答なし） | – | core の `htmx-setup.js` が一覧の位置にメッセージと再読み込み（要件 11.4） | – |
-| 設定の誤り | 起動を失敗させる | – | ERROR（不正な項目名、要件 9.4） |
+| 設定の誤り（日中に列がない設定を含む） | 起動を失敗させる | – | ERROR（不正な項目名、要件 9.4、9.6） |
 
 - 比較画面は業務例外を投げないので、comparison の `@ControllerAdvice` は作らない
 
@@ -880,7 +895,8 @@ public interface ConditionsSource {
 
 ### 単体テスト（Spring を起動しない）
 - `SelectionResolver`・`ComparableDates`: 4 日の範囲（2.1）、指定がなければ翌日・1 時間ごと・日中（2.2）、昨日・4 日後・読めない日付・未知の `interval`・`range` をそれぞれ既定値にして `invalidFields` に入れる（2.9）、指定がないだけなら `invalidFields` は空
-- `TimeSlotSelector`: 1 時間ごと × 終日で 24 列、3 時間ごと × 終日で 0〜21 時の 8 列、日中の境目（開始・終了の時刻を含む）、3 時間ごと × 日中（2.3〜2.6）
+- `TimeSlotSelector`: 1 時間ごと × 終日で 24 列、3 時間ごと × 終日で 0〜21 時の 8 列、日中の境目（開始・終了の時刻を含む）、3 時間ごと × 日中（2.3〜2.6）。`hasDaytimeSlot` は 07:00〜08:00 × 3 時間ごと・07:10〜07:50 × 1 時間ごとで偽、境目（08:30〜09:00、09:00〜09:30）× 両方の表示間隔で真、どの組み合わせでも `select(…, DAYTIME, …)` が空でないことと一致する（9.6）
+- `DisplaySettings`: 既存の不変条件に加え、07:00〜08:00 で `IllegalArgumentException`（3 時間ごとで列がない、9.6）
 - `WindRelationRule`・`CompassPoint`: 海側 180° に対し風向 180° は向かい風・0° は追い風・90° は横風、角度の境目ちょうど、0°/360° をまたぐ差（350° と 10°）、16 方位の境目（3.1、3.2、5.3）
 - `TideMovementRule`: 満潮・干潮の前後の時間の内外、上げ・下げ、日付の境目（0 時台・23 時台を前後の日の満干で決める）、最後の満干より後、満干なしで `null`（3.1、4.2、5.8）
 - `ReferenceScorer`: 項目ごとに 5.2〜5.10 の点数、種別ごとの重みと丸め、風速の下限未満は 0 点、欠けた項目はデータなし・欠けの印（7.1、7.2）、3 つとも欠けたら算出不可（7.3）、合計が 100 超・0 未満で範囲に収めて `clamped`（6.4）、遠方の予報地点の印（8.2）、最大の加点・減点（同点は項目の順、6.2）、同じ入力を 2 回で同じ結果（5.11）
@@ -892,7 +908,7 @@ public interface ConditionsSource {
 - `SpotSourceAdapterTest`: `SpotView` の写しと順、`SpotType` の全値が同じ名前の値に写る
 - `ComparisonControllerTest`（`@WebMvcTest`、ユースケースはモック）: 枠に選択の操作・後からの読み込みの要素・参考値の表示（2.1、6.1、11.1）、不正な値でも 200 で告知（2.9）、一覧に `HX-Replace-Url`（2.7）、名前と種別（1.2）、0 件の案内と `/spots` へのリンク（1.3）、残りの件数（1.4）、「—」・「データなし」・「算出不可」・欠けの印（3.7、4.6、7.2、7.3）、天気の表示名と数値への後退（3.3、3.4）、基準面・代替の理由・推定（4.1、4.3）、警告の文と距離・取得時刻（8.1、8.3、8.4）、詳細の Popover と根拠の表（3.6、6.3、6.4）、出典（10.1）、編集の操作がない（1.6）
 - `ComparisonMessagesTest`: 列挙の全値（`SpotType` 以外の写しも含む）と、天気コードの一覧（0〜99 の 29 個）に文言がある
-- `ComparisonPropertiesTest`（`ApplicationContextRunner` と `ConfigDataApplicationContextInitializer`）: 同梱の既定値で起動できる（9.3）、必須の欠落・型の誤り・範囲外・しきい値の順序の誤り・種別の欠けで起動に失敗し、項目名がエラーに出る（9.4）、`config/comparison.yml` があれば優先される（9.5）
+- `ComparisonPropertiesTest`（`ApplicationContextRunner` と `ConfigDataApplicationContextInitializer`）: 同梱の既定値で起動できる（9.3）、必須の欠落・型の誤り・範囲外・しきい値の順序の誤り・種別の欠けで起動に失敗し、項目名がエラーに出る（9.4）、`config/comparison.yml` があれば優先される（9.5）、日中に列がない設定（07:00〜08:00、07:10〜07:50、22:00〜23:59）で起動に失敗し、`display.daytimeSlotForEveryInterval` と `daytime-start`・`daytime-end` がエラーに出る・境目の設定（08:30〜09:00、09:00〜09:30）で起動できる・開始が終了より前でない設定では既存の `daytimeStartBeforeEnd` だけが出る（9.6）
 - `ModularityTest`: comparison の許可する依存が `core`・`spots::query`・`conditions::query` だけ。`HexagonalArchitectureTest`（他モジュールの型は `adapter.out.<モジュール名>` だけ）はそのまま通る
 - `ComparisonApplicationIntegrationTest`（全体の起動、Testcontainers、外部 API の接続先をテスト内のループバックの HTTP サーバーに向ける）: 釣り場を 2 件登録し、`/comparison/table` が 2 行を返す。2 回目の表示（日付を変えて）で外部への要求が増えない（11.3）
 
@@ -916,3 +932,7 @@ public interface ConditionsSource {
 
 ## 人向けの文書（docs）
 - `docs/operations/comparison-settings.md` を新しく作る: 設定ファイルの場所（`./config/comparison.yml`）、キーと既定値と検証の一覧、しきい値の段の書き方（リストは丸ごと置き換わる）、起動時のエラーの読み方、再起動で反映すること
+- 改訂（#30）: キーの表の `display.daytime-end` の検証に「どの表示間隔でも日中に列が 1 つ以上ある」を足し、項目どうしの関係の検査の表に `display.daytimeSlotForEveryInterval` の行（理由の文と直し方: 日中に 3 時間の倍数の時を 1 つ以上含める）を足す
+
+## 改訂履歴
+- 2026-12-24（#30）: 要件 9.6 を反映した。`TimeSlotSelector.hasDaytimeSlot` を列の選び方の正本とし、`ComparisonProperties.Display` の関係の検査と `DisplaySettings` の不変条件から使う。新しいファイル・依存・設定キーはない

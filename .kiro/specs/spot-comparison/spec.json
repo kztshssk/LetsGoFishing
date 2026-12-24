@@ -1,21 +1,21 @@
 {
   "feature_name": "spot-comparison",
   "created_at": "2026-12-08T12:52:11Z",
-  "updated_at": "2026-12-24T00:00:00Z",
+  "updated_at": "2026-12-24T13:00:00Z",
   "language": "ja",
-  "phase": "requirements-generated",
+  "phase": "tasks-generated",
   "approvals": {
     "requirements": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "design": {
       "generated": true,
-      "approved": false
+      "approved": true
     },
     "tasks": {
       "generated": true,
-      "approved": false
+      "approved": true
     }
   },
   "ready_for_implementation": false

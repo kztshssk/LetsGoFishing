@@ -265,6 +265,31 @@
 - **日付の変わり目**: 0 時をまたいで開いたままの画面から切り替えると、比較できる日付が前日を含む。一覧の要求ごとに選択を解釈し直し、範囲外なら既定値に置き換えて示す（要件 2.9）
 - **応答の大きさ**: セルの詳細を一覧に含めるので、10 釣り場 × 24 列で数百 KB になる。表示上限の既定（10）で抑える
 
+## 改訂の設計（2026-12-24、#30、要件 9.6、/kiro-spec-design）
+
+### 概要
+- 種類: 既存の spec の拡張（軽い調査）。新しいライブラリ・外部の接続・設定キーはない
+- 参照したスキルと指針: kiro-spec-design の `design-discovery-light.md`（拡張点と既存の型の確認）、`design-synthesis.md`、`design-review-gate.md`
+
+### 調査
+- `ComparisonProperties.Display.isDaytimeStartBeforeEnd`（`@AssertTrue`）が、項目どうしの関係の検査の既存の型。報告には `display.daytimeStartBeforeEnd` の名前と、理由の文の設定キー（`daytime-start`・`daytime-end`）が出る。`docs/operations/comparison-settings.md` はこの形で読み方を説明している
+- `TimeSlotSelector.select` の候補は「時が `interval.hours()` の倍数」、日中は「開始以上・終了以下」。列が 0 個になるのは、この 2 つの条件を同時に満たす正時がないとき（例: 07:00〜08:00 × 3 時間ごと）
+- `DisplaySettings` は設定の検証と同じ不変条件（開始 < 終了）を `IllegalArgumentException` で重ねて持つ。テストで `DisplaySettings` を作る箇所はすべて 05:00〜19:00 など列のある日中で、不変条件を足しても壊れない
+
+### 判断: 列があるかの判定は `TimeSlotSelector` に置き、設定の検証と不変条件から使う
+- 選択肢: (A) `ComparisonProperties` の中で倍数と範囲を計算し直す、(B) `TimeSlotSelector.select` を仮の日付で呼んで空かを見る、(C) `TimeSlotSelector.hasDaytimeSlot(interval, start, end)` を足す
+- 採用: C。A は列の選び方の正本が 2 つになり、選び方を変えたときに検証だけずれる。B は `DisplaySettings` を作る必要があり、作る前の値（未検証の `maxSpots` など）を検証する場面で使えない
+- 表示間隔は `TimeInterval.values()` を回す（一般化: 「どの表示間隔でも」を値の列挙に任せ、表示間隔を足しても漏れない）
+
+### 判断: 開始が終了より前でないときは、新しい検査を通す
+- 1 つの誤りに 2 つのエラーを出すと、運用者が直す項目を取り違える。既存の検査（未設定は個別の検証に任せる）と同じ方針
+
+### 単純化
+- 新しいコンポーネント・ファイル・設定キーは作らない。`@Constraint` の独自の注釈も作らない（使う場所が 1 つで、既存の `@AssertTrue` の型で足りる）
+
+### リスク
+- 既存の運用者の設定が、更新後に起動しなくなることがある（日中が短い設定）。それが要件 9.6 の目的なので、`docs/operations/comparison-settings.md` に検証と直し方を書いて対処する
+
 ## 参照（設計）
 - [htmx: hx-replace-url](https://htmx.org/attributes/hx-replace-url/)、[htmx: History Support](https://htmx.org/docs/#history)、[htmx: Lazy Loading](https://htmx.org/examples/lazy-load/)
 - [Spring Boot: Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html)
