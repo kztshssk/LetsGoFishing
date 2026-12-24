@@ -37,7 +37,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.support.SpringFactoriesLoader;
 import org.springframework.core.io.support.SpringFactoriesLoader.ArgumentResolver;
 
-/// `letsgofishing.comparison.*` の既定値と起動時の検証（spot-comparison 要件 9.1〜9.5、design「ComparisonProperties」）。DB は使わない。
+/// `letsgofishing.comparison.*` の既定値と起動時の検証（spot-comparison 要件 9.1〜9.6、design「ComparisonProperties」）。DB は使わない。
 class ComparisonPropertiesTest {
 
     private static final String PREFIX = "letsgofishing.comparison.";
@@ -345,6 +345,35 @@ class ComparisonPropertiesTest {
         withApplicationYml
                 .withPropertyValues(PREFIX + "display.daytime-start=" + start, PREFIX + "display.daytime-end=" + end)
                 .run(context -> assertFailsNaming(context, PREFIX + "display"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"07:00, 08:00", "07:10, 07:50", "22:00, 23:59"})
+    void 日中に列がない表示間隔があれば起動せず日中の開始と終了の項目名を示す(String start, String end) {
+        withApplicationYml
+                .withPropertyValues(PREFIX + "display.daytime-start=" + start, PREFIX + "display.daytime-end=" + end)
+                .run(context -> assertFailsNaming(
+                        context, PREFIX + "display.daytimeSlotForEveryInterval", "daytime-start", "daytime-end"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"08:30, 09:00", "09:00, 09:30"})
+    void どの表示間隔でも日中の境目に列があれば起動する(String start, String end) {
+        withApplicationYml
+                .withPropertyValues(PREFIX + "display.daytime-start=" + start, PREFIX + "display.daytime-end=" + end)
+                .run(context -> assertThat(context).hasNotFailed());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"19:00, 19:00", "20:00, 19:00", "05:00, 04:59"})
+    void 日中の開始が終了より前でなければ開始と終了の順の誤りだけを示す(String start, String end) {
+        withApplicationYml
+                .withPropertyValues(PREFIX + "display.daytime-start=" + start, PREFIX + "display.daytime-end=" + end)
+                .run(context -> {
+                    assertFailsNaming(context, PREFIX + "display.daytimeStartBeforeEnd");
+                    assertThat(failureReport(context.getStartupFailure()))
+                            .doesNotContain("daytimeSlotForEveryInterval");
+                });
     }
 
     @Test

@@ -6,7 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 
-/// 表示の設定の不変条件（日中の開始 < 終了、上限が 1 以上）を確かめる（spot-comparison design「TimeSlotSelector」）。
+/// 表示の設定の不変条件（日中の開始 < 終了、どの表示間隔でも日中に列がある、上限が 1 以上）を確かめる
+/// （spot-comparison design「TimeSlotSelector」、spot-comparison 要件 9.6）。
 class DisplaySettingsTest {
 
     private static final LocalTime START = LocalTime.of(5, 0);
@@ -48,5 +49,14 @@ class DisplaySettingsTest {
         assertThatThrownBy(() -> new DisplaySettings(10, END, START, 3))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("daytimeStart");
+    }
+
+    @Test
+    void どれかの表示間隔で日中に列がなければ例外にする() {
+        // 07:00〜08:00 は 1 時間ごとなら 7・8 時があるが、3 時間ごとでは 1 つもない
+        assertThatThrownBy(() -> new DisplaySettings(10, LocalTime.of(7, 0), LocalTime.of(8, 0), 3))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("daytimeStart")
+                .hasMessageContaining("daytimeEnd");
     }
 }

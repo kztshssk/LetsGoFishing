@@ -1,6 +1,7 @@
 package com.letsgofishing.comparison.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.letsgofishing.comparison.TimeInterval;
 import com.letsgofishing.comparison.TimeRange;
@@ -10,8 +11,11 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-/// 列にする時刻を、表示間隔と表示範囲の組み合わせと日中の境目で確かめる（spot-comparison 要件 2.3〜2.6）。
+/// 列にする時刻を、表示間隔と表示範囲の組み合わせと日中の境目で確かめる（spot-comparison 要件 2.3〜2.6）。日中に列があるかの判定が
+/// 列の選び方と一致することも確かめる（spot-comparison 要件 9.6）。
 class TimeSlotSelectorTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -72,6 +76,52 @@ class TimeSlotSelectorTest {
             assertThat(slot.toLocalDate()).isEqualTo(DATE);
             assertThat(slot.getMinute()).isZero();
         });
+    }
+
+    @ParameterizedTest
+    @CsvSource({"07:00, 08:00, EVERY_THREE_HOURS", "07:10, 07:50, HOURLY", "07:10, 07:50, EVERY_THREE_HOURS"})
+    void 日中に表示間隔の倍数の時が入らなければ列がないと判定する(LocalTime start, LocalTime end, TimeInterval interval) {
+        assertThat(TimeSlotSelector.hasDaytimeSlot(interval, start, end)).isFalse();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "07:00, 08:00, HOURLY",
+        "08:30, 09:00, HOURLY",
+        "08:30, 09:00, EVERY_THREE_HOURS",
+        "09:00, 09:30, HOURLY",
+        "09:00, 09:30, EVERY_THREE_HOURS"
+    })
+    void 日中の開始と終了の時刻ちょうどの時も列があると判定する(LocalTime start, LocalTime end, TimeInterval interval) {
+        assertThat(TimeSlotSelector.hasDaytimeSlot(interval, start, end)).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "07:00, 08:00",
+        "07:10, 07:50",
+        "08:30, 09:00",
+        "09:00, 09:30",
+        "05:00, 19:00",
+        "05:30, 18:30",
+        "00:00, 23:59",
+        "21:01, 23:59"
+    })
+    void 列があるかの判定は日中の列の選び方が空でないことと一致する(LocalTime start, LocalTime end) {
+        boolean everyInterval = true;
+        for (TimeInterval interval : TimeInterval.values()) {
+            everyInterval &= TimeSlotSelector.hasDaytimeSlot(interval, start, end);
+        }
+        if (!everyInterval) {
+            // 列がない表示間隔があれば表示の設定を作れないので、select は呼べない（不変条件で防ぐ）
+            assertThatThrownBy(() -> display(start, end)).isInstanceOf(IllegalArgumentException.class);
+            return;
+        }
+        DisplaySettings display = display(start, end);
+        for (TimeInterval interval : TimeInterval.values()) {
+            List<ZonedDateTime> slots = TimeSlotSelector.select(DATE, interval, TimeRange.DAYTIME, display);
+            assertThat(TimeSlotSelector.hasDaytimeSlot(interval, start, end)).isEqualTo(!slots.isEmpty());
+        }
     }
 
     private static DisplaySettings display(LocalTime daytimeStart, LocalTime daytimeEnd) {

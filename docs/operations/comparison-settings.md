@@ -33,7 +33,7 @@
 |---|---|---|
 | `display.max-spots` | `10` | 整数、1 以上 50 以下。表示上限（一覧に出す釣り場数） |
 | `display.daytime-start` | `"05:00"` | 時刻（`HH:mm`）。表示範囲「日中」の開始 |
-| `display.daytime-end` | `"19:00"` | 時刻（`HH:mm`）。表示範囲「日中」の終了。開始より後 |
+| `display.daytime-end` | `"19:00"` | 時刻（`HH:mm`）。表示範囲「日中」の終了。開始より後。どの表示間隔でも日中に列が 1 つ以上ある |
 | `display.max-concurrent-requests` | `3` | 整数、1 以上 10 以下。同時に条件データを要求する釣り場数の上限 |
 
 - `max-concurrent-requests` を上げるときは、conditions の DB 接続の使い方（1 件あたり最大 3）と接続プールの大きさを確かめる
@@ -143,6 +143,7 @@ Update your application's configuration
 | 項目名の末尾 | 理由（`Reason:`） | 直し方 |
 |---|---|---|
 | `display.daytimeStartBeforeEnd` | `daytime-start must be before daytime-end` | 日中の開始を終了より前にする |
+| `display.daytimeSlotForEveryInterval` | `daytime-start and daytime-end must include a time slot for every interval` | 日中に 3 時間の倍数の時（`00:00`・`03:00`・…・`21:00`）を 1 つ以上含める。3 時間ごとの列はその時刻だけなので、含まないと列が 0 個になる |
 | `….thresholdsAscending` | `thresholds[].below must be in strictly ascending order` | その段の `below` を昇順にする |
 | `….pointsNonIncreasing` | `thresholds[].points and points-at-or-above must not increase` | 風速・降水量の点数を、段の順に増えないようにする |
 | `….thresholds[n].belowFinite` | `below must be finite` | `below` に `.inf`・`.nan` を書かない |

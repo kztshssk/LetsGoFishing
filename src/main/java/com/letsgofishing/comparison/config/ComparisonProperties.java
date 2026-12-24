@@ -2,10 +2,12 @@ package com.letsgofishing.comparison.config;
 
 import com.letsgofishing.comparison.SpotType;
 import com.letsgofishing.comparison.TidePhase;
+import com.letsgofishing.comparison.TimeInterval;
 import com.letsgofishing.comparison.domain.DisplaySettings;
 import com.letsgofishing.comparison.domain.ScoringParameters;
 import com.letsgofishing.comparison.domain.ScoringParameters.WindDirectionScoring;
 import com.letsgofishing.comparison.domain.ThresholdScale;
+import com.letsgofishing.comparison.domain.TimeSlotSelector;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -16,6 +18,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -54,7 +57,7 @@ public record ComparisonProperties(
     ///
     /// @param maxSpots 表示上限。1 以上 50 以下（spot-comparison 要件 1.4）
     /// @param daytimeStart 表示範囲「日中」の開始の時刻（`HH:mm`、spot-comparison 要件 2.6）
-    /// @param daytimeEnd 表示範囲「日中」の終了の時刻。開始より後
+    /// @param daytimeEnd 表示範囲「日中」の終了の時刻。開始より後で、どの表示間隔でも日中に列が 1 つ以上ある（spot-comparison 要件 9.6）
     /// @param maxConcurrentRequests 同時に要求する釣り場数の上限。1 以上 10 以下（spot-comparison 要件 11.2）
     public record Display(
             @NotNull @Min(1) @Max(50) Integer maxSpots,
@@ -66,6 +69,19 @@ public record ComparisonProperties(
         @AssertTrue(message = "daytime-start must be before daytime-end")
         public boolean isDaytimeStartBeforeEnd() {
             return daytimeStart == null || daytimeEnd == null || daytimeStart.isBefore(daytimeEnd);
+        }
+
+        /// どの表示間隔でも、日中に列になる時刻が 1 つ以上ある（列が 0 個の一覧を出さない。spot-comparison 要件 9.6）。
+        /// 表示間隔の全値を確かめるので、表示間隔を足しても検証が漏れない。
+        /// どちらかが未設定か、開始が終了より前でなければ、その項目の検証と [#isDaytimeStartBeforeEnd()] に任せる
+        /// （1 つの誤りに 2 つのエラーを出さない）。
+        @AssertTrue(message = "daytime-start and daytime-end must include a time slot for every interval")
+        public boolean isDaytimeSlotForEveryInterval() {
+            if (daytimeStart == null || daytimeEnd == null || !daytimeStart.isBefore(daytimeEnd)) {
+                return true;
+            }
+            return Arrays.stream(TimeInterval.values())
+                    .allMatch(interval -> TimeSlotSelector.hasDaytimeSlot(interval, daytimeStart, daytimeEnd));
         }
 
         DisplaySettings toDisplaySettings() {

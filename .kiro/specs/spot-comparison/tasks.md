@@ -163,6 +163,24 @@
   - `./gradlew generateGlossaryDocs` と `./gradlew architectureDocs` で生成し直し、生成した構成図に comparison から `core`・`spots`・`conditions` への依存が描かれ、文書のキーと既定値が `application.yml` と一致する
   - _Requirements: 9.1, 9.3, 9.5_
 
+- [x] 7. 改訂（#30）: 日中に列が 0 個になる設定を起動時に止める
+- [x] 7.1 日中に列があるかの判定を作り、表示の設定の不変条件にする
+  - 列にする時刻の選び方に、表示間隔と日中の開始・終了の時刻から、日中に入る候補の時刻が 1 つ以上あるかの判定を足す。表示の設定を受け取らず、作る前の値で呼べる形にする
+  - 列の選び方と同じ候補（表示間隔の倍数の時）と同じ日中の判定（開始以上・終了以下）を 1 か所の共通の処理にまとめ、選び方と判定がずれないようにする
+  - 表示の設定の不変条件に「どの表示間隔でも日中に列がある」を足し、違えば `IllegalArgumentException` にする。表示間隔は列挙の全値を回す
+  - 単体テストで、07:00〜08:00 × 3 時間ごと・07:10〜07:50 × 1 時間ごとで偽、境目（08:30〜09:00、09:00〜09:30）× 両方の表示間隔で真、どの組み合わせでも判定が日中の列の選び方の結果が空でないことと一致し、表示の設定を 07:00〜08:00 で作ると例外になることを確かめられる。既存のテストは変えずに `./gradlew test` が通る
+  - _Boundary: TimeSlotSelector, DisplaySettings_
+  - _Requirements: 9.6_
+
+- [x] 7.2 設定の検証に日中の列の検査を足し、運用の文書に書く
+  - 表示の設定の関係の検査を足し、どの表示間隔でも 7.1 の判定が真であることを確かめる。報告に `letsgofishing.comparison.display.daytimeSlotForEveryInterval` と、理由の文に `daytime-start`・`daytime-end` が出るようにする（既存の開始 < 終了の検査と同じ形）
+  - 開始・終了のどちらかが未設定か、開始が終了より前でないときは検査を通し、1 つの誤りに 2 つのエラーを出さない
+  - `docs/operations/comparison-settings.md` のキーの表の `display.daytime-end` の検証に「どの表示間隔でも日中に列が 1 つ以上ある」を足し、項目どうしの関係の検査の表に `display.daytimeSlotForEveryInterval` の行（理由の文と直し方: 日中に 3 時間の倍数の時を 1 つ以上含める）を足す
+  - 設定のテストで、07:00〜08:00・07:10〜07:50・22:00〜23:59 で起動に失敗し項目名と `daytime-start`・`daytime-end` がエラーに出る、境目（08:30〜09:00、09:00〜09:30）で起動できる、開始が終了より前でない設定では既存の `daytimeStartBeforeEnd` だけが出ることを確かめられ、`./gradlew test` が通る
+  - _Boundary: ComparisonProperties_
+  - _Depends: 7.1_
+  - _Requirements: 9.4, 9.6_
+
 ## Implementation Notes
 - 1.2: `ScoringParameters.WindDirectionScoring` は向かい風 ≤ 0・追い風 ≥ 0 をコンストラクタで確かめない。範囲・符号の検証は 5.1 の `ComparisonProperties` で必ず行う
 - 1.2: 表示上限と同時に要求する釣り場数の上限の用語集の `code`（`config:` キー）は 5.1 で書く
