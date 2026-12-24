@@ -194,4 +194,4 @@
 - 6.1: `ComparisonApplicationIntegrationTest`（アプリ全体の起動、ナビゲーションの検査）は 6.1 で作った。6.2 の結合テストはこのクラスに足す
 - 6.2: 外部 API の偽物（FakeUpstream）は conditions の結合テストの private な入れ子クラスを写した。3 つ目の使い手が出たらテスト用の共通部品に抜き出す。同じ観測地点の潮位表は、初回の並行取得で 1〜2 回取られる（conditions のふるまい）
 - 6.3: 5.4 の枠の告知（最初の読み込みでは残り、選択の操作で消える）と `#comparison-status` の入れ子の oob は、`ComparisonE2ETest` でブラウザの動きとして確かめた
-- 6.4: Spring Modulith の Documenter は生成のたびに `components.puml` の `Rel` 行の順が変わることがある（中身は同じ）。生成し直して順だけの差分が出たら戻してよい
+- 6.4: Spring Modulith の Documenter は生成のたびに `components.puml` の `Rel` 行の順が変わることがあるが、#39 で `generateArchitectureDocs` の後処理が連続する `Rel` 行を文字列の昇順に並べるようにしたので、順だけの差分は出ない。生成し直して差分が出たら、コード（モジュールの依存）の変化として確かめ、戻さない
