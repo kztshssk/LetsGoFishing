@@ -3,7 +3,7 @@
 [目的: 少人数向けのアプリを、低コストで、同じ手順を繰り返せる形で AWS に出す]
 
 > 新規プロジェクトのため、ここに書くのは採用予定の方針。インフラのコードを書き始めたら実態と同期する。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0010](../../docs/adr/0010-ecs-fargate.md)、[ADR-0011](../../docs/adr/0011-rds-postgresql-single-az.md)、[ADR-0012](../../docs/adr/0012-no-nat-gateway.md)、[ADR-0013](../../docs/adr/0013-cloudfront-default-domain-vpc-origin.md)、[ADR-0014](../../docs/adr/0014-no-staging-environment.md)、[ADR-0016](../../docs/adr/0016-flyway-backward-compatible-migration.md)、[ADR-0017](../../docs/adr/0017-playwright-e2e-for-map-ui.md)、[ADR-0018](../../docs/adr/0018-architecture-docs-as-code-modulith-documenter.md)、[ADR-0023](../../docs/adr/0023-compare-architecture-docs-without-svg.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0010](../../docs/adr/0010-ecs-fargate.md)、[ADR-0011](../../docs/adr/0011-rds-postgresql-single-az.md)、[ADR-0012](../../docs/adr/0012-no-nat-gateway.md)、[ADR-0013](../../docs/adr/0013-cloudfront-default-domain-vpc-origin.md)、[ADR-0014](../../docs/adr/0014-no-staging-environment.md)、[ADR-0016](../../docs/adr/0016-flyway-backward-compatible-migration.md)、[ADR-0017](../../docs/adr/0017-playwright-e2e-for-map-ui.md)、[ADR-0018](../../docs/adr/0018-architecture-docs-as-code-modulith-documenter.md)、[ADR-0023](../../docs/adr/0023-compare-architecture-docs-without-svg.md)、[ADR-0025](../../docs/adr/0025-comparison-settings-via-environment-variables.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 基本の考え方
 
@@ -76,6 +76,7 @@ master へのマージ: テスト → イメージのビルド → ECR へ push 
 ## 設定と秘密情報
 
 - 設定は環境変数で渡す。秘密情報をリポジトリ、イメージ、CDK のコードに書かない
+- 比較画面の設定（`letsgofishing.comparison.*`）も、本番ではタスク定義の環境変数で既定値を上書きする。`./config/comparison.yml` はローカル用（ADR-0025）
 - RDS のパスワードは RDS が管理するシークレット（Secrets Manager）に置き、ECS のタスク定義の `secrets` で注入する
 - 必須の設定値は `@ConfigurationProperties` の検証で起動時に確かめ、足りなければ起動を失敗させる
 
