@@ -4,9 +4,11 @@ import com.letsgofishing.spots.DuplicateSpotNameException;
 import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotStorageException;
 import com.letsgofishing.spots.application.SpotRepository;
+import com.letsgofishing.spots.domain.SeawardBearings;
 import com.letsgofishing.spots.domain.Spot;
 import com.letsgofishing.spots.domain.SpotName;
 import com.letsgofishing.spots.domain.TideStationCode;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
@@ -20,6 +22,8 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li>読み出した行は {@link Spot#restore} でドメインに戻す（業務ルールは再検査しない）
+ *   <li>方位は新しい列 {@code seaward_bearings_deg} だけから読む。保存では新しい列に値の小さい順の配列を、古い列
+ *       {@code seaward_bearing_deg} に最も小さい方位を書く（旧バージョンのタスクが読めるようにする）
  *   <li>保存は {@code saveAndFlush} で SQL をすぐに流し、一意制約の違反をこのアダプタの中で業務例外に変える
  *   <li>読み出しの失敗は変換しない（想定外の失敗として共通のハンドラで扱う）
  * </ul>
@@ -96,8 +100,7 @@ public class SpotPersistenceAdapter implements SpotRepository {
                 entity.getLatitude(),
                 entity.getLongitude(),
                 entity.getSpotType(),
-                // 新しい列の読み書きは別のタスクで足す。それまでは古い列の方位を 1 つの並びとして復元する
-                List.of((int) entity.getSeawardBearingDeg()),
+                toDegrees(entity.getSeawardBearingsDeg()),
                 entity.getMemo(),
                 entity.isComparisonTarget(),
                 entity.getTideStationCode());
@@ -105,15 +108,33 @@ public class SpotPersistenceAdapter implements SpotRepository {
 
     private static SpotJpaEntity toEntity(Spot spot) {
         TideStationCode tideStationCode = spot.tideStationCode();
+        SeawardBearings seawardBearings = spot.seawardBearings();
         return new SpotJpaEntity(
                 spot.id().value(),
                 spot.name().value(),
                 spot.location().latitude(),
                 spot.location().longitude(),
                 spot.type().name(),
-                (short) spot.seawardBearings().smallest().valueDeg(),
+                (short) seawardBearings.smallest().valueDeg(),
+                toColumn(seawardBearings.degrees()),
                 spot.memo(),
                 spot.comparisonTarget(),
                 tideStationCode == null ? null : tideStationCode.value());
+    }
+
+    private static List<Integer> toDegrees(short[] column) {
+        List<Integer> degrees = new ArrayList<>(column.length);
+        for (short degree : column) {
+            degrees.add((int) degree);
+        }
+        return degrees;
+    }
+
+    private static short[] toColumn(List<Integer> degrees) {
+        short[] column = new short[degrees.size()];
+        for (int i = 0; i < column.length; i++) {
+            column[i] = degrees.get(i).shortValue();
+        }
+        return column;
     }
 }
