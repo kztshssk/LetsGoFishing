@@ -80,7 +80,8 @@ After all research completes, synthesize findings in main context before generat
 - Set `approvals.requirements.generated: true`
 - If any approval was already `true` (reopening the requirements of an approved spec), set `approvals.requirements.approved`, `approvals.design.approved`, and `approvals.tasks.approved` to `false`, and `ready_for_implementation: false`. Design and tasks must be regenerated and approved again
 - When reopening, if `.kiro/steering/roadmap.md` lists the feature under `## Specs (dependency order)` as `[x]`, change it to `[ ]`. The implementation must be validated again by `/kiro-validate-impl`, which sets `[x]` on `GO`
-- If `pending_update: true` is set, remove it. The update has started, and the approvals now track the updated version
+- If `.kiro/steering/roadmap.md` has unchecked `[ ]` lines for the feature under `## Existing Spec Updates`, decide which of them this revision covers (default: all of them; ask the user when the brief or the user's request covers only some). Add an entry to the revision history at the end of `requirements.md` (create the section in the spec language if missing) that quotes the description of each covered line verbatim (the text between `--` and `Dependencies:`). `/kiro-validate-impl` sets `[x]` only on the quoted lines
+- If `pending_update: true` is set and this revision covers all unchecked lines for the feature, remove it. The update has started, and the approvals now track the updated version. If some lines remain uncovered, keep it and tell the user which lines remain, because downstream specs must not treat this spec as ready until those updates start
 - Update `updated_at` timestamp
 
 ## Important Constraints

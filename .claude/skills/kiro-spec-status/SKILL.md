@@ -39,7 +39,7 @@ argument-hint: <feature-name>
   - An upstream is ready for phase P (`requirements`, `design`, or `tasks`) when its `spec.json` has `approvals.<P>.approved: true` and does not have `pending_update: true`. `pending_update` means a planned update has not started yet, so the approvals still describe the old version. A missing spec directory means not ready
   - Check readiness for this spec's next phase (the first phase whose approval is not `true`; `requirements` when `pending_update: true`)
   - Report every upstream that is not ready under **Blockers** with a warning, naming the phase it must reach first
-  - If this spec has `pending_update: true`, report that its planned update has not started and point to `/kiro-spec-requirements`
+  - If this spec has `pending_update: true`, report that a planned update has not started (or is not yet covered by a requirements revision) and point to `/kiro-spec-requirements`
 - **Revalidation watchlist**:
   - Identify downstream specs, neighboring existing-spec updates, or rollout-sensitive design notes that may need revalidation if this spec changes
   - Call out when the current spec shape looks too broad and may want roadmap/design splitting instead of more local repair

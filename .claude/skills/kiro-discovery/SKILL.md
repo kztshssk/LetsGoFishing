@@ -230,7 +230,7 @@ Path E rules:
 
 - Append the decisions to `.kiro/specs/<feature>/brief.md` of every touched spec as a dated section (problem, decisions, out of scope, upstream/downstream)
 - If `.kiro/steering/roadmap.md` exists, add one line per touched spec under `## Existing Spec Updates` (create the section if missing) with `Dependencies:` naming the specs whose update must come first. Do not add these to `## Specs (dependency order)`
-- Set `pending_update: true` in each touched spec's `spec.json`, so that `/kiro-spec-requirements` and `/kiro-spec-status` of downstream specs do not treat the old approvals as ready. `/kiro-spec-requirements` removes it when the update starts
+- Set `pending_update: true` in each touched spec's `spec.json`, so that `/kiro-spec-requirements` and `/kiro-spec-status` of downstream specs do not treat the old approvals as ready. `/kiro-spec-requirements` removes it once a requirements revision covers all of the spec's planned updates
 
 **Re-entry (roadmap.md already exists)**:
 Use the Write tool to create the next new spec's brief.md. Update roadmap.md with Write tool if scope/ordering changed, preserving completed items and prior phases.
