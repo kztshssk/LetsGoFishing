@@ -40,6 +40,13 @@
   - marine-conditions → spot-comparison: 時間別の条件データのスキーマ（単位、欠損値、Open-Meteo が実際に返した格子点、潮位の基準面）
   - 釣り場の「向き（海側の方位）」は spot-registry が持ち、spot-comparison が風向きとの関係の採点に使う
 
+<!-- 既存 spec の更新。見出しと "Dependencies:" は /kiro-spec-batch が参照するため英語のまま残す。詳細は各 spec の brief.md の追記を参照 -->
+## Existing Spec Updates
+- [ ] spot-registry -- 海側の方位を 1 つ以上持てるようにする（桟橋・突堤）。既存の方位を引き継ぐデータ移行を含む（2026-12-25）。Dependencies: none
+- [ ] spot-registry -- 方位の入力欄に ▲▼（±5°）・▲▲▼▼（±45°）の調整ボタンを置き、0〜359° で一周させる（2026-12-25）。Dependencies: none
+- [ ] marine-conditions -- 各時刻の気温を条件データに追加する（体感温度の表示のため）（2026-12-25）。Dependencies: none
+- [ ] spot-comparison -- 風速の危険度 5 段階・突風による引き上げ・強い追い風の減点・体感温度の表示と、複数の方位からもっとも良い側を選ぶ採点（2026-12-25）。Dependencies: spot-registry, marine-conditions
+
 <!-- 次の見出しと各行の "Dependencies:" は /kiro-spec-batch が読み取るため英語のまま残す -->
 ## Specs (dependency order)
 - [x] spot-registry -- 候補釣り場の登録・編集・削除（地図で位置指定、種別、海側の方位、メモ）。Dependencies: none
