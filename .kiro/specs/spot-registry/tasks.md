@@ -181,7 +181,7 @@
   - `./gradlew e2eTest` でこれらのテストが通る
   - _Requirements: 4.2, 4.3, 4.5, 6.1, 6.2, 6.3_
 
-- [ ] 8. 地図の初期範囲（#53）
+- [x] 8. 地図の初期範囲（#53）
 - [x] 8.1 都道府県の区域の境界データを作る手順と、同梱するデータを用意する
   - Natural Earth の 1:10m Admin 1 から日本の 47 都道府県を抜き出し、島ごとに分け、design の表のとおり区域（東京都・鹿児島県・沖縄県は分け、ほかは1区域）に割り当てて結合し、形を保って簡略化し、属性を都道府県コード・都道府県名・区域の名前にそろえて書き出す手順を、開発者が手で実行するスクリプトにする。mapshaper の版はスクリプトで固定し、Node.js が要ることを前提として明記する（Gradle のビルドとアプリの実行には入れない）
   - 手順の説明に、入手元（URL と版）、取得日、作り直す手順、区域の分け方を書く
@@ -239,7 +239,7 @@
   - _Depends: 8.5_
   - _Requirements: 4.4, 9.1, 9.8_
 
-- [ ] 8.8 地図の初期範囲を E2E で確かめる
+- [x] 8.8 地図の初期範囲を E2E で確かめる
   - E2E の土台に、現在地の許可と座標を与えるブラウザの文脈を作る補助を足す。既存のテストの文脈は現在地を許可しないまま
   - 許可がない場合は、ブラウザの既定の振る舞いに頼らず、差し替えた Geolocation がすぐに拒否のエラーを返すようにして与える（`timed-out` と取り違えないため）。現在地を返さない・後から返す場合も同じ差し替えで制御する
   - 横浜市の付近の現在地を許可すると、新規登録の画面と0件の一覧の地図が `applied` になり、範囲が神奈川県を収め日本全体より狭いことを確かめる
@@ -276,3 +276,4 @@
 - 8.2: GeoPolygon と PrefectureArea は、外接矩形・範囲を生成時に計算して持つため record でなく不変の final クラス（record 風のアクセサ、値の等価性なし）。PrefectureArea はコード `\d{2}` と空でない名前も検査する。ユースケースの実装は Spring の注釈のない素のクラスで、Bean は 8.3 で SpotsConfig に足す。同じ都道府県では areaName が null（本土）の区域を先に調べる
 - 8.4: 地図の初期範囲の 400 は、コントローラーが BindingResult で受けて本文なしで返す（Spring の既定の処理は拒否した値＝現在地を WARN でログに出すため。型の不一致も 400）。ログは DEBUG の field:code だけ。core の課題の補足: UTF-8 でないフォームの値は Tomcat が INFO で、GlobalExceptionHandler が DEBUG で値を含めて出しうる（自前の fetch からは起きない）
 - 8.5: initial-map-extent.js の操作の監視は capture の pointerdown/wheel/keydown（Leaflet の拡大・縮小のボタンが伝播を止めても取り消しとして数える）。fetch には打ち切りがなく、返らなければ resolving のまま（日本全体で操作はできる）。実ブラウザでの確認は 8.6 の bootRun と 8.8 の E2E で行う
+- 8.8: E2E の地図の範囲は、テスト側の addInitScript で window.L の代入を捕まえ L.Map.addInitHook で地図を取って読む（本番に口はない）。現在地は E2ETestBase の grantGeolocation / denyGeolocation（すぐ code 1）/ holdGeolocation + deliverGeolocation。Clock は install(setTime) の後に pauseAt で止めないと実時間でも進む

@@ -7,10 +7,12 @@ import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import com.microsoft.playwright.Route;
+import com.microsoft.playwright.options.Geolocation;
 import com.microsoft.playwright.options.ServiceWorkerPolicy;
 import java.net.URI;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterAll;
@@ -39,6 +41,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
  * </ul>
  *
  * <p>テストの前に {@code spot} テーブルを空にする。
+ *
+ * <p>既定の文脈は現在地を許可しない。現在地を使うテストは、画面を開く前に {@link #grantGeolocation}、{@link #denyGeolocation}、
+ * {@link #holdGeolocation} のどれかで文脈を作り直す。
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
@@ -50,6 +55,62 @@ public abstract class E2ETestBase {
     /** タイルの代わりに返す、透明な 1x1 の PNG。 */
     private static final byte[] TRANSPARENT_PNG = Base64.getDecoder()
             .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
+
+    /**
+     * {@code navigator.geolocation} の差し替え（{@code %s} に {@code deny} か {@code hold} を入れる）。
+     *
+     * <ul>
+     *   <li>{@code deny}: 現在地を求めると、すぐに（タイマーを使わずに）拒否のエラー（code 1）を返す。ブラウザの既定の振る舞いに頼らず、
+     *       打ち切り（timed-out）と取り違えないようにする
+     *   <li>{@code hold}: 現在地を求められても返さず、テストが {@code window.__e2eGeolocation.deliver} で返すまで待たせる
+     * </ul>
+     *
+     * <p>{@code window.__e2eGeolocation.requestCount()} で、現在地を求められた回数を読める。
+     */
+    private static final String GEOLOCATION_STUB = """
+            (() => {
+              const mode = "%s";
+              const waiting = [];
+              let requests = 0;
+              const geolocation = {
+                getCurrentPosition(success, error) {
+                  requests += 1;
+                  if (mode === "deny") {
+                    queueMicrotask(() => {
+                      if (error) {
+                        error({ code: 1, message: "User denied Geolocation",
+                                PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+                      }
+                    });
+                  } else {
+                    waiting.push(success);
+                  }
+                },
+                watchPosition() {
+                  requests += 1;
+                  return 0;
+                },
+                clearWatch() {},
+              };
+              Object.defineProperty(Navigator.prototype, "geolocation", {
+                configurable: true,
+                get: () => geolocation,
+              });
+              window.__e2eGeolocation = {
+                requestCount: () => requests,
+                deliver(latitude, longitude) {
+                  const position = {
+                    coords: { latitude, longitude, accuracy: 10, altitude: null,
+                              altitudeAccuracy: null, heading: null, speed: null },
+                    timestamp: Date.now(),
+                  };
+                  for (const success of waiting.splice(0)) {
+                    success(position);
+                  }
+                },
+              };
+            })();
+            """;
 
     /** テスト対象のアプリとして通すホスト。 */
     private static final Set<String> APP_HOSTS = Set.of("localhost", "127.0.0.1");
@@ -92,10 +153,60 @@ public abstract class E2ETestBase {
     @BeforeEach
     void openPage() {
         jdbcTemplate.update("DELETE FROM spot");
+        // 既定の文脈は現在地を許可しない（既存のテストの前提）
+        replaceContext(new Browser.NewContextOptions(), null);
+    }
+
+    /**
+     * 文脈を作り直す。差し止めの設定は同じものを付け直す。
+     *
+     * @param options 文脈の設定（Service Worker の禁止はここで足す）
+     * @param initScript 画面のスクリプトより先に実行するスクリプト。なければ null
+     */
+    private void replaceContext(Browser.NewContextOptions options, String initScript) {
+        closePage();
         // Service Worker が要求を横取りすると差し止めが効かないので、使わせない
-        context = browser.newContext(new Browser.NewContextOptions().setServiceWorkers(ServiceWorkerPolicy.BLOCK));
+        context = browser.newContext(options.setServiceWorkers(ServiceWorkerPolicy.BLOCK));
         context.route("**/*", this::handleRequest);
+        if (initScript != null) {
+            context.addInitScript(initScript);
+        }
         page = context.newPage();
+    }
+
+    /**
+     * 現在地の利用を許可し、指定した座標を返すブラウザの文脈に作り直す。画面を開く前に呼ぶ。
+     *
+     * <p>Playwright の文脈の {@code permissions} と {@code geolocation} で与えるので、ブラウザの Geolocation API がそのまま使われる。
+     */
+    protected void grantGeolocation(double latitude, double longitude) {
+        replaceContext(
+                new Browser.NewContextOptions()
+                        .setPermissions(List.of("geolocation"))
+                        .setGeolocation(new Geolocation(latitude, longitude)),
+                null);
+    }
+
+    /** 現在地を求めると、すぐに拒否のエラーを返すブラウザの文脈に作り直す。画面を開く前に呼ぶ。 */
+    protected void denyGeolocation() {
+        replaceContext(new Browser.NewContextOptions(), GEOLOCATION_STUB.formatted("deny"));
+    }
+
+    /**
+     * 現在地を求められても返さず、{@link #deliverGeolocation} を呼ぶまで待たせるブラウザの文脈に作り直す。画面を開く前に呼ぶ。
+     */
+    protected void holdGeolocation() {
+        replaceContext(new Browser.NewContextOptions(), GEOLOCATION_STUB.formatted("hold"));
+    }
+
+    /** {@link #holdGeolocation} の文脈で、待たせている現在地の要求に指定した座標を返す。 */
+    protected void deliverGeolocation(double latitude, double longitude) {
+        page.evaluate(String.format(Locale.ROOT, "() => window.__e2eGeolocation.deliver(%s, %s)", latitude, longitude));
+    }
+
+    /** {@link #denyGeolocation} か {@link #holdGeolocation} の文脈で、画面が現在地を求めた回数。 */
+    protected int geolocationRequestCount() {
+        return ((Number) page.evaluate("() => window.__e2eGeolocation.requestCount()")).intValue();
     }
 
     @AfterEach
