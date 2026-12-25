@@ -28,7 +28,7 @@
 - 同時に編集したときの競合の検出（後勝ちにする）
 - （方位）足場・柵の有無・風裏などの属性、釣り場の延びる向きから両側の方位を自動で決める入力、方位の日本語名（南など）の表示、矢印ごとの見分け（番号や色）
 - （方位）方位ごとの採点と、どの方位を使うかの判断（spot-comparison が担当）
-- （方位）移行の後片付け（古い列 `seaward_bearing_deg` とトリガーの削除、`SpotView` の移行用の構築子とアクセサの削除）。spot-comparison の改訂が本番に出た後の別の作業にする（チケット #64。下の「移行の段階」）
+- （方位）移行の後片付け（古い列 `seaward_bearing_deg` とトリガーの削除、`SpotView` の移行用の構築子とアクセサ、`SpotDraft` の移行用の構築子の削除）。spot-comparison の改訂が本番に出た後の別の作業にする（チケット #64。下の「移行の段階」）
 
 ## 境界の約束
 
@@ -381,7 +381,7 @@ src/e2eTest/java/com/letsgofishing/spots/
 └── InitialMapExtentE2ETest.java   # （変更）方位の欄の id
 ```
 
-- comparison のコード（`SpotSourceAdapter` とそのテスト）は変えない。移行用の構築子とアクセサで、今までどおりコンパイルでき、動く
+- comparison のコード（`SpotSourceAdapter` とそのテスト）は変えない。移行用の構築子とアクセサで、今までどおりコンパイルでき、動く。comparison のテスト（`ComparisonApplicationIntegrationTest`、`ComparisonE2ETest`）は方位が 1 つの `SpotDraft` で釣り場を登録するので、`SpotDraft` にも移行用の構築子を残す
 - `docs/glossary/spots.yaml` — 「海側の方位」のコード上の場所を変え、「海側の方位の並び」を足す（下の「用語集の差分（方位）」）。`./gradlew generateGlossaryDocs` で `spots.md` を生成し直す
 
 ### 変更するファイル
@@ -790,7 +790,12 @@ public record SpotDraft(
         List<Integer> seawardBearingsDeg,   // （方位）入力の順のまま。並べ替えと検査はドメインで行う
         @Nullable String memo,
         boolean comparisonTarget,
-        @Nullable String tideStationCode) {}
+        @Nullable String tideStationCode) {
+
+    /** （方位）移行用。方位が 1 つの古い形の構築子。comparison のテストが使う。移行の後片付けで消す。 */
+    public SpotDraft(String name, Coordinates location, SpotType type, int seawardBearingDeg,
+            @Nullable String memo, boolean comparisonTarget, @Nullable String tideStationCode) { ... }
+}
 
 public final class SpotConstraints {
     public static final int NAME_MAX_LENGTH = 50;

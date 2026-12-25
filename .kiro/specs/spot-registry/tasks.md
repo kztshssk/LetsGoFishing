@@ -266,7 +266,7 @@
   - _Boundary: SeawardBearings, SpotConstraints_
   - _Requirements: 2.11, 2.12, 2.13, 2.14, 3.6, 3.16_
 
-- [ ] 9.3 釣り場の集約と公開 API を方位の並びに切り替える
+- [x] 9.3 釣り場の集約と公開 API を方位の並びに切り替える
   - 釣り場の集約の方位を方位の並び（9.2）に替え、登録・編集・復元のすべての経路で方位の並びを受け取る。読み取り結果に変えるときは値の小さい順の方位を渡す
   - 公開 API の読み取り結果と登録・編集の入力の方位を整数のリストにする。読み取り結果には、design のとおり方位が1つの古い形の構築子と最も小さい方位を返すアクセサを移行用に残す（`@Deprecated` は付けない）。comparison のコードとテストは変えない
   - コンパイルを保つため、呼び出し側を振る舞いを変えずに置き換える: 永続化アダプタは古い列の方位を1つの並びとして復元する、フォームは1つの方位を1つの並びとして入力にする。一覧の画面と地図のマーカーは移行用のアクセサのまま変えない（本来の変更は 9.4、9.6、9.7 で行う）
@@ -379,3 +379,4 @@
 - 8.4: 地図の初期範囲の 400 は、コントローラーが BindingResult で受けて本文なしで返す（Spring の既定の処理は拒否した値＝現在地を WARN でログに出すため。型の不一致も 400）。ログは DEBUG の field:code だけ。core の課題の補足: UTF-8 でないフォームの値は Tomcat が INFO で、GlobalExceptionHandler が DEBUG で値を含めて出しうる（自前の fetch からは起きない）
 - 8.5: initial-map-extent.js の操作の監視は capture の pointerdown/wheel/keydown（Leaflet の拡大・縮小のボタンが伝播を止めても取り消しとして数える）。fetch には打ち切りがなく、返らなければ resolving のまま（日本全体で操作はできる）。実ブラウザでの確認は 8.6 の bootRun と 8.8 の E2E で行う
 - 8.8: E2E の地図の範囲は、テスト側の addInitScript で window.L の代入を捕まえ L.Map.addInitHook で地図を取って読む（本番に口はない）。現在地は E2ETestBase の grantGeolocation / denyGeolocation（すぐ code 1）/ holdGeolocation + deliverGeolocation。Clock は install(setTime) の後に pauseAt で止めないと実時間でも進む
+- 9.3: comparison のテスト（ComparisonApplicationIntegrationTest、ComparisonE2ETest）が方位 1 つの `SpotDraft` を作るため、`SpotDraft` にも移行用の構築子を残した（design に反映。#64 の後片付けの対象）。用語集の `SpotMapMarker#seawardBearingsDeg` は 9.6 で足す

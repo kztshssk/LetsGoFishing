@@ -149,6 +149,6 @@ class SpotsApplicationIntegrationTest {
     }
 
     private static SpotDraft draft(String name) {
-        return new SpotDraft(name, new Coordinates(35.13, 139.62), SpotType.BREAKWATER, 180, null, true, null);
+        return new SpotDraft(name, new Coordinates(35.13, 139.62), SpotType.BREAKWATER, List.of(180), null, true, null);
     }
 }

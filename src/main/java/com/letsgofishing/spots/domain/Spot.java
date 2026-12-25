@@ -6,6 +6,7 @@ import com.letsgofishing.spots.SpotDraft;
 import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.SpotView;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -29,7 +30,7 @@ public record Spot(
         SpotName name,
         Coordinates location,
         SpotType type,
-        SeawardBearing seawardBearing,
+        SeawardBearings seawardBearings,
         @Nullable String memo,
         boolean comparisonTarget,
         @Nullable TideStationCode tideStationCode) {
@@ -44,7 +45,7 @@ public record Spot(
         requireNonNull(name, "name");
         requireNonNull(location, "location");
         requireNonNull(type, "type");
-        requireNonNull(seawardBearing, "seawardBearing");
+        requireNonNull(seawardBearings, "seawardBearings");
     }
 
     /**
@@ -60,7 +61,7 @@ public record Spot(
                 SpotName.of(draft.name()),
                 requireWithinJapan(draft.location()),
                 draft.type(),
-                new SeawardBearing(draft.seawardBearingDeg()),
+                toSeawardBearings(draft.seawardBearingsDeg()),
                 normalizeMemo(draft.memo()),
                 draft.comparisonTarget(),
                 normalizeTideStationCode(draft.tideStationCode()));
@@ -79,6 +80,7 @@ public record Spot(
      * 保存済みの値から釣り場を復元する。構造上の制約だけを検査し、業務ルール（日本周辺の範囲、文字数の上限）は検査しない。
      *
      * @param spotType {@link SpotType} の定数名
+     * @param seawardBearingsDeg 海側の方位（整数度）。順は問わない
      * @throws IllegalArgumentException 構造上の制約に違反する
      */
     public static Spot restore(
@@ -87,7 +89,7 @@ public record Spot(
             double latitude,
             double longitude,
             String spotType,
-            int seawardBearingDeg,
+            List<Integer> seawardBearingsDeg,
             @Nullable String memo,
             boolean comparisonTarget,
             @Nullable String tideStationCode) {
@@ -98,7 +100,7 @@ public record Spot(
                 SpotName.restore(name),
                 new Coordinates(latitude, longitude),
                 SpotType.valueOf(spotType),
-                new SeawardBearing(seawardBearingDeg),
+                toSeawardBearings(seawardBearingsDeg),
                 memo,
                 comparisonTarget,
                 tideStationCode == null ? null : TideStationCode.restore(tideStationCode));
@@ -106,20 +108,25 @@ public record Spot(
 
     /** 比較対象かどうかだけを変えた釣り場を返す。業務ルールは再検査しない。 */
     public Spot withComparisonTarget(boolean newComparisonTarget) {
-        return new Spot(id, name, location, type, seawardBearing, memo, newComparisonTarget, tideStationCode);
+        return new Spot(id, name, location, type, seawardBearings, memo, newComparisonTarget, tideStationCode);
     }
 
-    /** 読み取り結果に変える。 */
+    /** 読み取り結果に変える。方位は値の小さい順に渡す。 */
     public SpotView toView() {
         return new SpotView(
                 id,
                 name.value(),
                 location,
                 type,
-                seawardBearing.valueDeg(),
+                seawardBearings.degrees(),
                 memo,
                 comparisonTarget,
                 tideStationCode == null ? null : tideStationCode.value());
+    }
+
+    private static SeawardBearings toSeawardBearings(List<Integer> degrees) {
+        requireNonNull(degrees, "seawardBearingsDeg");
+        return SeawardBearings.ofDegrees(degrees);
     }
 
     private static Coordinates requireWithinJapan(Coordinates location) {

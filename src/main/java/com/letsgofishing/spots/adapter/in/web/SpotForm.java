@@ -11,6 +11,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
@@ -91,7 +92,7 @@ public class SpotForm {
                 new Coordinates(
                         Objects.requireNonNull(latitude, "latitude"), Objects.requireNonNull(longitude, "longitude")),
                 Objects.requireNonNull(type, "type"),
-                Objects.requireNonNull(seawardBearingDeg, "seawardBearingDeg"),
+                List.of(Objects.requireNonNull(seawardBearingDeg, "seawardBearingDeg")),
                 memo,
                 comparisonTarget,
                 tideStationCode);

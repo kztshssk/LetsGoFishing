@@ -17,7 +17,7 @@ class SpotOrderTest {
     private static Spot spot(UUID id, String name) {
         return Spot.register(
                 new SpotId(id),
-                new SpotDraft(name, new Coordinates(35, 139), SpotType.BREAKWATER, 0, null, true, null));
+                new SpotDraft(name, new Coordinates(35, 139), SpotType.BREAKWATER, List.of(0), null, true, null));
     }
 
     private static List<String> namesOf(List<Spot> spots) {

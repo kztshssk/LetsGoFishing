@@ -11,6 +11,7 @@ import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.domain.Spot;
 import com.letsgofishing.spots.domain.SpotName;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,7 +87,7 @@ class SpotPersistenceAdapterTest {
         adapter.save(original);
 
         Spot revised = original.revise(
-                new SpotDraft("城ヶ島の磯", new Coordinates(34.5, 135.25), SpotType.ROCKY, 359, null, false, null));
+                new SpotDraft("城ヶ島の磯", new Coordinates(34.5, 135.25), SpotType.ROCKY, List.of(359), null, false, null));
         adapter.save(revised);
 
         assertThat(adapter.findById(original.id())).contains(revised);
@@ -167,7 +168,7 @@ class SpotPersistenceAdapterTest {
 
         assertThat(loaded.location()).isEqualTo(new Coordinates(21.3, -157.8));
         assertThat(loaded.type()).isEqualTo(SpotType.SURF);
-        assertThat(loaded.seawardBearing().valueDeg()).isZero();
+        assertThat(loaded.seawardBearings().degrees()).containsExactly(0);
         assertThat(loaded.memo()).isEqualTo(longMemo);
         assertThat(loaded.comparisonTarget()).isFalse();
         assertThat(loaded.tideStationCode()).isNotNull();
@@ -199,7 +200,7 @@ class SpotPersistenceAdapterTest {
                         name,
                         new Coordinates(35.1234567, 139.6123456),
                         SpotType.BREAKWATER,
-                        180,
+                        List.of(180),
                         memo,
                         comparisonTarget,
                         tideStationCode));

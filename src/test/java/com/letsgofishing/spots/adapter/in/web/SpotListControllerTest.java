@@ -463,7 +463,7 @@ class SpotListControllerTest {
                 name,
                 new Coordinates(35.3, 139.5),
                 type,
-                bearing,
+                List.of(bearing),
                 null,
                 comparisonTarget,
                 tideStationCode);

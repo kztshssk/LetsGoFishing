@@ -13,6 +13,7 @@ import com.letsgofishing.spots.SpotStorageException;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.domain.Spot;
 import java.sql.SQLException;
+import java.util.List;
 import org.hibernate.exception.ConstraintViolationException;
 import org.hibernate.exception.ConstraintViolationException.ConstraintKind;
 import org.junit.jupiter.api.Test;
@@ -28,7 +29,7 @@ class SpotPersistenceAdapterFailureTest {
 
     private final Spot spot = Spot.register(
             SpotId.generate(),
-            new SpotDraft("城ヶ島の堤防", new Coordinates(35.0, 139.0), SpotType.BREAKWATER, 180, null, true, null));
+            new SpotDraft("城ヶ島の堤防", new Coordinates(35.0, 139.0), SpotType.BREAKWATER, List.of(180), null, true, null));
 
     @Test
     void 名前の一意制約の違反は重複の業務例外になる() {

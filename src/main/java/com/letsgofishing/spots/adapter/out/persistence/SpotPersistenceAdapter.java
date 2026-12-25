@@ -96,7 +96,8 @@ public class SpotPersistenceAdapter implements SpotRepository {
                 entity.getLatitude(),
                 entity.getLongitude(),
                 entity.getSpotType(),
-                entity.getSeawardBearingDeg(),
+                // 新しい列の読み書きは別のタスクで足す。それまでは古い列の方位を 1 つの並びとして復元する
+                List.of((int) entity.getSeawardBearingDeg()),
                 entity.getMemo(),
                 entity.isComparisonTarget(),
                 entity.getTideStationCode());
@@ -110,7 +111,7 @@ public class SpotPersistenceAdapter implements SpotRepository {
                 spot.location().latitude(),
                 spot.location().longitude(),
                 spot.type().name(),
-                (short) spot.seawardBearing().valueDeg(),
+                (short) spot.seawardBearings().smallest().valueDeg(),
                 spot.memo(),
                 spot.comparisonTarget(),
                 tideStationCode == null ? null : tideStationCode.value());

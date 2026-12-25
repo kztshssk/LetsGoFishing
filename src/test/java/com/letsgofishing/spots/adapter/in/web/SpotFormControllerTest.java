@@ -21,6 +21,7 @@ import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.SpotView;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -97,7 +98,7 @@ class SpotFormControllerTest {
                         "城ヶ島の磯",
                         new Coordinates(35.134567, 139.612345),
                         SpotType.ROCKY,
-                        225,
+                        List.of(225),
                         "南西のうねりに注意",
                         false,
                         "QS")));
@@ -361,7 +362,7 @@ class SpotFormControllerTest {
                         "城ヶ島の磯",
                         new Coordinates(35.1, 139.6),
                         SpotType.ROCKY,
-                        225,
+                        List.of(225),
                         null,
                         true,
                         null)));
@@ -450,7 +451,7 @@ class SpotFormControllerTest {
                         "相模湾の堤防",
                         new Coordinates(35.1, 139.6),
                         SpotType.BREAKWATER,
-                        180,
+                        List.of(180),
                         "  朝マズメ\n南風に注意  ",
                         true,
                         "qs"));
@@ -466,7 +467,13 @@ class SpotFormControllerTest {
                 .revise(
                         new SpotId(ID_A),
                         new SpotDraft(
-                                "相模湾の堤防", new Coordinates(35.1, 139.6), SpotType.BREAKWATER, 180, null, true, "QS"));
+                                "相模湾の堤防",
+                                new Coordinates(35.1, 139.6),
+                                SpotType.BREAKWATER,
+                                List.of(180),
+                                null,
+                                true,
+                                "QS"));
     }
 
     @Test
@@ -571,7 +578,14 @@ class SpotFormControllerTest {
 
     private static SpotView savedSpotA() {
         return new SpotView(
-                new SpotId(ID_A), "城ヶ島の磯", new Coordinates(35.1, 139.6), SpotType.ROCKY, 225, null, true, null);
+                new SpotId(ID_A),
+                "城ヶ島の磯",
+                new Coordinates(35.1, 139.6),
+                SpotType.ROCKY,
+                List.of(225),
+                null,
+                true,
+                null);
     }
 
     /** 正しい値をそろえた要求。overrides（項目名と値の組）で一部の項目を置き換えて誤りにする。 */
