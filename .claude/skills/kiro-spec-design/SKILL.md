@@ -134,6 +134,7 @@ After all findings return, synthesize in main context before proceeding.
    - Set `phase: "design-generated"`
    - Set `approvals.design.generated: true, approved: false`
    - Set `approvals.requirements.approved: true`
+   - If `approvals.tasks.approved` was already `true` (regenerating the design of an approved spec), set `approvals.tasks.approved: false` and `ready_for_implementation: false`. Tasks must be regenerated and approved again
    - Update `updated_at` timestamp
 
 ## Critical Constraints
