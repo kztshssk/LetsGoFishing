@@ -1,7 +1,7 @@
 # 技術スタック
 
 > 2026-12-16 時点で spot-registry（`core` と `spots`）と marine-conditions（`conditions`）を実装済み。版は Gradle のビルドスクリプトを正本とし、ここには判断に影響するものだけを書く。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0002](../../docs/adr/0002-server-side-rendering.md)、[ADR-0003](../../docs/adr/0003-java-spring-boot.md)、[ADR-0006](../../docs/adr/0006-server-side-fetch-and-db-cache.md)、[ADR-0007](../../docs/adr/0007-tide-source-separation.md)、[ADR-0010](../../docs/adr/0010-ecs-fargate.md)、[ADR-0011](../../docs/adr/0011-rds-postgresql-single-az.md)、[ADR-0015](../../docs/adr/0015-no-authentication.md)、[ADR-0017](../../docs/adr/0017-playwright-e2e-for-map-ui.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0002](../../docs/adr/0002-server-side-rendering.md)、[ADR-0003](../../docs/adr/0003-java-spring-boot.md)、[ADR-0006](../../docs/adr/0006-server-side-fetch-and-db-cache.md)、[ADR-0007](../../docs/adr/0007-tide-source-separation.md)、[ADR-0010](../../docs/adr/0010-ecs-fargate.md)、[ADR-0011](../../docs/adr/0011-rds-postgresql-single-az.md)、[ADR-0015](../../docs/adr/0015-no-authentication.md)、[ADR-0017](../../docs/adr/0017-playwright-e2e-for-map-ui.md)、[ADR-0027](../../docs/adr/0027-prefecture-boundaries-bundled.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## アーキテクチャ
 
@@ -88,6 +88,7 @@
   - © OpenStreetMap contributors
 - **OSM タイル**: 通常の閲覧にだけ使う。一括の先読みやオフライン用の保存はしない
 - **認証なし**: 信頼できる少人数での利用を前提とする
+- **都道府県の判定**: 現在地の都道府県は、同梱した Natural Earth の境界データ（`spots/prefecture-areas.geojson`。`tools/prefecture-areas/` で作る）でサーバーが判定する。現在地を外部のサービスに送らない（[ADR-0027](../../docs/adr/0027-prefecture-boundaries-bundled.md)）
 
 ---
 _依存ライブラリを網羅せず、開発パターンに影響する判断だけを記す_

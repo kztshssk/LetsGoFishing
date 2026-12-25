@@ -5,6 +5,7 @@
 |Spring components
 |_Primary ports_
 
+* `c.l.s.FindInitialMapExtentUseCase`
 * `c.l.s.FindSpotsUseCase`
 * `c.l.s.ManageSpotsUseCase`
 |===

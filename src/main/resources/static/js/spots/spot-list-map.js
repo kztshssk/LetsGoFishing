@@ -1,16 +1,18 @@
-// 一覧画面の地図（要件 4.2、4.3、4.4）。
+// 一覧画面の地図（要件 4.2、4.3、4.4、9.1、9.8）。
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図の要素の data-spots に、サーバーが SpotMapMarker の JSON（id、name、latitude、longitude、typeLabel、
 // seawardBearingDeg、editPath）の配列を入れておく。各釣り場にマーカーを置き、表示の範囲を決める:
-// - 0件: 日本全体
+// - 0件: 地図の初期範囲（日本全体で表示してから現在地を求め、都道府県の区域へ移す）
 // - 1件: その地点をズーム 12
 // - 2件以上: 全マーカーが収まる範囲
+// 1件以上では現在地を求めない。分岐は件数だけで決める（要件 9.1、9.8）。
 //
 // ポップアップの中身は DOM と textContent で組み立て、利用者が入力した名前を HTML として解釈させない。
 // E2E テストのために、置いたマーカーの数を地図の要素の data-marker-count に出す。
 
-import { createBaseMap, showJapan } from "/js/core/base-map.js";
+import { createBaseMap } from "/js/core/base-map.js";
+import { applyInitialMapExtent } from "/js/spots/initial-map-extent.js";
 
 /** 1件だけのときのズーム。 */
 const SINGLE_SPOT_ZOOM = 12;
@@ -65,7 +67,8 @@ export function initSpotListMap(element) {
     });
 
     if (points.length === 0) {
-        showJapan(map);
+        // 釣り場が1件もない一覧は地図の初期範囲で開く（要件 4.4、9.1）
+        applyInitialMapExtent(map, element);
     } else if (points.length === 1) {
         map.setView(points[0], SINGLE_SPOT_ZOOM);
     } else {

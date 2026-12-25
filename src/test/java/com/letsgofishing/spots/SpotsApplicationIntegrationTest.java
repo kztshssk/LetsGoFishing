@@ -23,7 +23,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 /**
- * spots をアプリ全体として組み立てて確かめる（要件 4.6、7.1〜7.7、8.1、8.2、8.10）。
+ * spots をアプリ全体として組み立てて確かめる（要件 4.6、7.1〜7.7、8.1、8.2、8.10、9.3、9.6）。
  *
  * <p>Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動し、Bean の組み立て、共通レイアウト、画面から DB までの往復を見る。
  */
@@ -42,6 +42,9 @@ class SpotsApplicationIntegrationTest {
     FindSpotsUseCase findSpots;
 
     @Autowired
+    FindInitialMapExtentUseCase findInitialMapExtent;
+
+    @Autowired
     JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -56,6 +59,19 @@ class SpotsApplicationIntegrationTest {
         assertThat(AopUtils.isAopProxy(manageSpots)).isTrue();
         assertThat(((Advised) manageSpots).getAdvisors())
                 .anySatisfy(advisor -> assertThat(advisor.getAdvice()).isInstanceOf(TransactionInterceptor.class));
+    }
+
+    @Test
+    void 地図の初期範囲のユースケースは同梱した境界データで都道府県の区域を決める() {
+        assertThat(findInitialMapExtent.findInitialMapExtent(new Coordinates(35.448, 139.642)))
+                .hasValueSatisfying(extent -> {
+                    assertThat(extent.south()).isLessThan(35.448);
+                    assertThat(extent.north()).isGreaterThan(35.448);
+                    assertThat(extent.west()).isLessThan(139.642);
+                    assertThat(extent.east()).isGreaterThan(139.642);
+                });
+        assertThat(findInitialMapExtent.findInitialMapExtent(new Coordinates(37.566, 126.978)))
+                .isEmpty();
     }
 
     // --- 共通レイアウト（8.1、8.2、8.10） ---
