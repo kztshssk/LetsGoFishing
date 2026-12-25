@@ -26,3 +26,6 @@ build/
 
 # Playwright MCP の出力
 .playwright-mcp/
+
+# ローカルで本番相当のアプリを動かすときの DB のダンプ（ADR-0026）
+/deploy/local/backups/

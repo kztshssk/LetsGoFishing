@@ -1,0 +1,48 @@
+# ローカルで本番相当のアプリを常用するための構成（ADR-0026）。
+# 開発用のルートの compose.yaml とは別のプロジェクトにし、DB のボリュームも分ける。
+# 起動とデプロイは deploy.ps1 で行う。手順は docs/operations/local-deployment.md を見る。
+# DB のパスワードなどは、このファイルと同じフォルダの .env（追跡しない）から読む。
+name: letsgofishing-deploy
+
+services:
+  app:
+    # deploy.ps1 がコミット SHA のタグのイメージを作り、deployed のタグを付け替える
+    image: letsgofishing:deployed
+    env_file:
+      # 比較画面の設定（LETSGOFISHING_COMPARISON_*）を変えるときもここに書く（ADR-0025）
+      - path: .env
+        required: true
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://db:5432/letsgofishing
+      DB_USERNAME: letsgofishing
+      DB_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を書く}
+    ports:
+      # 自分だけが使う。開発の bootRun（8080）と同時に動かせるようにポートを変える
+      - "127.0.0.1:18080:8080"
+    # 本番の ECS のタスク（1 GB）に合わせる
+    mem_limit: 1g
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: letsgofishing
+      POSTGRES_USER: letsgofishing
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を書く}
+    # ホストにはポートを出さない。アプリのコンテナからだけつなぐ
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U letsgofishing -d letsgofishing"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  # 失ってはいけない釣り場データが入る。消すのは AWS へ移したあとだけ（ADR-0026）
+  db-data:
