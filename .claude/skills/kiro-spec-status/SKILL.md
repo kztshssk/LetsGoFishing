@@ -34,6 +34,12 @@ argument-hint: <feature-name>
   - From brief.md: note `Boundary Candidates`, `Upstream / Downstream`, and `Existing Spec Touchpoints` if present
   - From design.md: note `Boundary Commitments`, `Out of Boundary`, `Allowed Dependencies`, and `Revalidation Triggers` if present
   - From roadmap.md: note upstream dependencies and whether this spec is adjacent to `Existing Spec Updates`
+- **Upstream readiness**:
+  - Find the feature's upstream specs in `.kiro/steering/roadmap.md`: if the feature has unchecked `[ ]` lines under `## Existing Spec Updates`, use the `Dependencies:` of those lines; otherwise use its line under `## Specs (dependency order)`
+  - An upstream is ready for phase P (`requirements`, `design`, or `tasks`) when its `spec.json` has `approvals.<P>.approved: true` and does not have `pending_update: true`. `pending_update` means a planned update has not started yet, so the approvals still describe the old version. A missing spec directory means not ready
+  - Check readiness for this spec's next phase (the first phase whose approval is not `true`; `requirements` when `pending_update: true`)
+  - Report every upstream that is not ready under **Blockers** with a warning, naming the phase it must reach first
+  - If this spec has `pending_update: true`, report that its planned update has not started and point to `/kiro-spec-requirements`
 - **Revalidation watchlist**:
   - Identify downstream specs, neighboring existing-spec updates, or rollout-sensitive design notes that may need revalidation if this spec changes
   - Call out when the current spec shape looks too broad and may want roadmap/design splitting instead of more local repair
