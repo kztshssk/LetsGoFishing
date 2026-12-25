@@ -222,11 +222,11 @@ Use the same roadmap structure as Path D, plus these additional sections:
 
 Path E rules:
 - Keep `## Specs (dependency order)` reserved for **new specs only** so `/kiro-spec-batch` can still parse it unchanged
-- Record existing-spec extensions under `## Existing Spec Updates`
+- Record existing-spec extensions as described in **Recording existing-spec updates** below
 - Record true no-spec work under `## Direct Implementation Candidates`
-- Create `brief.md` only for the **new specs** listed under `## Specs (dependency order)`
+- Create a new `brief.md` only for the **new specs** listed under `## Specs (dependency order)`. Existing specs get a dated section appended to their existing `brief.md` instead
 
-**For Path A and other existing-spec-only updates**:
+**Recording existing-spec updates** (Path A, and the existing-spec updates of Path E):
 
 - Append the decisions to `.kiro/specs/<feature>/brief.md` of every touched spec as a dated section (problem, decisions, out of scope, upstream/downstream)
 - If `.kiro/steering/roadmap.md` exists, add one line per touched spec under `## Existing Spec Updates` (create the section if missing) with `Dependencies:` naming the specs whose update must come first. Do not add these to `## Specs (dependency order)`
