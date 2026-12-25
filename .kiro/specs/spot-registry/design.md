@@ -8,13 +8,17 @@
 
 **影響**: コードのない状態から、アプリの骨格（Gradle、Spring Boot、DB の初期化、共通レイアウト、出典表示、エラーの扱い、規約の検査）を作る。後続の機能はこの骨格の上に、自分のモジュールを足すだけで画面を追加できる。
 
+**改訂（#53、要件 9）**: 実装済みの spots に「地図の初期範囲」を足す。位置が決まっていない地図（位置が未指定の新規登録画面、釣り場が0件の一覧画面）を、ブラウザの現在地が属する都道府県の区域の全体が収まる範囲で開く。都道府県の判定には Natural Earth の境界データ（パブリックドメイン）をアプリに同梱し、サーバーで判定する。現在地は外部のサービスに送らない。既存の公開 API（`spots::query`）、DB、共通レイアウトは変えない。
+
 ### 目標
 - 釣り場の登録・編集・削除・一覧・地図表示を、要件 1〜6 のとおりに提供する
 - 他のモジュールに、保存方法に依存しない読み取りの入力 port（`FindSpotsUseCase`）を提供する（要件 7）
 - すべての画面で使う共通レイアウト、出典表示、エラーの見せ方、DB の初期化、規約の検査を用意する（要件 8 と steering）
+- 位置が決まっていない地図を、現在地の都道府県の区域の全体が収まる範囲で開く。現在地を使えないときは日本全体のまま（要件 9）
 
 ### 対象外
 - 釣り場の自動列挙、写真、釣果の記録、利用者ごとの権限と認証
+- 現在地の都道府県による釣り場の絞り込み、車での所要時間による範囲、現在地や都道府県の保存、釣り場への都道府県の属性の追加、スマートフォン向けの最適化（要件 9 の対象外）
 - 気象・潮汐データの取得、潮位観測地点コードの実在の確認、最寄りの観測地点の選択（marine-conditions が担当）
 - スコアの算出と比較の表示（spot-comparison が担当）
 - AWS のインフラ（CDK）と CI/CD のワークフロー。アプリ側の設定（ヘルスチェック、終了処理、相対リダイレクト、構造化ログ）だけをこの spec で用意する
@@ -26,6 +30,7 @@
 - **`spots` モジュール**: 釣り場の集約、その永続化（`spot` テーブル）、登録・編集・削除・一覧・地図の画面
 - **公開 API**: `FindSpotsUseCase`、`ManageSpotsUseCase`、受け渡し用の `SpotView`、`SpotDraft`、`SpotId`、`SpotType`、`SpotConstraints`、業務例外（`SpotNotFoundException`、`DuplicateSpotNameException`）、`SpotStorageException`
   - このうち他のモジュールに渡すのは、名前付きインターフェース `spots::query`（`FindSpotsUseCase`、`SpotView`、`SpotId`、`SpotType`）だけ。書き込みの入力 port とその入力・例外は、`spots` の中の入力アダプタだけが使う
+- **地図の初期範囲（#53）**: 入力 port `FindInitialMapExtentUseCase` と値 `MapExtent`（どちらも `spots::query` に含めない）、都道府県の区域の判定（`domain` の `PrefectureArea`、`GeoPolygon`）、境界データ（`src/main/resources/spots/prefecture-areas.geojson`）とその作り方（`tools/prefecture-areas/`）、現在地を受けて範囲を返す `POST /spots/initial-map-extent`、ブラウザで現在地を求めて地図を移す `initial-map-extent.js`
 - **`core` モジュール（共有の土台）**: 起動クラス、共通レイアウトとフッター（出典表示）、ナビゲーションの登録口、`/` のリダイレクト、404 と 5xx の画面、想定外の例外の共通ハンドラ、要求 ID のフィルタ、htmx の共通設定、地図の共通部品（`base-map.js`）、共有の値（`Coordinates`、`BusinessException`、`AppTime`）、`Clock` の Bean
 - **プロジェクトの土台**: Gradle の構成、Spotless のルール、Flyway の初期化、ローカルの PostgreSQL（Docker Compose）、Spring のプロファイル（`local`、`prod`）、規約の検査のテスト（Spring Modulith、ArchUnit）、Testcontainers の共通設定、E2E テストのタスク
 
@@ -34,6 +39,8 @@
 - 比較対象の釣り場をどう並べ、どう採点するか（spot-comparison）。`spots` は比較対象フラグを保存して返すだけ
 - `core` に機能固有の画面やロジックを置くこと。`core` に置いてよいのは、素の共有の値、画面の骨格、横断的なフィルタとハンドラ、地図の共通部品だけ
 - インフラのコードと CI/CD のワークフロー（別の作業で扱う）
+- 地図の初期範囲を、比較画面など spots の外の地図に当てること。都道府県の区域を他のモジュールに公開すること（必要になったら公開 API の変更として扱う）
+- 現在地と都道府県の保存とログへの出力（要件 9.9）
 
 ### 許可する依存
 - `spots` → `core`（`@ApplicationModule(allowedDependencies = "core")`）
@@ -44,6 +51,9 @@
 - `spots` の `domain` と `application` → 公開 API、`core` の素の値、JDK、SLF4J、JSpecify、`jakarta.transaction.Transactional`、jMolecules の注釈
 - `spots` のアダプタ → Spring、JPA、Thymeleaf、Jackson
 - ブラウザ → 同じオリジンの WebJars（htmx、Leaflet）と、OSM のタイルサーバー（`tile.openstreetmap.org`）
+- ブラウザ → Geolocation API（`navigator.geolocation`）。現在地はこのアプリのサーバー（同じオリジン）にだけ送り、逆ジオコーダなどの外部のサービスには送らない
+- `spots` の境界データの出力アダプタ → クラスパスの資源と Jackson。実行時に外部へ取りに行かない
+- 境界データを作る手順（`tools/prefecture-areas/`）→ Natural Earth の配布ファイルと mapshaper（Node.js）。開発者が手で実行するときだけ使い、Gradle のビルドとアプリの実行には入れない
 
 ### 再検証が必要になる変更
 - `SpotView`、`SpotType` の識別子（`breakwater` など）、`SpotId` の形、並び順（名前順）、観測地点コードの「なし」の表し方（`null`）を変えるとき — marine-conditions と spot-comparison
@@ -54,6 +64,9 @@
 - アーキテクチャの図の生成（`./gradlew architectureDocs`、出力先 `docs/architecture/generated/`）を変えるとき — すべてのモジュールと deployment（CI の差分の確認。ADR-0018）
 - 静的ファイルのパス（`/css`、`/js`、`/webjars`）を変えるとき — deployment（CloudFront のキャッシュの対象）
 - E2E テストのタスク（`./gradlew e2eTest`）の名前や前提（ブラウザ、Docker）を変えるとき — deployment（CI のプルリクエストの手順。ADR-0017）
+- 応答のヘッダーに `Permissions-Policy` を足すとき（CloudFront の応答ヘッダーのポリシーを含む）— spots。`geolocation=(self)` を許さないと、地図の初期範囲は常に日本全体になる
+- 本番の配信が HTTPS でなくなるとき — spots。Geolocation API は安全なコンテキスト（HTTPS か localhost）でしか動かない
+- 境界データを作り直すとき（Natural Earth の版、簡略化の度合い、区域の分け方）— spots の判定のテストと E2E の現在地の座標
 
 ## アーキテクチャ
 
@@ -95,9 +108,26 @@ graph TB
     DB[(PostgreSQL spot table)]
     Downstream[marine-conditions and spot-comparison]
 
+    subgraph initial_extent [spots initial map extent]
+        ExtentCtl[InitialMapExtentController]
+        ExtentUC[FindInitialMapExtentUseCase]
+        ExtentSvc[FindInitialMapExtentService]
+        AreaPort[PrefectureAreaSource port]
+        AreaDomain[PrefectureArea and GeoPolygon]
+        AreaAd[GeoJsonPrefectureAreaSource]
+    end
+    AreaData[(prefecture-areas geojson on classpath)]
+
     Browser --> ListCtl
     Browser --> FormCtl
     Browser --> OSM
+    Browser --> ExtentCtl
+    ExtentCtl --> ExtentUC
+    ExtentSvc -.-> ExtentUC
+    ExtentSvc --> AreaDomain
+    ExtentSvc --> AreaPort
+    AreaAd -.-> AreaPort
+    AreaAd --> AreaData
     ListCtl --> FindUC
     ListCtl --> ManageUC
     FormCtl --> ManageUC
@@ -116,7 +146,7 @@ graph TB
     Layout --> Nav
 ```
 
-- **方式**: 機能モジュール × ヘキサゴナル（steering の architecture.md のとおり）。点線は「実装する」
+- **方式**: 機能モジュール × ヘキサゴナル（steering の architecture.md のとおり）。点線は「実装する」。`initial_extent` の枠は説明のためのまとまりで、各部品は spots の公開 API・`domain`・`application`・`adapter` の各層に置く（下の「ファイル構成の計画」）
 - **境界**: 他のモジュールから使えるのは `spots` の直下（公開 API）のうち、名前付きインターフェース `spots::query` に含めた読み取りの型だけ。`core` は開いたモジュール（`@ApplicationModule(type = Type.OPEN)`）にし、サブパッケージ（`core.web` など）も参照できるようにする
 - **依存の向き**（左にあるものだけに依存してよい）:
   `core の値` → `spots の公開 API` → `domain` → `application` → `adapter`（in / out） → `config`
@@ -135,6 +165,8 @@ graph TB
 | ビルド | Gradle 9（Kotlin DSL、Wrapper）、Spotless（palantir-java-format） | ビルドとフォーマット | |
 | アーキテクチャの図 | Spring Modulith の `Documenter`、PlantUML（SVG への変換） | モジュール間の依存の図と Canvas をコードから生成する | `./gradlew architectureDocs`。ADR-0018 |
 | 実行環境 | Spring Boot Actuator、Docker Compose（ローカル） | ヘルスチェック、ローカルの PostgreSQL の起動 | |
+| 境界データ（#53） | Natural Earth 1:10m Admin 1 – States, Provinces（v5.1.2 以降の最新）、mapshaper（データの作成時だけ） | 都道府県の区域の多角形 | パブリックドメインなので出典の表示は要らない（要件 8.2 を変えない）。GeoJSON にしてクラスパスに同梱する |
+| 現在地（#53） | ブラウザの Geolocation API | 地図の初期範囲を決める現在地 | 安全なコンテキスト（HTTPS、localhost）だけで動く |
 
 版の選定の理由は `research.md` を参照する。
 
@@ -252,8 +284,56 @@ src/e2eTest/java/com/letsgofishing/spots/
 └── SpotRegistryE2ETest.java       # Playwright for Java。地図の操作と一覧の動き
 ```
 
+### 地図の初期範囲で足すファイル（#53）
+
+```
+src/main/java/com/letsgofishing/spots/
+├── FindInitialMapExtentUseCase.java # 入力 port（@PrimaryPort）。spots::query に含めない
+├── MapExtent.java                 # 地図の範囲（南・西・北・東の度）の record
+├── domain/
+│   ├── GeoPolygon.java            # 多角形（外周と穴の環）。外接矩形と偶奇則で点を含むか判定する
+│   └── PrefectureArea.java        # 都道府県の区域（コード、名前、分けた区域の名前、多角形）。含む判定と範囲
+├── application/
+│   ├── PrefectureAreaSource.java  # 出力 port（@SecondaryPort）。都道府県の区域をすべて返す
+│   └── FindInitialMapExtentService.java # FindInitialMapExtentUseCase の実装。起動時に区域を1回読んで持つ
+├── adapter/
+│   ├── in/web/InitialMapExtentController.java # POST /spots/initial-map-extent → 200 の JSON か 204
+│   ├── in/web/CurrentLocationForm.java # 現在地の緯度・経度と Bean Validation の注釈
+│   └── out/boundary/
+│       ├── package-info.java      # @SecondaryAdapter
+│       └── GeoJsonPrefectureAreaSource.java # クラスパスの GeoJSON を Jackson で読み、PrefectureArea にする
+└── config/SpotsConfig.java        # （変更）FindInitialMapExtentService の Bean を足す
+
+src/main/resources/
+├── spots/prefecture-areas.geojson # 都道府県の区域の多角形（tools/prefecture-areas で作る生成物。手で編集しない）
+└── static/js/spots/initial-map-extent.js # 現在地を求め、サーバーに区域の範囲を問い、地図を移す
+
+tools/prefecture-areas/
+├── README.md                      # 入手元（Natural Earth の URL と版）、取得日、作り直す手順、区域の分け方
+└── build.sh                       # mapshaper で日本の 47 都道府県を抜き出し、簡略化し、区域に分けて GeoJSON にする
+
+src/test/java/com/letsgofishing/spots/
+├── domain/                        # GeoPolygonTest、PrefectureAreaTest
+├── application/                   # FindInitialMapExtentServiceTest（フェイクの PrefectureAreaSource）
+├── adapter/in/web/                # InitialMapExtentControllerTest（@WebMvcTest）
+└── adapter/out/boundary/          # GeoJsonPrefectureAreaSourceTest（同梱のデータを実際に読む）
+
+src/e2eTest/java/com/letsgofishing/spots/
+└── InitialMapExtentE2ETest.java   # 現在地を与えて地図の初期範囲を確かめる
+
+docs/adr/0027-prefecture-boundaries-bundled.md # 都道府県の判定に Natural Earth を同梱し、サーバーで判定する判断
+```
+
 ### 変更するファイル
 - `.gitignore` — Gradle の出力（`build/`、`.gradle/`）と Playwright の出力を無視する（既にあれば変更しない）
+- （#53）`static/js/core/base-map.js` — 変えない。`showJapan` を `initial-map-extent.js` から使う
+- （#53）`static/js/spots/spot-form-map.js` — 位置が未指定で、地図の要素に `data-locate-current="true"` があるときだけ `applyInitialMapExtent` を呼ぶ。それ以外は今までどおり（`showJapan` か釣り場の位置）
+- （#53）`static/js/spots/spot-list-map.js` — 0件のときに `showJapan` の代わりに `applyInitialMapExtent` を呼ぶ。1件以上は変えない
+- （#53）`templates/spots/form.html` — 地図の要素に `th:data-locate-current="${spotId == null}"` を足す（編集の画面では現在地を求めない、9.8）
+- （#53）`config/SpotsConfig.java` — `FindInitialMapExtentService` の Bean
+- （#53）`docs/glossary/spots.yaml` — 「地図の初期範囲」「都道府県の区域」「現在地」の英語名とコード上の場所（下の「用語集の差分」）。`./gradlew generateGlossaryDocs` で `spots.md` を生成し直す
+- （#53）`.kiro/steering/tech.md` — 主な技術判断に「都道府県の判定は同梱した Natural Earth の境界データで行い、現在地を外部に送らない」を ADR-0027 へのリンクとともに足す
+- （#53）`src/e2eTest/.../e2e/E2ETestBase.java` — 必要なら、現在地の許可と座標を与える文脈を作る補助を足す（既存のテストの文脈は現在地を許可しないまま）
 
 ### 実装で追加したファイル（実装後に同期）
 上の計画に加えて、実装の中で次を足した。どれも計画の責務の範囲内で、境界は変えていない。
@@ -321,6 +401,53 @@ stateDiagram-v2
 - 方位指定のモードの間は、地図のクリックで位置を動かさない
 - 方位の入力欄の値が 0〜359 の整数のときだけ矢印を描き、それ以外のときは矢印を消す（3.3）
 
+### 地図の初期範囲（#53、ブラウザとサーバー）
+
+位置が未指定の新規登録画面と、釣り場が0件の一覧画面だけで動く（9.1、9.8）。
+
+```mermaid
+sequenceDiagram
+    participant B as initial-map-extent js
+    participant G as Geolocation API
+    participant C as InitialMapExtentController
+    participant U as FindInitialMapExtentUseCase
+
+    B->>B: showJapan と状態 locating
+    B->>G: getCurrentPosition
+    B->>B: 10 秒のタイマーと地図の操作の監視を始める
+    alt 10 秒が過ぎた
+        B->>B: 状態 timed-out 日本全体のまま
+    else 先に地図を操作した
+        B->>B: 状態 cancelled 日本全体のまま
+    else 許可されない か 取得できない
+        G-->>B: error
+        B->>B: 状態 unavailable 日本全体のまま
+    else 現在地を取得した
+        G-->>B: position
+        B->>B: 状態 resolving
+        B->>C: POST spots initial-map-extent latitude longitude
+        C->>U: findInitialMapExtent
+        alt 区域が決まった
+            U-->>C: MapExtent
+            C-->>B: 200 JSON south west north east
+            B->>B: fitBounds と状態 applied
+        else どの区域にも属さない
+            U-->>C: empty
+            C-->>B: 204
+            B->>B: 状態 outside 日本全体のまま
+        else 通信やサーバーの失敗
+            C-->>B: 4xx 5xx
+            B->>B: 状態 unavailable 日本全体のまま
+        end
+    end
+```
+
+- 状態は地図の要素の `data-initial-map-extent` に出す（`locating` → `resolving` → `applied` / `outside`、または `unavailable` / `timed-out` / `cancelled`）。E2E はこの属性で確かめる。現在地を求めない地図にはこの属性を付けない（9.8）
+- 10 秒のタイマーは地図を表示した時点から数える（9.5）。Geolocation API の `timeout` は許可の確認の間を数えないので、自前のタイマーで打ち切る。打ち切った後に現在地が届いても無視する
+- 「地図の操作」は、地図の要素の上での `pointerdown`、`wheel`、`keydown` とする（クリック、ドラッグ、拡大・縮小のボタンとホイール、キーボードの操作を含む。9.7）。`fitBounds` などプログラムによる移動では反応しない
+- 現在地を取得した後（`resolving`）は、タイマーと操作の監視を止め、サーバーの答えを当てる。要件 9.5 と 9.7 は「現在地を取得する前」の条件なので、取得した後の操作では取り消さない
+- どの終わり方でも、エラーの表示は出さず、ほかの操作を妨げない（9.4）。日本全体の表示は最初の `showJapan` のまま残る
+
 ## 要件のトレーサビリティ
 
 | 要件 | 概要 | コンポーネント | インターフェース | 流れ |
@@ -351,7 +478,7 @@ stateDiagram-v2
 | 4.1 | 名前順の一覧と各属性 | SpotListController、FindSpotsService、SpotOrder、list.html | `FindSpotsUseCase.findAll` | – |
 | 4.2 | 全マーカーが収まる地図 | spot-list-map.js、SpotMapMarker | `data-spots` の JSON | – |
 | 4.3 | マーカーのポップアップ | spot-list-map.js | `SpotMapMarker.editPath` | – |
-| 4.4 | 0件のときの案内と日本全体 | list.html、base-map.js | `JAPAN_BOUNDS` | – |
+| 4.4 | 0件のときの案内と地図の初期範囲 | list.html、spot-list-map.js、initial-map-extent.js | `applyInitialMapExtent` | 地図の初期範囲 |
 | 4.5 | 比較対象フラグの切り替え | SpotListController、comparison-toggle.html | `ManageSpotsUseCase.changeComparisonTarget`、PUT /spots/{id}/comparison-target | – |
 | 4.6 | 他の利用者の変更が見える | SpotPersistenceAdapter、PostgreSQL | 要求ごとに DB から読む | – |
 | 5.1 | 現在の値のフォームと地図 | SpotFormController、form.html、spot-form-map.js | GET /spots/{id}/edit | – |
@@ -380,6 +507,15 @@ stateDiagram-v2
 | 8.8 | 認証なし | （Spring Security を入れない） | – | – |
 | 8.9 | 存在しない画面 | error/404.html、GlobalExceptionHandler | – | – |
 | 8.10 | 後続の画面も同じ骨格 | layout.html、NavigationRegistry | `layout(title, content, scripts)` | – |
+| 9.1 | 新規（位置が未指定）と0件の一覧を初期範囲で開く | spot-form-map.js、spot-list-map.js、form.html | `data-locate-current`、`applyInitialMapExtent` | 地図の初期範囲 |
+| 9.2 | まず日本全体を出し、現在地を求める | initial-map-extent.js、base-map.js | `showJapan`、`navigator.geolocation.getCurrentPosition` | 地図の初期範囲 |
+| 9.3 | 都道府県の区域の全体が収まる範囲へ移す | InitialMapExtentController、FindInitialMapExtentService、PrefectureArea、GeoPolygon、GeoJsonPrefectureAreaSource、prefecture-areas.geojson、initial-map-extent.js | POST /spots/initial-map-extent、`MapExtent` | 地図の初期範囲 |
+| 9.4 | 許可されない・取得できないときは日本全体のまま | initial-map-extent.js | 状態 `unavailable` | 地図の初期範囲 |
+| 9.5 | 10 秒で打ち切る | initial-map-extent.js | 状態 `timed-out` | 地図の初期範囲 |
+| 9.6 | どの都道府県にも属さない | FindInitialMapExtentService、InitialMapExtentController、initial-map-extent.js | `Optional.empty()` → 204 → 状態 `outside` | 地図の初期範囲 |
+| 9.7 | 先に地図を操作したら変えない | initial-map-extent.js | 状態 `cancelled` | 地図の初期範囲 |
+| 9.8 | 編集と1件以上の一覧では現在地を求めない | spot-form-map.js、spot-list-map.js、form.html | `data-locate-current="false"`、件数で分岐 | – |
+| 9.9 | 現在地と都道府県を保存しない | InitialMapExtentController、FindInitialMapExtentService | DB に触れない、ログに出さない、`Cache-Control: no-store` | – |
 
 ## コンポーネントとインターフェース
 
@@ -397,6 +533,12 @@ stateDiagram-v2
 | 地図の JavaScript（base-map、geo、spot-form-map、spot-list-map） | ブラウザ | 地図の操作と表示 | 1.1、1.2、2.9、3.3〜3.5、4.2〜4.4、8.3、8.4 | Leaflet (P0)、OSM タイル (P1) | – |
 | htmx-setup.js | ブラウザ | htmx の応答の扱い | 4.5、6.2 | htmx (P0) | – |
 | スキーマとプロジェクトの土台 | 資源 / ビルド | DB の初期化、ローカル環境、検査 | 8.5、8.6、8.8 | PostgreSQL (P0) | Batch |
+| FindInitialMapExtentUseCase / FindInitialMapExtentService | spots の公開 API / application | 現在地から都道府県の区域の範囲を求める | 9.3、9.6、9.9 | PrefectureAreaSource (P0) | Service |
+| PrefectureArea、GeoPolygon | spots の domain | 区域が点を含むかの判定と範囲 | 9.3、9.6 | – | State |
+| PrefectureAreaSource / GeoJsonPrefectureAreaSource | application / adapter/out | 同梱した境界データの読み込み | 9.3 | prefecture-areas.geojson (P0)、Jackson (P0) | Service |
+| InitialMapExtentController、CurrentLocationForm | adapter/in/web | 現在地を受けて範囲を返す | 9.3、9.6、9.9 | FindInitialMapExtentUseCase (P0) | API |
+| initial-map-extent.js | ブラウザ | 現在地の取得、打ち切り、地図の移動 | 4.4、9.1〜9.8 | Geolocation API (P1)、Leaflet (P0) | State |
+| tools/prefecture-areas | 開発用の手順 | 境界データの作成 | 9.3 | Natural Earth、mapshaper（作成時だけ） | Batch |
 
 ### spots の公開 API
 
@@ -642,7 +784,7 @@ public interface SpotRepository {
 ##### API の契約
 | メソッド | パス | 要求 | 応答 | エラー |
 |---|---|---|---|---|
-| GET | /spots/new | – | 200 `spots/form`（比較対象は有効、地図は日本全体） | – |
+| GET | /spots/new | – | 200 `spots/form`（比較対象は有効、地図は地図の初期範囲。#53） | – |
 | POST | /spots | フォーム（下表） | 303 → /spots | 422 入力の誤り・重複、503 保存の失敗 |
 | GET | /spots/{id}/edit | – | 200 `spots/form`（現在の値、マーカーと矢印） | 404 見つからない（不正な識別子を含む） |
 | POST | /spots/{id} | フォーム（下表） | 303 → /spots | 404、422、503 |
@@ -693,6 +835,120 @@ public interface SpotRepository {
 - `SpotNotFoundException` と、`{id}` が UUID として読めない場合（`MethodArgumentTypeMismatchException`）を 404 にする。htmx の要求なら `spots/fragments/comparison-toggle` の「見つからない」形、そうでなければ `spots/not-found`（一覧への導線つき）を返す（5.4）
 - `DuplicateSpotNameException` はコントローラーの中で扱うので、ここでは扱わない
 
+### 地図の初期範囲（#53）
+
+#### FindInitialMapExtentUseCase / FindInitialMapExtentService
+
+| 項目 | 内容 |
+|---|---|
+| 役割 | 現在地を含む都道府県の区域を探し、その全体が収まる範囲を返す |
+| 要件 | 9.3、9.6、9.9 |
+
+**責務と制約**
+- 区域は起動時に `PrefectureAreaSource.loadAll()` で1回だけ読み、不変のリストで持つ。同梱の静的なデータなので、アプリのメモリに持ってよい（DB のデータをキャッシュしない方針の対象外）。0件なら `IllegalStateException` で起動を失敗させる（データの欠落に起動時に気づく）
+- 都道府県コードの昇順、同じ都道府県では区域の名前の順に調べ、最初に現在地を含んだ区域の範囲を返す。境界の線の上の点はどちらかの区域に決まればよい
+- 現在地は引数で受け取るだけで、保存もログへの出力もしない（9.9）。DB に触れないので `@Transactional` は付けない
+- `spots::query` に含めない。spots の中の Web アダプタだけが使う
+
+**契約**: Service [x] / API [ ] / Event [ ] / Batch [ ] / State [ ]
+
+##### サービスのインターフェース
+```java
+package com.letsgofishing.spots;
+
+@PrimaryPort
+public interface FindInitialMapExtentUseCase {
+    /** 現在地を含む都道府県の区域の全体が収まる範囲。どの区域にも属さなければ Optional.empty()。 */
+    Optional<MapExtent> findInitialMapExtent(Coordinates currentLocation);
+}
+
+/** 地図の範囲（度）。south ≤ north、west ≤ east。日本の区域だけを扱うので日付変更線をまたがない。 */
+public record MapExtent(double south, double west, double north, double east) {
+    // 生成時に south ≤ north、west ≤ east と、緯度・経度の範囲を確かめる（違反は IllegalArgumentException）
+}
+```
+
+```java
+package com.letsgofishing.spots.application;
+
+@SecondaryPort
+public interface PrefectureAreaSource {
+    /** すべての都道府県の区域。並び順は約束しない。 */
+    List<PrefectureArea> loadAll();
+}
+```
+
+#### PrefectureArea と GeoPolygon（domain）
+
+```java
+package com.letsgofishing.spots.domain;
+
+/** 都道府県の区域。 */
+public record PrefectureArea(
+        String prefectureCode,          // JIS X 0401 の2桁（"01"〜"47"）
+        String prefectureName,          // 例: "東京都"
+        @Nullable String areaName,      // 分けた区域の名前（例: "小笠原諸島"）。分けていなければ null
+        List<GeoPolygon> polygons) {    // 1つ以上
+    public boolean contains(Coordinates point);   // いずれかの多角形が含めば true
+    public MapExtent extent();                     // すべての多角形が収まる範囲（生成時に計算して持つ）
+}
+
+/** 多角形。最初の環が外周、残りが穴。各環は閉じている（最初と最後の点が同じ）。 */
+public record GeoPolygon(List<List<Coordinates>> rings) {
+    public boolean contains(Coordinates point);   // 外接矩形の外なら false。中なら全ての環に偶奇則を当てる
+}
+```
+- 偶奇則（ray casting）は経度を x、緯度を y とする平面の計算で足りる（日本の範囲では区域の判定に十分。日付変更線をまたがない）
+- 不変条件の違反（環の点が4つ未満、閉じていない、多角形が0個）は `IllegalArgumentException`
+
+#### GeoJsonPrefectureAreaSource（adapter/out/boundary）
+
+- `@Component`。`classpath:spots/prefecture-areas.geojson` を Jackson で読み、`FeatureCollection` の各 `Feature` を `PrefectureArea` にする
+- 各 `Feature` の `properties` は `prefectureCode`、`prefectureName`、`areaName`（null 可）。`geometry` は `Polygon` か `MultiPolygon`（座標は [経度, 緯度]）
+- 形が違う・読めないときは `IllegalStateException`（起動を失敗させる）
+
+#### 境界データ（prefecture-areas.geojson）と作り方（tools/prefecture-areas）
+
+- 入手元は Natural Earth の `ne_10m_admin_1_states_provinces`（パブリックドメイン）。`iso_3166_2` が `JP-01`〜`JP-47` のものだけを使う。47 件そろっていることを `build.sh` と `GeoJsonPrefectureAreaSourceTest` で確かめる
+- `build.sh` は mapshaper で、日本の抜き出し → 島ごとに分解 → 区域の割り当て → 区域ごとに結合 → 簡略化（形を保つ。ファイルを 1MB 以下にする） → 属性を `prefectureCode`、`prefectureName`、`areaName` にそろえて書き出す。mapshaper の版は `build.sh` で固定する
+- 区域の分け方（島の代表点の緯度・経度で割り当てる。要件 9.3 のただし書き）
+
+  | 都道府県 | 区域 | 割り当て |
+  |---|---|---|
+  | 東京都 | 本土 / 伊豆諸島 / 小笠原諸島 | 緯度 35.0 以上 → 本土（`areaName` は null）、28.0 以上 35.0 未満 → 伊豆諸島、28.0 未満 → 小笠原諸島 |
+  | 鹿児島県 | 本土 / トカラ列島・奄美群島 | 緯度 30.1 以上 → 本土（甑島・種子島・屋久島・三島村を含む）、30.1 未満 → トカラ列島・奄美群島 |
+  | 沖縄県 | 沖縄諸島 / 宮古・八重山諸島 / 大東諸島 | 経度 126.0 未満 → 宮古・八重山諸島、130.0 以上 → 大東諸島、それ以外 → 沖縄諸島 |
+  | ほかの 44 道府県 | 分けない | 全体を1つの区域にする（`areaName` は null） |
+
+- Natural Earth は実効支配に沿った境界を既定とするので、北方領土などは日本の都道府県に含まれないことがある。その地点では区域が決まらず日本全体のまま（9.6）
+- 縮尺が 1/1000 万なので海岸線が粗く、海岸のすぐそばの現在地は海上と判定されることがある（9.6 の扱いになる）。research.md のリスクを参照
+
+#### InitialMapExtentController と CurrentLocationForm（adapter/in/web）
+
+| メソッド | パス | 要求 | 応答 | エラー |
+|---|---|---|---|---|
+| POST | /spots/initial-map-extent | フォーム（`latitude`、`longitude`。`fetch` で `application/x-www-form-urlencoded` を送る） | 200 `application/json` `{"south":…,"west":…,"north":…,"east":…}`、区域が決まらなければ 204。どちらも `Cache-Control: no-store` | 400 値がない・数でない・緯度 -90〜90、経度 -180〜180 の外（Spring の既定の 4xx の処理） |
+
+- 現在地を URL（クエリ文字列）に入れず、要求の本文で送る。ALB や CloudFront のアクセスログに現在地が残らないようにする（9.9）
+- 現在地をログに出さない。例外のメッセージにも入れない（9.9）
+- 日本周辺の範囲（要件 2.4）では検証しない。範囲外は区域が決まらず 204 になる（9.6）
+
+#### initial-map-extent.js（ブラウザ）
+
+```js
+/**
+ * 地図を日本全体で表示し、現在地の都道府県の区域が決まればその範囲へ移す（要件 9.2〜9.7）。
+ * @param {L.Map} map 対象の地図
+ * @param {HTMLElement} element 地図の要素。状態を data-initial-map-extent に出す
+ * @param {{timeoutMs?: number}} [options] 打ち切るまでの時間（既定 10000。テストのために変えられる）
+ */
+export function applyInitialMapExtent(map, element, options = {}) {}
+```
+- `navigator.geolocation` がない、または安全なコンテキストでないときは、すぐに `unavailable` にする
+- `getCurrentPosition` の設定は `enableHighAccuracy: false`、`maximumAge: 600000`（10 分以内の位置を使い回してよい）、`timeout: 10000`
+- サーバーへの要求は `fetch`（同じオリジン、`POST`、`Accept: application/json`）。htmx は使わない（部分 HTML を差し替えないため）
+- 現在地を `localStorage` などに残さない（9.9）
+
 ### core
 
 #### 共通レイアウト（layout.html）と NavigationRegistry
@@ -742,8 +998,9 @@ public final class NavigationRegistry {
 |---|---|---|
 | `core/base-map.js` | `createBaseMap(element)` で Leaflet の地図を作る。タイルは `https://tile.openstreetmap.org/{z}/{x}/{y}.png`（最大ズーム 19）、出典「© OpenStreetMap contributors」。`JAPAN_BOUNDS`（緯度 20〜46、経度 122〜154）を表示する関数を持つ。先読みのプラグインは使わない | 8.3、8.4、4.4 |
 | `spots/geo.js` | `initialBearingDeg(from, to)`: 大圏の初期方位を整数に丸め、0〜359 に収める | 3.1、3.4 |
-| `spots/spot-form-map.js` | フォームの値から地図の状態を作る（再表示でもマーカーと矢印を戻す）。クリックとドラッグで緯度・経度（小数第6位まで）を更新し、緯度・経度の入力欄を直接変えたときもマーカーを動かす。方位の入力に合わせて矢印（回転させた `DivIcon`）を描き直す。方位指定のモードを持ち、位置が未指定なら案内を出して方位を変えない | 1.1、1.2、2.9、3.3、3.4、3.5、5.1 |
-| `spots/spot-list-map.js` | `data-spots` の JSON からマーカーを置く。1件以上なら全マーカーが収まる範囲（1件ならその地点をズーム 12）、0件なら日本全体を表示する。ポップアップは DOM と `textContent` で作り、名前・種別・方位・編集画面へのリンクを出す | 4.2、4.3、4.4 |
+| `spots/spot-form-map.js` | フォームの値から地図の状態を作る（再表示でもマーカーと矢印を戻す）。クリックとドラッグで緯度・経度（小数第6位まで）を更新し、緯度・経度の入力欄を直接変えたときもマーカーを動かす。方位の入力に合わせて矢印（回転させた `DivIcon`）を描き直す。方位指定のモードを持ち、位置が未指定なら案内を出して方位を変えない。位置が未指定で `data-locate-current="true"`（新規の画面）なら地図の初期範囲で開き、編集の画面では位置が空でも日本全体で開く（#53） | 1.1、1.2、2.9、3.3、3.4、3.5、5.1、9.1、9.8 |
+| `spots/spot-list-map.js` | `data-spots` の JSON からマーカーを置く。1件以上なら全マーカーが収まる範囲（1件ならその地点をズーム 12）、0件なら地図の初期範囲で開く（#53）。ポップアップは DOM と `textContent` で作り、名前・種別・方位・編集画面へのリンクを出す | 4.2、4.3、4.4、9.1、9.8 |
+| `spots/initial-map-extent.js` | 地図の初期範囲（上の「地図の初期範囲」を参照）。`showJapan` の後に現在地を求め、サーバーの答えで `fitBounds` する | 9.2〜9.7 |
 
 - E2E テストのために、地図の状態（マーカーの有無、矢印の角度、案内の表示）を DOM の `data-*` 属性にも反映する
 
@@ -806,6 +1063,10 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 | 値の型が合わない、UTF-8 として読めない値 | 入力の誤り | 400、共通レイアウトの `error/4xx`（core の共通のハンドラ） | DEBUG |
 | 読み出しの失敗、その他の例外 | 想定外の失敗 | 500、共通のエラー画面か部分 HTML（要求 ID だけ） | ERROR（共通のハンドラで1回） |
 | 存在しない画面（8.9） | – | 404、共通レイアウトの中の案内 | なし |
+| 現在地の許可がない・取得できない・打ち切り・先に操作（9.4、9.5、9.7） | –（ブラウザの中） | 日本全体のまま。エラーの表示は出さない | なし |
+| 現在地がどの区域にも属さない（9.6） | – | 204。日本全体のまま | なし |
+| 初期範囲の要求の値の誤り | 入力の誤り | 400（Spring の既定の 4xx の処理）。ブラウザは日本全体のまま | DEBUG（現在地の値は出さない） |
+| 境界データが読めない・形が違う | 想定外の失敗 | 起動を失敗させる | ERROR（起動時） |
 
 - 名前の重複は error-handling.md の表では 409 だが、フォームの再表示をほかの入力の誤りと同じ扱いにするため 422 にする（1つの応答に複数の項目のエラーをまとめて出す、2.9）
 - 保存の失敗だけは共通のハンドラに任せず、フォームを再表示する（要件 1.8。research.md の判断を参照）
@@ -823,6 +1084,10 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - `SpotOrder`: 日本語の名前を決まった順に並べ、同じ名前の順位は識別子で決まる（4.1、7.2）
 - `ManageSpotsService`（フェイクの `SpotRepository`）: 重複で `DuplicateSpotNameException`、編集で自分の名前は重複にしない、観測地点コードの空欄で上書きを解除する、存在しない識別子で `SpotNotFoundException`、メモが空白だけなら `null`（2.2、5.3、5.4、5.5、6.4）
 - `FindSpotsService`: 比較対象だけの一覧が全件と同じ順で絞られている、存在しない識別子で `Optional.empty()`、返したリストを変更できない（7.2、7.4、7.7）
+- `GeoPolygon`（#53）: 四角形の内・外・穴の中、凹んだ多角形のくぼみ、外接矩形の外を判定する。閉じていない環と点が4つ未満の環を拒否する（9.3、9.6）
+- `PrefectureArea`（#53）: 複数の多角形のどれかが含めば含む。範囲がすべての多角形を収める（9.3）
+- `FindInitialMapExtentService`（#53、フェイクの `PrefectureAreaSource`）: 含む区域の範囲を返す、どれも含まなければ `Optional.empty()`、境界上で複数が含むときはコードの小さい方、区域が0件なら生成で失敗する（9.3、9.6）
+- `MapExtent`（#53）: 南が北より大きい・西が東より大きい・範囲外の値を拒否する
 
 ### 結合テスト
 - `SpotPersistenceAdapterTest`（Testcontainers の PostgreSQL 17）: 空の DB に Flyway のマイグレーションが通る（8.5）。保存・上書き・削除・`existsByName` の除外が動く。同じ名前を2件保存すると `DuplicateSpotNameException` になる（2.2）
@@ -830,7 +1095,10 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - `SpotFormControllerTest`（`@WebMvcTest`）: 複数の項目の入力の誤りと重複が同時に 422 で表示され、入力値（緯度・経度・方位を含む）が残る（2.1〜2.9）。`SpotStorageException` で 503 とメッセージと入力値（1.8）。存在しない識別子の編集で 404 と一覧への導線（5.4）。新規の比較対象の初期値（1.5）。種別の3つの選択肢（1.4）。方位の説明の表示（3.2）
 - `SpotListControllerTest`（`@WebMvcTest`）: 名前順の一覧と日本語の種別、観測地点コードの表示（4.1）。0件の案内（4.4）。切り替えが部分 HTML を返す（4.5）。削除の `HX-Redirect` と、対象がないときの `notice=not-found`（6.2、6.4）。名前に `<script>` を含んでも、`data-spots` の中でエスケープされる
 - `CommonLayoutTest`（`@SpringBootTest` + MockMvc）: すべての画面のフッターに3つの出典がある（8.2）。ヘッダーにナビゲーションがある（8.1）。`/` が `/spots` へリダイレクトする（8.7）。存在しない URL が共通レイアウトの 404 になる（8.9）。想定外の例外が要求 ID だけの 5xx になる
-- `ModularityTest` と `HexagonalArchitectureTest`: モジュールの依存、公開 API 以外への依存、`spots::query` に含まれる型が `FindSpotsUseCase`・`SpotView`・`SpotId`・`SpotType` だけであること、ヘキサゴナルの向き、`domain` と `application` が素の Java であること
+- `ModularityTest` と `HexagonalArchitectureTest`: モジュールの依存、公開 API 以外への依存、`spots::query` に含まれる型が `FindSpotsUseCase`・`SpotView`・`SpotId`・`SpotType` だけであること（#53 の `FindInitialMapExtentUseCase`・`MapExtent` が入っていないこと）、ヘキサゴナルの向き、`domain` と `application` が素の Java であること
+- `GeoJsonPrefectureAreaSourceTest`（#53、同梱のデータを実際に読む）: 47 都道府県のコードがそろう。東京都・鹿児島県・沖縄県が表の区域に分かれ、ほかは1区域。代表的な地点（各都道府県の県庁所在地の付近、横須賀・銚子などの海に近い市街地、父島、八丈島、奄美大島、石垣島、南大東島）が期待する区域に入る。日本海・太平洋の沖合とソウルはどの区域にも入らない（9.3、9.6）。ファイルが 1MB 以下
+- `InitialMapExtentControllerTest`（#53、`@WebMvcTest`）: 区域が決まれば 200 と JSON の4つの値、決まらなければ 204、どちらも `Cache-Control: no-store`。値がない・数でない・範囲外は 400。GET は 405（現在地を URL に入れない）（9.3、9.6、9.9）
+- `SpotFormControllerTest` / `SpotListControllerTest`（#53 で追加）: 新規の画面の地図に `data-locate-current="true"`、編集の画面に `"false"` が出る（9.1、9.8）
 
 ### アーキテクチャの図の生成（`./gradlew architectureDocs`）
 - `ArchitectureDocumentationTest` は Spring Modulith の `Documenter` で、全モジュールの依存の図、モジュールごとの図、Application Module Canvas を `docs/architecture/generated/` に書き出す。通常の `./gradlew test` では実行せず（タグで除外）、ソースツリーを書き換えない
@@ -847,14 +1115,37 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - 入力の誤りの再表示: 誤った値で保存すると、マーカーと矢印が入力した位置と方位のまま残る（2.9）
 - 一覧の地図: 全マーカーが表示範囲に収まり、マーカーのポップアップに名前・種別・方位・編集へのリンクが出る。地図に OSM の出典が出る（4.2、4.3、8.3）
 - 比較対象の切り替えと削除: 切り替えてもページは読み直されない。削除の確認を取り消すと何も変わらず、同意すると一覧と地図から消える（4.5、6.1、6.2、6.3）
+- 地図の初期範囲（#53、`InitialMapExtentE2ETest`）。現在地は Playwright の文脈の `geolocation` と `permissions`、または `addInitScript` で差し替えた `navigator.geolocation` で与える
+  - 現在地（横浜市の付近）を許可すると、新規登録の画面と0件の一覧の地図が `applied` になり、地図の範囲が神奈川県を収め、日本全体より狭い（9.1、9.3、4.4）
+  - 現在地の許可がないと `unavailable` になり、地図は日本全体のまま。フォームの入力と保存ができる（9.4）
+  - 現在地が返らないまま 10 秒たつと `timed-out` になり、その後に現在地を返しても範囲が変わらない（9.5）。待ち時間は Playwright の Clock で進める
+  - 現在地を返す前に地図をクリックすると `cancelled` になり、その後に現在地を返しても範囲が変わらない（9.7）
+  - 沖合の現在地では `outside` になり、日本全体のまま（9.6）
+  - 釣り場が1件以上ある一覧と、編集の画面の地図には `data-initial-map-extent` が付かない（9.8）
+- 既存の E2E の文脈は現在地を許可しないので、新規の画面の地図は今までどおり日本全体で開く（既存のテストの前提を変えない）
 
 ## セキュリティ
 
 - 認証と認可は持たない（ADR-0015、8.8）。Spring Security を入れないので CSRF の対策もない。URL を知っている人は誰でも釣り場を変更できることを前提とする
 - 利用者が入力した文字列（名前、メモ）は、Thymeleaf の `th:text` と属性のエスケープで出す。地図のポップアップは `textContent` で作り、HTML として解釈しない
 - SQL は JPA の引数付きの問い合わせだけを使う
+- 現在地（#53）: 利用者の許可を得たときだけブラウザが取得し、このアプリのサーバーにだけ要求の本文で送る。サーバーは区域の判定に使ったら捨て、DB・ログ・セッションに残さない。ブラウザの保存領域にも残さない（9.9）。逆ジオコーダなどの外部のサービスに送らない
 
 ## 性能
 
 - 想定は数十件の釣り場と数人の利用者。一覧は全件を読んでからアプリで並べる
 - 100件を超えて一覧の表示が遅くなったら、DB の照合順序（ICU）での並び替えか、ページ分けを検討する
+- 地図の初期範囲（#53）: 区域は 50 前後で、外接矩形で大半を先に除くので、1回の判定は数ミリ秒以内の見込み。境界データ（1MB 以下）は起動時に1回だけ読む。ブラウザには範囲の4つの値だけを返し、境界データは送らない
+
+## 用語集の差分（#53）
+
+「地図の初期範囲」「都道府県の区域」「現在地」は日本語と定義を `docs/glossary/spots.yaml` に足した（`en: null`）。英語名とコード上の場所は、そのコードを作るタスクで書く。
+
+| 用語 | 英語名 | コード上の場所 |
+|---|---|---|
+| 地図の初期範囲 | `initialMapExtent` | `java:com.letsgofishing.spots.FindInitialMapExtentUseCase#findInitialMapExtent`、`java:com.letsgofishing.spots.MapExtent` |
+| 都道府県の区域 | `PrefectureArea` | `java:com.letsgofishing.spots.domain.PrefectureArea` |
+| 現在地 | `currentLocation` | `java:com.letsgofishing.spots.adapter.in.web.CurrentLocationForm` |
+
+## 改訂履歴
+- 2026-12-25（#53）: 要件 9（地図の初期範囲）と要件 4.4 の変更を反映した。都道府県の判定は同梱した Natural Earth の境界データでサーバーが行う。既存の公開 API（`spots::query`）、DB、共通レイアウト、出典の表示は変えない
