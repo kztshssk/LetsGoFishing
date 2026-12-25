@@ -142,13 +142,18 @@ class SpotListControllerTest {
 
         assertThat(listMap)
                 .contains("export function initSpotListMap(")
-                .contains("import { createBaseMap, showJapan } from \"/js/core/base-map.js\"")
+                .contains("import { createBaseMap } from \"/js/core/base-map.js\"")
+                .contains("import { applyInitialMapExtent } from \"/js/spots/initial-map-extent.js\"")
                 // data-spots の JSON からマーカーを置く（要件 4.2）
                 .contains("JSON.parse(")
                 .contains("dataset.spots")
                 .contains("L.marker(")
-                // 0件は日本全体、1件はその地点をズーム 12、2件以上は全マーカーが収まる範囲（要件 4.2、4.4）
-                .contains("showJapan(map)")
+                // 0件は地図の初期範囲、1件はその地点をズーム 12、2件以上は全マーカーが収まる範囲（要件 4.2、4.4、9.1）
+                .containsSubsequence(
+                        "points.length === 0", "applyInitialMapExtent(map, element)", "points.length === 1")
+                // 1件以上では現在地を求めない。件数だけで決め、地図の要素の印は読まない（要件 9.8）
+                .doesNotContain("showJapan")
+                .doesNotContain("locateCurrent")
                 .contains("setView(")
                 .contains("12")
                 .contains("fitBounds(")
