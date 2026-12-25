@@ -72,6 +72,7 @@ After all research completes, synthesize findings in main context before generat
 - Set `phase: "requirements-generated"`
 - Set `approvals.requirements.generated: true`
 - If any approval was already `true` (reopening the requirements of an approved spec), set `approvals.requirements.approved`, `approvals.design.approved`, and `approvals.tasks.approved` to `false`, and `ready_for_implementation: false`. Design and tasks must be regenerated and approved again
+- When reopening, if `.kiro/steering/roadmap.md` lists the feature under `## Specs (dependency order)` as `[x]`, change it to `[ ]`. The implementation must be validated again by `/kiro-validate-impl`, which sets `[x]` on `GO`
 - Update `updated_at` timestamp
 
 ## Important Constraints
