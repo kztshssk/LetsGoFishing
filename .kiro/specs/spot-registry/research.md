@@ -306,3 +306,96 @@
 - Natural Earth の最新の版と、日本の地物の属性（`iso_3166_2`、`name_ja` など）
 - mapshaper の版と、区域の割り当て（`-each`）・結合（`-dissolve2`）・簡略化（`-simplify keep-shapes`）のコマンド
 - headless の Chromium で、現在地の許可を与えないときに `PERMISSION_DENIED` がすぐ返ること
+
+## 改訂: 海側の方位を複数持つ・増減のボタン（要件 2.6、2.9、2.11〜2.14、3.3〜3.17、4.1、4.3、5.1、7.1。2026-12-25 の Existing Spec Updates）
+
+### 概要
+- **種類**: 既存の機能の拡張（軽い調査）。新しいライブラリは入れない
+- **範囲**: 釣り場の方位を 1 つの値から 1〜4 つの並びにする。DB の列、ドメイン、公開 API の `SpotView`、フォーム、一覧、地図の JavaScript に及ぶ
+- **主な結論**:
+  1. 方位は `spot` テーブルの `smallint[]` の列に持つ。Hibernate 7 は `short[]` を SQL の配列に対応付ける（子テーブルにしない）
+  2. 無停止のデプロイ（deployment.md、ADR-0016）のため、列の追加 → コードの切り替え → 古い列の削除に分ける。この改訂は前の 2 段まで。古い列の削除は後の作業にする
+  3. `SpotView` を変えると spot-comparison がコンパイルできなくなる。移行の間だけ、古い形の構築子と `seawardBearingDeg()` を `SpotView` に残す
+
+### 調べたこと
+
+#### 既存のコードで方位に触れる場所
+- spots: `SeawardBearing`、`Spot`、`SpotView`、`SpotDraft`、`SpotForm`、`SpotMapMarker`、`SpotJpaEntity`、`SpotPersistenceAdapter`、`form.html`、`list.html`、`spot-form-map.js`、`spot-list-map.js`、`i18n/spots.properties`、E2E（`data-arrow-deg`、`#seawardBearingDeg`）
+- comparison: `SpotSourceAdapter`（`view.seawardBearingDeg()`）と、そのテスト（`new SpotView(..., int, ...)`）。採点の `ComparedSpot`、`WindRelationRule` は 1 つの方位を前提にしている
+- **意味**: `SpotView` の正規の構築子とアクセサを変えると、comparison の本体とテストの両方が壊れる。spots の改訂だけでマージできる形にする必要がある
+
+#### Hibernate 7.4 の配列の対応付け
+- 基本型の配列（`short[]` など。`byte[]`、`char[]` を除く）は、既定で `SqlTypes.ARRAY` に対応付く。PostgreSQL では `smallint[]` になる（Hibernate ORM のユーザーガイド「Mapping basic arrays」。Context7 で 7.4 の文書を確認）
+- **意味**: `@ElementCollection` と子テーブルにせず、1 つの集約を 1 行に保てる。`ddl-auto=validate` が配列の列を照合できるかは、永続化のテスト（Testcontainers）で確かめる
+
+#### 無停止のデプロイと列の変更
+- deployment.md: 更新中は新旧のタスクが同時に動くので、スキーマの変更は旧バージョンでも動く形にする（列の追加 → コードの切り替え → 古い列の削除）
+- 旧バージョンは `seaward_bearing_deg` だけを読み書きする。新しい列を NOT NULL にすると、旧バージョンの INSERT が失敗する。BEFORE のトリガーで新しい列を埋めれば、NOT NULL の検査はトリガーの後なので通る（PostgreSQL の制約はトリガーの後に検査される）
+
+#### フォームの複数の値の受け取り
+- 入力欄の名前を `seawardBearingsDeg[0]`、`seawardBearingsDeg[1]` のように添字付きにすると、Spring のデータバインドは要素ごとに型の不一致を記録する（フィールド名 `seawardBearingsDeg[1]`）。文言のキーは添字を除いた `typeMismatch.spotForm.seawardBearingsDeg` でも引ける
+- 同じ名前を繰り返す形（添字なし）では、1 つでも整数でない値があるとリスト全体が型の不一致になり、どの方位が誤りかを示せない（要件 2.6「その方位の欄にエラー」を満たせない）
+- Bean Validation の要素への制約（`List<@NotNull @Min @Max Integer>`）は、違反の場所を `seawardBearingsDeg[1]` として返す
+
+### 設計判断
+
+#### 判断: 方位は `spot` の配列の列に持ち、子テーブルにしない
+- **背景**: 1 つの釣り場が 1〜4 つの方位を持つ
+- **検討した案**:
+  1. `smallint[]` の列 — 1 行で完結し、集約の読み書きが今と同じ
+  2. 子テーブル `spot_seaward_bearing`（`@ElementCollection`）— 正規化されるが、読み出しの結合と、JPA の集合の差分の書き込みが増える
+- **採用**: 案 1
+- **理由**: 方位は釣り場の外から参照されず、最大 4 つで、方位だけを検索することもない。件数の検査（1〜4）と範囲（0〜359）は CHECK 制約で守れる
+- **トレードオフ**: 重複がないことは DB では守らない（ドメインで守る）
+
+#### 判断: 列の変更を「追加と切り替え」と「古い列の削除」に分け、この改訂では前者だけを行う
+- **背景**: 更新中は旧バージョンのタスクも同じ DB を読み書きする（deployment.md）
+- **採用**:
+  - この改訂（V5）: `seaward_bearings_deg smallint[]` を足し、既存の行を `ARRAY[seaward_bearing_deg]` で埋める（要件 3.17）。新しいコードは新しい列を読み、両方の列に書く（古い列には最も小さい方位）
+  - 旧バージョンの書き込みに備えて、BEFORE INSERT OR UPDATE のトリガーで、古い列だけが変わったときに新しい列を `ARRAY[古い列]` にそろえる
+  - 後の作業: トリガーと古い列を消す。spot-comparison の改訂の後に、`SpotView` の移行用の構築子とアクセサと一緒に消す
+- **理由**: 基幹の規模でもそのまま使える、拡張と縮小の手順にそろえる
+- **トレードオフ**: 移行の間はトリガーが DB にある。旧バージョンが方位を 2 つ以上持つ釣り場の方位を書き換えると、その釣り場の方位は 1 つになる（更新の数分の間だけ起こりうる）
+
+#### 判断: `SpotView` は方位の並びに変え、移行の間だけ古い形も残す
+- **背景**: `SpotView` は `spots::query` で spot-comparison に渡している。正規の構築子を変えると comparison の本体とテストのコンパイルが壊れる
+- **検討した案**:
+  1. 移行用に、古い形の構築子（方位が `int`）とアクセサ `seawardBearingDeg()`（最も小さい方位）を残す
+  2. spots の改訂の中で comparison の出力アダプタとテストも直す
+  3. spots と comparison の改訂を 1 つのプルリクエストにまとめる
+- **採用**: 案 1
+- **理由**: 案 2 は spots の作業が comparison の境界を越える。案 3 は 2 つの spec の作業を混ぜる（tickets.md）。案 1 なら spot-comparison は自分の改訂で新しい形に移れる
+- **トレードオフ**: 移行の間、比較は最も小さい方位だけで採点する（spot-comparison の改訂までの暫定）。`@Deprecated` は付けない（`-Xlint:all` と `-Werror` で comparison のビルドが落ちるため）。Javadoc と再検証の項目で消す時期を示す
+
+#### 判断: 方位の入力欄は添字付きの名前にし、JavaScript が追加・削除のたびに添字を振り直す
+- **背景**: 要件 2.6 は、誤りのある方位の欄にエラーを出す
+- **採用**: `seawardBearingsDeg[i]`（i は 0 から連続）。件数（2.11、2.12）と重複（2.13）の誤りはリスト全体のエラー（フィールド `seawardBearingsDeg`）として、方位のまとまりの先頭に出す
+- **理由**: 要素ごとの型の不一致と範囲の誤りを、その欄の横に出せる
+
+#### 判断: 件数と重複は、構造上の制約としてドメインで常に守る
+- **背景**: 業務ルール（登録・編集だけで検査）と構造上の制約（復元でも検査）を分けている（既存の判断）
+- **採用**: `SeawardBearings` が、1〜4 つ、重複なし、値の小さい順を常に守る。DB の CHECK も件数と範囲を守る
+- **理由**: 方位の数と重複は、他機能が前提にする形そのもの（spot-comparison が方位ごとに採点する）。後で上限を広げても読み出しは失敗しない
+
+#### 判断: 増減の幅（5°・45°）は JavaScript の定数、既定の方位（180°）は公開 API の定数にする
+- **採用**: `SpotConstraints.DEFAULT_BEARING_DEG = 180` を新規のフォーム（3.7）で使い、地図の要素の `data-default-bearing-deg` で JavaScript に渡す（3.8、3.14）。増減の幅は画面の操作なので JavaScript だけに置く
+- **理由**: 180 はサーバーとブラウザの両方で使うので 1 か所で決める。増減の幅はブラウザでしか使わない
+
+### 設計の統合（design-synthesis）
+- **一般化**: 方位の「追加」「増減」「地図で指定」は、どれも「ある 1 つの方位の欄の値を変え、その矢印を描き直す」操作。欄の管理（追加・削除・増減・添字の振り直し）を `bearing-inputs.js` にまとめ、地図（`spot-form-map.js`）は「欄の値が変わった」ことだけを受けて矢印を描き直す
+- **作るか、使うか**: 増減の計算と一周させる処理は数行の純粋関数なので作る（`geo.js` の `stepBearingDeg`）。重複の検査は Bean Validation の標準の制約にないので、`MaxCodePoints` と同じ形の小さな制約注釈を作る
+- **単純化**: 矢印ごとの見分け（番号や色）は要件にないので作らない。子テーブルや方位の順番の保存（入力した順）も作らない
+
+### 使ったスキルと指針
+- スキルの指定はなかった。設計の規則（`kiro-spec-design` の rules）と、steering の deployment.md（無停止のデプロイとマイグレーション）、naming.md（単位の接尾辞）、tickets.md（作業を混ぜない）に従った
+
+### リスクと対策
+- **`ddl-auto=validate` が配列の列を照合できない** — 永続化のテストで最初に確かめる。照合できなければ `@JdbcTypeCode(SqlTypes.ARRAY)` か `columnDefinition` で型を明示する
+- **マイグレーションの番号が marine-conditions の改訂とぶつかる** — 番号は実装のときに、先にマージされたものの次にする
+- **トリガーを消し忘れる** — 再検証の項目と、spot-comparison の改訂の後の作業として残す
+- **移行の間、比較は最も小さい方位で採点する** — spot-comparison の改訂で解消する。それまでの間に複数の方位を登録しても、比較の表示が壊れることはない
+
+### 実装時に確かめること
+- 空の入力欄（`""`）が `Integer` の要素で `null` になり、`@NotNull` の文言が出ること
+- 添字付きの欄の拒否値が、検証エラーの再表示で欄に戻ること（`th:field="*{seawardBearingsDeg[__${i}__]}"`）
+- 古いバージョンの行の書き込み（新しい列を含まない INSERT と、古い列だけの UPDATE）で、トリガーが新しい列をそろえること

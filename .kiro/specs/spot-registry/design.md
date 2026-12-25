@@ -10,11 +10,14 @@
 
 **改訂（#53、要件 9）**: 実装済みの spots に「地図の初期範囲」を足す。位置が決まっていない地図（位置が未指定の新規登録画面、釣り場が0件の一覧画面）を、ブラウザの現在地が属する都道府県の区域の全体が収まる範囲で開く。都道府県の判定には Natural Earth の境界データ（パブリックドメイン）をアプリに同梱し、サーバーで判定する。現在地は外部のサービスに送らない。既存の公開 API（`spots::query`）、DB、共通レイアウトは変えない。
 
+**改訂（2026-12-25、海側の方位を複数持つ）**: 釣り場の海側の方位を 1 つの値から 1〜4 つの並び（値の小さい順）にする。入力画面では方位を追加・削除でき、方位ごとに増減のボタン（±5°・±45°）と地図での指定を置き、地図には方位ごとに矢印を描く。DB は配列の列を足して既存の方位を引き継ぐ（無停止のデプロイのため、古い列の削除は後の作業に分ける）。公開 API の `SpotView` は方位の並びを返す形に変え、spot-comparison が新しい形に移るまでの間だけ古い形の構築子とアクセサを残す。本文では、この改訂で足した・変えた箇所に「（方位）」と書く。
+
 ### 目標
 - 釣り場の登録・編集・削除・一覧・地図表示を、要件 1〜6 のとおりに提供する
 - 他のモジュールに、保存方法に依存しない読み取りの入力 port（`FindSpotsUseCase`）を提供する（要件 7）
 - すべての画面で使う共通レイアウト、出典表示、エラーの見せ方、DB の初期化、規約の検査を用意する（要件 8 と steering）
 - 位置が決まっていない地図を、現在地の都道府県の区域の全体が収まる範囲で開く。現在地を使えないときは日本全体のまま（要件 9）
+- （方位）釣り場に海側の方位を 1〜4 つ持たせ、追加・削除・増減のボタン・地図での指定で入力できるようにする。既存の釣り場の方位を引き継ぐ（要件 2.11〜2.14、3.6〜3.17）
 
 ### 対象外
 - 釣り場の自動列挙、写真、釣果の記録、利用者ごとの権限と認証
@@ -23,6 +26,9 @@
 - スコアの算出と比較の表示（spot-comparison が担当）
 - AWS のインフラ（CDK）と CI/CD のワークフロー。アプリ側の設定（ヘルスチェック、終了処理、相対リダイレクト、構造化ログ）だけをこの spec で用意する
 - 同時に編集したときの競合の検出（後勝ちにする）
+- （方位）足場・柵の有無・風裏などの属性、釣り場の延びる向きから両側の方位を自動で決める入力、方位の日本語名（南など）の表示、矢印ごとの見分け（番号や色）
+- （方位）方位ごとの採点と、どの方位を使うかの判断（spot-comparison が担当）
+- （方位）移行の後片付け（古い列 `seaward_bearing_deg` とトリガーの削除、`SpotView` の移行用の構築子とアクセサの削除）。spot-comparison の改訂が本番に出た後の別の作業にする（チケット #64。下の「移行の段階」）
 
 ## 境界の約束
 
@@ -31,6 +37,7 @@
 - **公開 API**: `FindSpotsUseCase`、`ManageSpotsUseCase`、受け渡し用の `SpotView`、`SpotDraft`、`SpotId`、`SpotType`、`SpotConstraints`、業務例外（`SpotNotFoundException`、`DuplicateSpotNameException`）、`SpotStorageException`
   - このうち他のモジュールに渡すのは、名前付きインターフェース `spots::query`（`FindSpotsUseCase`、`SpotView`、`SpotId`、`SpotType`）だけ。書き込みの入力 port とその入力・例外は、`spots` の中の入力アダプタだけが使う
 - **地図の初期範囲（#53）**: 入力 port `FindInitialMapExtentUseCase` と値 `MapExtent`（どちらも `spots::query` に含めない）、都道府県の区域の判定（`domain` の `PrefectureArea`、`GeoPolygon`）、境界データ（`src/main/resources/spots/prefecture-areas.geojson`）とその作り方（`tools/prefecture-areas/`）、現在地を受けて範囲を返す `POST /spots/initial-map-extent`、ブラウザで現在地を求めて地図を移す `initial-map-extent.js`
+- **海側の方位の並び（方位）**: 値 `SeawardBearings`（1〜4 つ、重複なし、値の小さい順）、配列の列 `spot.seaward_bearings_deg` と移行のマイグレーション（`V5__add_spot_seaward_bearings.sql`、トリガーを含む）、方位の欄の管理（`bearing-inputs.js`）、増減の計算（`geo.js` の `stepBearingDeg`）、重複の検査の制約注釈（`DistinctElements`）
 - **`core` モジュール（共有の土台）**: 起動クラス、共通レイアウトとフッター（出典表示）、ナビゲーションの登録口、`/` のリダイレクト、404 と 5xx の画面、想定外の例外の共通ハンドラ、要求 ID のフィルタ、htmx の共通設定、地図の共通部品（`base-map.js`）、共有の値（`Coordinates`、`BusinessException`、`AppTime`）、`Clock` の Bean
 - **プロジェクトの土台**: Gradle の構成、Spotless のルール、Flyway の初期化、ローカルの PostgreSQL（Docker Compose）、Spring のプロファイル（`local`、`prod`）、規約の検査のテスト（Spring Modulith、ArchUnit）、Testcontainers の共通設定、E2E テストのタスク
 
@@ -41,6 +48,8 @@
 - インフラのコードと CI/CD のワークフロー（別の作業で扱う）
 - 地図の初期範囲を、比較画面など spots の外の地図に当てること。都道府県の区域を他のモジュールに公開すること（必要になったら公開 API の変更として扱う）
 - 現在地と都道府県の保存とログへの出力（要件 9.9）
+- （方位）複数の方位をどう採点に使うか（spot-comparison）。spots は値の小さい順に並べて渡すだけで、順番に「主な方位」などの意味を持たせない
+- （方位）comparison のコードの変更。移行用の構築子とアクセサがあるので、comparison はこの改訂の後も変えずに動く
 
 ### 許可する依存
 - `spots` → `core`（`@ApplicationModule(allowedDependencies = "core")`）
@@ -67,6 +76,10 @@
 - 応答のヘッダーに `Permissions-Policy` を足すとき（CloudFront の応答ヘッダーのポリシーを含む）— spots。`geolocation=(self)` を許さないと、地図の初期範囲は常に日本全体になる
 - 本番の配信が HTTPS でなくなるとき — spots。Geolocation API は安全なコンテキスト（HTTPS か localhost）でしか動かない
 - 境界データを作り直すとき（Natural Earth の版、簡略化の度合い、区域の分け方）— spots の判定のテストと E2E の現在地の座標
+- （方位）`SpotView#seawardBearingsDeg` の形（件数 1〜4、値の小さい順、重複なし）を変えるとき — spot-comparison（方位ごとの採点）
+- （方位）`SpotView` の移行用の構築子と `seawardBearingDeg()` を消すとき — spot-comparison が `seawardBearingsDeg()` に移り終えていること（移行の後片付けの前提）
+- （方位）古い列 `seaward_bearing_deg` とトリガーを消すとき — この改訂のコードが本番で動き、旧バージョンのタスクが残っていないこと
+- （方位）マイグレーションの番号 — 同じ時期に改訂する marine-conditions もマイグレーションを足すと番号がぶつかる。先にマージされたものの次の番号にする
 
 ## アーキテクチャ
 
@@ -324,6 +337,53 @@ src/e2eTest/java/com/letsgofishing/spots/
 docs/adr/0027-prefecture-boundaries-bundled.md # 都道府県の判定に Natural Earth を同梱し、サーバーで判定する判断
 ```
 
+### 海側の方位を複数持つ改訂で足す・変えるファイル（方位）
+
+```
+src/main/java/com/letsgofishing/spots/
+├── SpotView.java                  # （変更）seawardBearingsDeg（List<Integer>）。移行用の構築子と seawardBearingDeg() を残す
+├── SpotDraft.java                 # （変更）seawardBearingsDeg（List<Integer>）
+├── SpotConstraints.java           # （変更）BEARINGS_MIN_COUNT = 1、BEARINGS_MAX_COUNT = 4、DEFAULT_BEARING_DEG = 180 を足す
+├── domain/
+│   ├── SeawardBearings.java       # （新規）海側の方位の並び。1〜4 つ、重複なし、値の小さい順を守る
+│   ├── SeawardBearing.java        # （変えない）1 つの方位 0〜359
+│   └── Spot.java                  # （変更）seawardBearing → seawardBearings。restore は方位の並びを受け取る
+├── adapter/in/web/
+│   ├── SpotForm.java              # （変更）seawardBearingsDeg（List<Integer>）と件数・重複・要素の検証
+│   ├── DistinctElements.java      # （新規）リストの要素に重複がないことの制約注釈と検証器（null の要素は数えない）
+│   ├── SpotFormController.java    # （変更）既定の方位と上限の件数をモデルに入れる
+│   └── SpotMapMarker.java         # （変更）seawardBearingsDeg（List<Integer>）
+└── adapter/out/persistence/
+    ├── SpotJpaEntity.java         # （変更）seaward_bearings_deg（short[]）を足す。古い列 seaward_bearing_deg も書く
+    └── SpotPersistenceAdapter.java # （変更）新しい列から復元し、両方の列に書く（古い列には最も小さい方位）
+
+src/main/resources/
+├── db/migration/V5__add_spot_seaward_bearings.sql # （新規）列の追加、既存の行の引き継ぎ、トリガー、NOT NULL と CHECK
+├── i18n/spots.properties          # （変更）方位の追加・削除・増減のボタン、件数・重複のエラー、方位ごとの見出しの文言
+├── templates/spots/form.html      # （変更）方位のまとまり（行の並び、行のひな形、追加のボタン、まとまりのエラー）
+├── templates/spots/list.html      # （変更）方位を「90°・270°」の形で並べる
+├── static/css/app.css             # （変更）方位の行（増減のボタンと入力欄の並び）
+└── static/js/spots/
+    ├── bearing-inputs.js          # （新規）方位の欄の管理（追加・削除・増減・添字の振り直し・ボタンの有効と無効）
+    ├── geo.js                     # （変更）stepBearingDeg（増減して 0〜359 で一周させる純粋関数）を足す
+    ├── spot-form-map.js           # （変更）方位ごとの矢印、方位ごとの地図での指定
+    └── spot-list-map.js           # （変更）ポップアップに方位をすべて出す
+
+src/test/java/com/letsgofishing/spots/
+├── domain/                        # SeawardBearingsTest（新規）、SpotTest（変更）
+├── SpotRecordsTest.java           # （変更）SpotView の方位の並びと移行用の構築子・アクセサ
+├── adapter/in/web/                # SpotFormControllerTest、SpotListControllerTest（変更）、DistinctElementsTest（新規）
+└── adapter/out/persistence/       # SpotPersistenceAdapterTest（変更）、SpotSeawardBearingsMigrationTest（新規。V4 の状態から V5 への引き継ぎとトリガー）
+
+src/e2eTest/java/com/letsgofishing/spots/
+├── SpotBearingsE2ETest.java       # （新規）方位の追加・削除・増減・地図での指定・矢印
+├── SpotRegistrationE2ETest.java   # （変更）data-arrow-deg → data-arrow-degs、方位の欄の id
+└── InitialMapExtentE2ETest.java   # （変更）方位の欄の id
+```
+
+- comparison のコード（`SpotSourceAdapter` とそのテスト）は変えない。移行用の構築子とアクセサで、今までどおりコンパイルでき、動く
+- `docs/glossary/spots.yaml` — 「海側の方位」のコード上の場所を変え、「海側の方位の並び」を足す（下の「用語集の差分（方位）」）。`./gradlew generateGlossaryDocs` で `spots.md` を生成し直す
+
 ### 変更するファイル
 - `.gitignore` — Gradle の出力（`build/`、`.gradle/`）と Playwright の出力を無視する（既にあれば変更しない）
 - （#53）`static/js/core/base-map.js` — 変えない。`showJapan` を `initial-map-extent.js` から使う
@@ -400,6 +460,45 @@ stateDiagram-v2
 
 - 方位指定のモードの間は、地図のクリックで位置を動かさない
 - 方位の入力欄の値が 0〜359 の整数のときだけ矢印を描き、それ以外のときは矢印を消す（3.3）
+- （方位）方位指定のモードは、どの方位の欄を指定するか（行）を持つ。地図のクリックはその欄にだけ書く（3.4）。別の行の「地図で方位を指定」を押すと、対象をその行に移す。指定中の行を削除すると、モードを抜ける。矢印は欄ごとに描き、値が正しくない欄の矢印だけを消す
+
+### 方位の欄の操作（方位、ブラウザの中）
+
+```mermaid
+stateDiagram-v2
+    [*] --> One: 新規は 180 の欄が 1 つ
+    One --> Several: 追加して 2 つ
+    Several --> Several: 追加か削除して 2 か 3 つ
+    Several --> Four: 追加して 4 つ
+    Four --> Several: 削除して 3 つ
+    Several --> One: 削除して 1 つ
+```
+
+- ▼▲ などの記号のボタンは読み上げで意味が伝わらないので、行ごとに `aria-label` を付ける（例:「方位 2 を 5° 減らす」）。記号は見た目だけに使う
+- 1 つのとき（`One`）は削除のボタンを無効にする（3.11）。4 つのとき（`Four`）は追加のボタンを無効にする（3.9）。追加した欄の値は 180 にする（3.8）
+- 増減のボタン（▼▼ −45、▼ −5、▲ +5、▲▲ +45）は、欄の値が 0〜359 の整数ならそれを、そうでなければ 180 を起点に増減し、0〜359 で一周させる（3.13、3.14）。欄の値を書き換えたら矢印を描き直す
+- 追加・削除のたびに、入力欄の名前を `seawardBearingsDeg[0]` から連続した添字に振り直す（送る値の順は画面の並び順）。数値の直接入力と地図での指定は今までどおり使える（3.15）
+- JavaScript が動かないときも、サーバーが描いた欄（新規なら 180 の 1 つ）で保存できる。追加・削除・増減のボタンは JavaScript が有効にする（初期は `hidden`）
+
+### 移行の段階（方位、DB とデプロイ）
+
+```mermaid
+sequenceDiagram
+    participant Old as 旧バージョンのタスク
+    participant New as この改訂のタスク
+    participant DB as spot テーブル
+
+    Note over DB: V5 で seaward_bearings_deg を足し、既存の行を ARRAY[seaward_bearing_deg] で埋める
+    New->>DB: 両方の列に書く（古い列には最も小さい方位）
+    Old->>DB: 古い列だけを書く
+    DB->>DB: トリガーが、古い列だけが変わった行の新しい列を ARRAY[古い列] にそろえる
+    New->>DB: 新しい列だけを読む
+    Note over Old,DB: 後の作業（spot-comparison の改訂の後）: トリガーと古い列を消す
+```
+
+- 更新中（新旧のタスクが同時に動く数分）に旧バージョンが方位を 2 つ以上持つ釣り場を編集すると、その釣り場の方位は旧バージョンが書いた 1 つになる。ほかの項目と同じ後勝ちの扱いとする
+- 本番へのデプロイ（ADR-0026。手で行う）は、spot-comparison の改訂がそろってから行う。この改訂だけを先に出すと、spot-comparison の改訂までの間、複数の方位を持つ釣り場が最も小さい方位だけで採点される（例: 90°・270° の桟橋が 90° として採点される）。master へのマージは先に行ってよい（移行用の構築子とアクセサで comparison は今までどおり動く）
+- 後片付け（古い列・トリガー・移行用の API の削除）はチケット #64 で行う
 
 ### 地図の初期範囲（#53、ブラウザとサーバー）
 
@@ -465,23 +564,39 @@ sequenceDiagram
 | 2.3 | 位置の未指定 | SpotForm | `@NotNull` の緯度・経度 | 登録と編集の保存 |
 | 2.4 | 日本周辺の範囲 | SpotForm、Spot | `SpotConstraints.LATITUDE_*`、`LONGITUDE_*` | 登録と編集の保存 |
 | 2.5 | 種別の検証 | SpotForm | `@NotNull SpotType`、型の不一致 | 登録と編集の保存 |
-| 2.6 | 方位の整数 0〜359 | SpotForm、SeawardBearing | `@Min`、`@Max`、型の不一致 | 登録と編集の保存 |
+| 2.6 | 方位ごとの整数 0〜359 | SpotForm、SeawardBearing、form.html | 要素の `@NotNull`・`@Min`・`@Max`、型の不一致（`seawardBearingsDeg[i]`） | 登録と編集の保存 |
 | 2.7 | メモの 1000 文字 | SpotForm、MaxCodePoints、Spot | `SpotConstraints.MEMO_MAX_LENGTH` | 登録と編集の保存 |
 | 2.8 | 観測地点コードの形式 | SpotForm、TideStationCode | `SpotConstraints.TIDE_STATION_CODE_PATTERN` | 登録と編集の保存 |
-| 2.9 | 全エラーを示し入力値を保持 | SpotFormController、form.html、spot-form-map.js | 422 の再表示 | 登録と編集の保存 |
+| 2.9 | 全エラーを示し入力値を保持 | SpotFormController、form.html、spot-form-map.js、bearing-inputs.js | 422 の再表示（すべての方位の欄と矢印） | 登録と編集の保存 |
 | 2.10 | 観測地点の実在は確かめない | TideStationCode | 形式だけの検証 | – |
+| 2.11 | 方位が 0 個 | SpotForm、SeawardBearings | `@NotEmpty`（`spots.bearings.required`） | 登録と編集の保存 |
+| 2.12 | 方位が 5 つ以上 | SpotForm、SeawardBearings | `@Size(max = BEARINGS_MAX_COUNT)`（`spots.bearings.too-many`） | 登録と編集の保存 |
+| 2.13 | 同じ値の方位 | SpotForm、DistinctElements、SeawardBearings | `@DistinctElements`（`spots.bearings.duplicate`） | 登録と編集の保存 |
+| 2.14 | 近い値は受け付ける | DistinctElements、SeawardBearings | 等しい値だけを重複とする | – |
 | 3.1 | 方位の定義 | SeawardBearing、geo.js | `seawardBearingDeg` | – |
 | 3.2 | 方位の説明と例 | form.html、i18n/spots.properties | – | – |
-| 3.3 | 方位の矢印 | spot-form-map.js | 方位の入力欄の `input` イベント | 方位の指定 |
-| 3.4 | 地図のクリックで方位を算出 | spot-form-map.js、geo.js | `initialBearingDeg` | 方位の指定 |
+| 3.3 | 方位ごとの矢印 | spot-form-map.js、bearing-inputs.js | 欄の値の変化の通知、`data-arrow-degs` | 方位の指定 |
+| 3.4 | 地図のクリックで選んだ方位だけを算出 | spot-form-map.js、geo.js | `initialBearingDeg`、指定中の行 | 方位の指定 |
 | 3.5 | 位置が未指定なら案内 | spot-form-map.js | – | 方位の指定 |
-| 4.1 | 名前順の一覧と各属性 | SpotListController、FindSpotsService、SpotOrder、list.html | `FindSpotsUseCase.findAll` | – |
+| 3.6 | 方位は 1〜4 つ | SeawardBearings、SpotConstraints | `BEARINGS_MIN_COUNT`、`BEARINGS_MAX_COUNT` | – |
+| 3.7 | 新規は 180° の欄が 1 つ | SpotForm、SpotConstraints、form.html | `SpotForm.forNew()`、`DEFAULT_BEARING_DEG` | 方位の欄の操作 |
+| 3.8 | 追加は 180° から | bearing-inputs.js、form.html | `data-default-bearing-deg`、行のひな形 | 方位の欄の操作 |
+| 3.9 | 4 つなら追加できない | bearing-inputs.js | 追加のボタンの `disabled` | 方位の欄の操作 |
+| 3.10 | 方位の削除と矢印の除去 | bearing-inputs.js、spot-form-map.js | 削除のボタン、欄の値の変化の通知 | 方位の欄の操作 |
+| 3.11 | 1 つなら削除できない | bearing-inputs.js | 削除のボタンの `disabled` | 方位の欄の操作 |
+| 3.12 | 増減のボタン | form.html、bearing-inputs.js | `data-bearing-step` | 方位の欄の操作 |
+| 3.13 | 増減と一周 | geo.js、bearing-inputs.js | `stepBearingDeg` | 方位の欄の操作 |
+| 3.14 | 空・不正なら 180 を起点 | geo.js | `stepBearingDeg` の既定値 | 方位の欄の操作 |
+| 3.15 | 直接入力と地図での指定を残す | form.html、spot-form-map.js | 入力欄、方位指定のボタン | 方位の指定 |
+| 3.16 | 値の小さい順 | SeawardBearings、SpotView | 生成時に並べる | – |
+| 3.17 | 既存の方位の引き継ぎ | V5__add_spot_seaward_bearings.sql | `ARRAY[seaward_bearing_deg]`、トリガー | 移行の段階 |
+| 4.1 | 名前順の一覧と各属性（方位はすべて） | SpotListController、FindSpotsService、SpotOrder、list.html | `FindSpotsUseCase.findAll`、`seawardBearingsDeg` | – |
 | 4.2 | 全マーカーが収まる地図 | spot-list-map.js、SpotMapMarker | `data-spots` の JSON | – |
-| 4.3 | マーカーのポップアップ | spot-list-map.js | `SpotMapMarker.editPath` | – |
+| 4.3 | マーカーのポップアップ（方位はすべて） | spot-list-map.js、SpotMapMarker | `SpotMapMarker.seawardBearingsDeg`、`editPath` | – |
 | 4.4 | 0件のときの案内と地図の初期範囲 | list.html、spot-list-map.js、initial-map-extent.js | `applyInitialMapExtent` | 地図の初期範囲 |
 | 4.5 | 比較対象フラグの切り替え | SpotListController、comparison-toggle.html | `ManageSpotsUseCase.changeComparisonTarget`、PUT /spots/{id}/comparison-target | – |
 | 4.6 | 他の利用者の変更が見える | SpotPersistenceAdapter、PostgreSQL | 要求ごとに DB から読む | – |
-| 5.1 | 現在の値のフォームと地図 | SpotFormController、form.html、spot-form-map.js | GET /spots/{id}/edit | – |
+| 5.1 | 現在の値のフォームと地図（すべての方位の欄と矢印） | SpotFormController、SpotForm、form.html、spot-form-map.js | GET /spots/{id}/edit、`SpotForm.from` | – |
 | 5.2 | 編集の検証と保存 | SpotFormController、ManageSpotsService | `ManageSpotsUseCase.revise` | 登録と編集の保存 |
 | 5.3 | 観測地点コードの解除 | SpotForm、ManageSpotsService | 空欄 → `null` | 登録と編集の保存 |
 | 5.4 | 編集対象がない | ManageSpotsService、SpotWebExceptionHandler、not-found.html | `SpotNotFoundException` | 登録と編集の保存 |
@@ -490,7 +605,7 @@ sequenceDiagram
 | 6.2 | 削除して一覧と地図から除く | SpotListController | DELETE /spots/{id}、`HX-Redirect` | – |
 | 6.3 | 確認の取り消し | htmx | 要求を送らない | – |
 | 6.4 | 削除対象がない | SpotListController、SpotNotice | `HX-Redirect: /spots?notice=not-found` | – |
-| 7.1 | 全件の一覧を提供 | FindSpotsUseCase、SpotView | `findAll()` | – |
+| 7.1 | 全件の一覧を提供（方位は 1〜4 つ、値の小さい順） | FindSpotsUseCase、SpotView | `findAll()`、`SpotView.seawardBearingsDeg` | – |
 | 7.2 | 比較対象だけの一覧 | FindSpotsUseCase | `findComparisonTargets()` | – |
 | 7.3 | 識別子で1件 | FindSpotsUseCase | `findById(SpotId)` | – |
 | 7.4 | 該当なしを明示 | FindSpotsUseCase | `Optional.empty()` | – |
@@ -523,7 +638,7 @@ sequenceDiagram
 |---|---|---|---|---|---|
 | FindSpotsUseCase / FindSpotsService | spots の公開 API / application | 釣り場の読み取り | 4.1、4.6、7.1〜7.7 | SpotRepository (P0) | Service |
 | ManageSpotsUseCase / ManageSpotsService | spots の公開 API / application | 登録・編集・切り替え・削除 | 1.3、1.6、1.7、2.2、4.5、5.2〜5.5、6.2、6.4 | SpotRepository (P0) | Service |
-| Spot と値オブジェクト | spots の domain | 不変条件、正規化、並び順 | 1.7、2.1、2.4、2.6、2.7、2.8、2.10、3.1、4.1 | SpotConstraints (P0) | State |
+| Spot と値オブジェクト | spots の domain | 不変条件、正規化、並び順 | 1.7、2.1、2.4、2.6、2.7、2.8、2.10、3.1、4.1、2.11〜2.14、3.6、3.16 | SpotConstraints (P0) | State |
 | SpotRepository / SpotPersistenceAdapter | application / adapter/out | 保存と読み出し、例外の変換 | 1.8、2.2、4.6、8.5、8.6 | PostgreSQL (P0) | Service |
 | SpotFormController、SpotForm | adapter/in/web | フォームの表示、検証、保存 | 1.3〜1.8、2.1〜2.9、5.1〜5.4 | ManageSpotsUseCase (P0)、FindSpotsUseCase (P0) | API |
 | SpotListController | adapter/in/web | 一覧、切り替え、削除 | 4.1〜4.5、6.1〜6.4 | FindSpotsUseCase (P0)、ManageSpotsUseCase (P0) | API |
@@ -539,6 +654,9 @@ sequenceDiagram
 | InitialMapExtentController、CurrentLocationForm | adapter/in/web | 現在地を受けて範囲を返す | 9.3、9.6、9.9 | FindInitialMapExtentUseCase (P0) | API |
 | initial-map-extent.js | ブラウザ | 現在地の取得、打ち切り、地図の移動 | 4.4、9.1〜9.8 | Geolocation API (P1)、Leaflet (P0) | State |
 | tools/prefecture-areas | 開発用の手順 | 境界データの作成 | 9.3 | Natural Earth、mapshaper（作成時だけ） | Batch |
+| （方位）DistinctElements | adapter/in/web | リストの要素の重複の検査 | 2.13、2.14 | Bean Validation (P0) | – |
+| （方位）bearing-inputs.js | ブラウザ | 方位の欄の追加・削除・増減・添字の振り直し | 2.9、3.7〜3.15 | geo.js (P0) | State |
+| （方位）V5__add_spot_seaward_bearings.sql | 資源 | 列の追加、既存の方位の引き継ぎ、旧バージョンの書き込みの同期 | 3.17 | PostgreSQL (P0) | Batch |
 
 ### spots の公開 API
 
@@ -550,6 +668,7 @@ sequenceDiagram
 | 要件 | 4.1、4.6、7.1、7.2、7.3、7.4、7.5、7.6、7.7 |
 
 **責務と制約**
+- （方位）`SpotView.seawardBearingsDeg` は 1〜4 つの方位を値の小さい順に持つ。重複はない（3.16、7.1）
 - 結果は常に名前順（`SpotOrder`）。`findComparisonTargets` は `findAll` を比較対象フラグで絞ったもので、並び順も同じ
 - 要求ごとに DB から読む。アプリのメモリにキャッシュしない（4.6、ECS のタスクが複数になっても一致させる）
 - 観測地点コードの実在の確認や最寄りの地点の選択は行わない（7.6）
@@ -583,11 +702,20 @@ public record SpotView(
         String name,                       // 前後の空白を除いたもの
         Coordinates location,              // core の値。緯度・経度（度）
         SpotType type,
-        int seawardBearingDeg,             // 0〜359。岸から海へ向かう方向、北 0°・時計回り
+        List<Integer> seawardBearingsDeg,  // （方位）1〜4 つ、各 0〜359、値の小さい順、重複なし。変更できないリスト
         @Nullable String memo,             // 未入力なら null
         boolean comparisonTarget,
         @Nullable String tideStationCode)  // 英大文字 2 文字。上書きがなければ null
-{}
+{
+    // 正規の構築子: List.copyOf で写す。件数・範囲・順・重複は検査しない（作るのは spots の Spot#toView だけで、そこで守られている）
+
+    /** （方位）移行用。方位が 1 つの古い形の構築子。spot-comparison の改訂の後に消す。 */
+    public SpotView(SpotId id, String name, Coordinates location, SpotType type, int seawardBearingDeg,
+            @Nullable String memo, boolean comparisonTarget, @Nullable String tideStationCode);
+
+    /** （方位）移行用。最も小さい方位を返す。spot-comparison が seawardBearingsDeg() に移ったら消す。 */
+    public int seawardBearingDeg();
+}
 
 @NamedInterface("query")
 public record SpotId(UUID value) {
@@ -608,6 +736,7 @@ public enum SpotType {
 - 事後条件: 返すリストは変更できない（`List.copyOf`）。要素は不変の record（7.7）
 - 不変条件: `SpotView` の各値は、保存した時点の業務ルールを満たしていたもの。その後に業務ルールが変わっても、保存済みの釣り場はそのまま返す（下の「Spot と値オブジェクト」を参照）
 - 境界の検査: `ModularityTest` で、`spots::query` に含まれる型が上の4つだけであることを確かめる
+- （方位）移行用の構築子とアクセサに `@Deprecated` は付けない。comparison が使っているので、`-Xlint:all` と `-Werror` で comparison のビルドが落ちるため。消す時期は「再検証が必要になる変更」と「対象外」の移行の後片付けで管理する
 
 #### ManageSpotsUseCase
 
@@ -658,7 +787,7 @@ public record SpotDraft(
         String name,
         Coordinates location,
         SpotType type,
-        int seawardBearingDeg,
+        List<Integer> seawardBearingsDeg,   // （方位）入力の順のまま。並べ替えと検査はドメインで行う
         @Nullable String memo,
         boolean comparisonTarget,
         @Nullable String tideStationCode) {}
@@ -669,6 +798,8 @@ public final class SpotConstraints {
     public static final String LATITUDE_MIN = "20", LATITUDE_MAX = "46";     // 注釈で使うため文字列
     public static final String LONGITUDE_MIN = "122", LONGITUDE_MAX = "154";
     public static final int BEARING_MIN_DEG = 0, BEARING_MAX_DEG = 359;
+    public static final int BEARINGS_MIN_COUNT = 1, BEARINGS_MAX_COUNT = 4;   // （方位）1 つの釣り場の方位の数
+    public static final int DEFAULT_BEARING_DEG = 180;                        // （方位）新規と追加の初期値（南）
     public static final String TIDE_STATION_CODE_PATTERN = "^[A-Za-z0-9]{2}$";
 }
 
@@ -698,21 +829,22 @@ public final class SpotStorageException extends RuntimeException {
 | 項目 | 内容 |
 |---|---|
 | 役割 | 釣り場の集約。値の正規化と不変条件を守る |
-| 要件 | 1.7、2.1、2.4、2.6、2.7、2.8、2.10、3.1、4.1 |
+| 要件 | 1.7、2.1、2.4、2.6、2.7、2.8、2.10、3.1、4.1、2.11〜2.14、3.6、3.16 |
 
 **責務と制約**
-- `Spot`（record）: `SpotId id`、`SpotName name`、`Coordinates location`、`SpotType type`、`SeawardBearing seawardBearing`、`@Nullable String memo`、`boolean comparisonTarget`、`@Nullable TideStationCode tideStationCode`
+- `Spot`（record）: `SpotId id`、`SpotName name`、`Coordinates location`、`SpotType type`、`SeawardBearings seawardBearings`（方位）、`@Nullable String memo`、`boolean comparisonTarget`、`@Nullable TideStationCode tideStationCode`
   - 生成の経路を2つに分け、検査する範囲を変える
 
     | 経路 | 使う場所 | 検査すること |
     |---|---|---|
     | `Spot.register(SpotId, SpotDraft)`、`spot.revise(SpotDraft)` | ユースケース（登録・編集） | 構造上の制約に加え、業務ルール（名前 1〜50 文字、位置が日本周辺＝緯度 20〜46・経度 122〜154（両端を含む）、メモ 1000 文字以下、観測地点コードの形式） |
-    | `Spot.restore(...)` | 永続化アダプタ（DB からの読み出し） | 構造上の制約だけ（名前が空でない、座標が地球上の範囲、方位 0〜359、観測地点コードが英大文字 2 文字か `null`） |
+    | `Spot.restore(...)` | 永続化アダプタ（DB からの読み出し） | 構造上の制約だけ（名前が空でない、座標が地球上の範囲、方位の並び（1〜4 つ、各 0〜359、重複なし）、観測地点コードが英大文字 2 文字か `null`） |
 
   - こうしておくと、業務ルール（範囲や上限）を後で狭めても、保存済みの行の読み出しが失敗しない。ルールに合わなくなった釣り場は、次に編集したときに新しいルールで検査される
   - `spot.withComparisonTarget(boolean)` は業務ルールを再検査しない（フラグだけを変える）。`spot.toView()` で `SpotView` に変える
 - `SpotName`: 前後の空白を `String.strip()`（全角スペース U+3000 を含む `Character.isWhitespace` の空白）で除く。登録・編集では 1〜50 文字（コードポイント）
 - `SeawardBearing`: 0〜359 の整数度（北 0°、時計回り、岸から海へ向かう方向）
+- （方位）`SeawardBearings`（record、`List<SeawardBearing> values`）: 構造上の制約として、1〜4 つ（`BEARINGS_MIN_COUNT`〜`BEARINGS_MAX_COUNT`）で、同じ値を含まないことを常に守る。生成時に値の小さい順に並べ、変更できないリストで持つ。値の近さは問わない（2.14）。`static SeawardBearings ofDegrees(List<Integer> degrees)` と `List<Integer> degrees()`、`SeawardBearing smallest()`（古い列に書く値）を持つ。違反は `IllegalArgumentException`
 - `TideStationCode`: `String.strip()` で前後の空白を除いた英数字 2 文字を英大文字に揃える。実在は確かめない（2.10）
 - `SpotOrder.BY_NAME`: `Collator.getInstance(Locale.JAPANESE)` で名前を比べ、同じなら識別子で比べる
 - 違反は `IllegalArgumentException`（入力アダプタの検証を通った後では起こらない想定）
@@ -736,6 +868,7 @@ public final class SpotStorageException extends RuntimeException {
 **責務と制約**
 - `spot` テーブルだけを読み書きする。JPA のエンティティはアダプタの外に出さない
 - DB から読んだ行は `Spot.restore` でドメインに戻す（業務ルールは再検査しない）
+- （方位）方位は新しい列 `seaward_bearings_deg` だけから読む。書くときは新しい列に値の小さい順の配列を、古い列 `seaward_bearing_deg` に最も小さい方位を書く（旧バージョンのタスクが読めるようにする。移行の段階）
 - `save` は `saveAndFlush` で SQL をすぐに流す。一意制約（`spot_name_key`）の違反は `DuplicateSpotNameException`、その他の `DataAccessException` は `SpotStorageException` に変える
 - 読み出しの `DataAccessException` は変換しない（想定外の失敗として共通のハンドラで 5xx にする）
 
@@ -784,7 +917,7 @@ public interface SpotRepository {
 ##### API の契約
 | メソッド | パス | 要求 | 応答 | エラー |
 |---|---|---|---|---|
-| GET | /spots/new | – | 200 `spots/form`（比較対象は有効、地図は地図の初期範囲。#53） | – |
+| GET | /spots/new | – | 200 `spots/form`（比較対象は有効、地図は地図の初期範囲（#53）、方位は 180 の欄が 1 つ（方位）） | – |
 | POST | /spots | フォーム（下表） | 303 → /spots | 422 入力の誤り・重複、503 保存の失敗 |
 | GET | /spots/{id}/edit | – | 200 `spots/form`（現在の値、マーカーと矢印） | 404 見つからない（不正な識別子を含む） |
 | POST | /spots/{id} | フォーム（下表） | 303 → /spots | 404、422、503 |
@@ -797,13 +930,18 @@ public interface SpotRepository {
 | latitude | Double | `@NotNull`、`@DecimalMin(LATITUDE_MIN)`、`@DecimalMax(LATITUDE_MAX)` | `spots.location.required`、`spots.location.out-of-japan` |
 | longitude | Double | 同上（経度の範囲） | 同上 |
 | type | SpotType | `@NotNull`、列挙にない値は型の不一致 | `spots.type.invalid` |
-| seawardBearingDeg | Integer | `@NotNull`、`@Min(0)`、`@Max(359)`、整数でない値は型の不一致 | `spots.bearing.invalid` |
+| seawardBearingsDeg（方位） | `List<@NotNull @Min(0) @Max(359) Integer>` | リストに `@NotEmpty`、`@Size(max = BEARINGS_MAX_COUNT)`、`@DistinctElements`。要素の整数でない値は型の不一致 | 要素: `spots.bearing.invalid`。リスト: `spots.bearings.required`、`spots.bearings.too-many`、`spots.bearings.duplicate` |
 | memo | String | `@MaxCodePoints(MEMO_MAX_LENGTH)` | `spots.memo.too-long` |
 | comparisonTarget | boolean | – （新規の初期値は true） | – |
 | tideStationCode | String | `@Pattern(TIDE_STATION_CODE_PATTERN)`（`null` は通す） | `spots.tide-station-code.invalid` |
 
 - 緯度と経度のエラーは、地図の近くの1か所にまとめて表示する（2.3、2.4）
-- 型の不一致（`typeMismatch`）の文言も `i18n/spots.properties` に置く（例: `typeMismatch.spotForm.seawardBearingDeg`）
+- 型の不一致（`typeMismatch`）の文言も `i18n/spots.properties` に置く（例: `typeMismatch.spotForm.seawardBearingsDeg`。添字付きのフィールド `seawardBearingsDeg[1]` の型の不一致もこのキーで引ける）
+- （方位）方位の欄の名前は `seawardBearingsDeg[0]`〜`[3]`（添字は 0 から連続）。要素のエラーはその欄の横に、リストのエラー（件数、重複）は方位のまとまりの先頭に出す（2.6、2.11〜2.13）
+- （方位）`SpotForm.forNew()` は方位を `[DEFAULT_BEARING_DEG]` にする（3.7）。`SpotForm.from(spot)` は値の小さい順のすべての方位を入れる（5.1）。検証エラーの再表示では、送られた順と値（拒否値を含む）のまま欄を描く（2.9）
+- （方位）Spring のデータバインドは、添字付きの欄の値を型に変換してからリストを伸ばす。そのため、末尾の欄の型の不一致（例: `[90, "abc"]`）ではリストが伸びず、その欄が描かれない。422 で再表示する前に、`SpotFormController` は `BindingResult` にある `seawardBearingsDeg[i]` のエラーの最大の添字 + 1 まで、リストの末尾を `null` で埋める。エラーのある欄は `th:field` が拒否値を出すので、入力した値も残る（2.6、2.9）
+- （方位）`SpotFormController` は `defaultBearingDeg`（180）と `maxBearingCount`（4）をモデルに入れ、`form.html` が地図の要素と方位のまとまりの `data-*` に書く
+- （方位）`DistinctElements`: `List<?>` に付ける制約注釈。`null` の要素を除いて、等しい値が 2 つ以上あれば違反（要素の `@NotNull` と二重に出さない）。`MaxCodePoints` と同じく `adapter/in/web` に置く
 
 #### SpotListController
 
@@ -813,8 +951,8 @@ public interface SpotRepository {
 | 要件 | 4.1、4.2、4.3、4.4、4.5、6.1、6.2、6.3、6.4 |
 
 **責務と制約**
-- 一覧は `FindSpotsUseCase.findAll()` の結果を、名前・種別（日本語）・方位・比較対象・観測地点コード（あれば）の列で表示する
-- 地図のマーカーの情報は `SpotMapMarker`（識別子、名前、緯度、経度、種別の表記、方位、編集画面のパス）の JSON にし、Thymeleaf で地図の要素の `data-spots` 属性に入れる（HTML のエスケープが効く）
+- 一覧は `FindSpotsUseCase.findAll()` の結果を、名前・種別（日本語）・方位・比較対象・観測地点コード（あれば）の列で表示する。（方位）方位の列は、値の小さい順に `spots.list.bearing`（`{0}°`）を「・」でつないで出す（例: 90°・270°。4.1）
+- 地図のマーカーの情報は `SpotMapMarker`（識別子、名前、緯度、経度、種別の表記、方位の並び（方位）、編集画面のパス）の JSON にし、Thymeleaf で地図の要素の `data-spots` 属性に入れる（HTML のエスケープが効く）
 - 告知（`notice=deleted` / `not-found`）は列挙 `SpotNotice` で受け取る。知らない値は無視する
 
 **契約**: Service [ ] / API [x] / Event [ ] / Batch [ ] / State [ ]
@@ -998,9 +1136,10 @@ public final class NavigationRegistry {
 | 部品 | 役割 | 要件 |
 |---|---|---|
 | `core/base-map.js` | `createBaseMap(element)` で Leaflet の地図を作る。タイルは `https://tile.openstreetmap.org/{z}/{x}/{y}.png`（最大ズーム 19）、出典「© OpenStreetMap contributors」。`JAPAN_BOUNDS`（緯度 20〜46、経度 122〜154）を表示する関数を持つ。先読みのプラグインは使わない | 8.3、8.4、4.4 |
-| `spots/geo.js` | `initialBearingDeg(from, to)`: 大圏の初期方位を整数に丸め、0〜359 に収める | 3.1、3.4 |
-| `spots/spot-form-map.js` | フォームの値から地図の状態を作る（再表示でもマーカーと矢印を戻す）。クリックとドラッグで緯度・経度（小数第6位まで）を更新し、緯度・経度の入力欄を直接変えたときもマーカーを動かす。方位の入力に合わせて矢印（回転させた `DivIcon`）を描き直す。方位指定のモードを持ち、位置が未指定なら案内を出して方位を変えない。位置が未指定で `data-locate-current="true"`（新規の画面）なら地図の初期範囲で開き、編集の画面では位置が空でも日本全体で開く（#53） | 1.1、1.2、2.9、3.3、3.4、3.5、5.1、9.1、9.8 |
-| `spots/spot-list-map.js` | `data-spots` の JSON からマーカーを置く。1件以上なら全マーカーが収まる範囲（1件ならその地点をズーム 12）、0件なら地図の初期範囲で開く（#53）。ポップアップは DOM と `textContent` で作り、名前・種別・方位・編集画面へのリンクを出す | 4.2、4.3、4.4、9.1、9.8 |
+| `spots/geo.js` | `initialBearingDeg(from, to)`: 大圏の初期方位を整数に丸め、0〜359 に収める。（方位）`stepBearingDeg(text, deltaDeg, defaultDeg)`: 欄の文字列が 0〜359 の整数ならそれを、そうでなければ `defaultDeg` を起点に `deltaDeg` を足し、`((v + d) % 360 + 360) % 360` で一周させる | 3.1、3.4、3.13、3.14 |
+| `spots/spot-form-map.js` | （方位）方位の欄の管理は `bearing-inputs.js` に任せ、その通知で欄ごとの矢印を描き直す。方位指定のモードは対象の行を持ち、地図のクリックをその行の欄にだけ書く。状態は `data-arrow-degs`（正しい値の欄の角度を画面の並び順にカンマでつなぐ。なければ ""）と `data-picking`（指定中の行の番号か ""）に出す。以下は改訂前からの責務: フォームの値から地図の状態を作る（再表示でもマーカーと矢印を戻す）。クリックとドラッグで緯度・経度（小数第6位まで）を更新し、緯度・経度の入力欄を直接変えたときもマーカーを動かす。方位の入力に合わせて矢印（回転させた `DivIcon`）を描き直す。方位指定のモードを持ち、位置が未指定なら案内を出して方位を変えない。位置が未指定で `data-locate-current="true"`（新規の画面）なら地図の初期範囲で開き、編集の画面では位置が空でも日本全体で開く（#53） | 1.1、1.2、2.9、3.3、3.4、3.5、5.1、9.1、9.8 |
+| `spots/spot-list-map.js` | `data-spots` の JSON からマーカーを置く。1件以上なら全マーカーが収まる範囲（1件ならその地点をズーム 12）、0件なら地図の初期範囲で開く（#53）。ポップアップは DOM と `textContent` で作り、名前・種別・方位（方位: すべてを「・」でつなぐ）・編集画面へのリンクを出す | 4.2、4.3、4.4、9.1、9.8 |
+| `spots/bearing-inputs.js`（方位） | `initBearingInputs(group, { onChange })`: 方位のまとまりの要素（`data-default-bearing-deg`、`data-max-count`）を受け取り、行の追加（`<template>` の写し、値は既定値）・削除・増減のボタン（`data-bearing-step`）を扱う。追加・削除のたびに欄の名前と id を `seawardBearingsDeg[i]` / `seawardBearingsDeg{i}` に、見出しを「方位 i+1」に振り直し、追加と削除のボタンの `disabled` を件数で決める。欄の値を変えたら `onChange` を呼ぶ。`rows()` で各行の入力欄と方位指定のボタンを返す。行の中のボタン（増減の 4 つ、地図で方位を指定、削除）には、どの方位の何の操作かを表す `aria-label`（例:「方位 2 を 5° 減らす」「方位 2 を 45° 増やす」「方位 2 を地図で指定」「方位 2 を削除」）を付け、番号を振り直すときにラベルも振り直す。ラベルの文言は `i18n/spots.properties` に置き、行のひな形と JavaScript の両方が同じ文言を使えるよう、まとまりの要素の `data-*` に書く | 2.9、3.7〜3.15 |
 | `spots/initial-map-extent.js` | 地図の初期範囲（上の「地図の初期範囲」を参照）。`showJapan` の後に現在地を求め、サーバーの答えで `fitBounds` する | 9.2〜9.7 |
 
 - E2E テストのために、地図の状態（マーカーの有無、矢印の角度、案内の表示）を DOM の `data-*` 属性にも反映する
@@ -1010,7 +1149,7 @@ public final class NavigationRegistry {
 ### ドメインモデル
 - 集約は `Spot` の1つだけ。集約の間の参照はない
 - 登録・編集の業務ルール: 名前は 1〜50 文字で一意（一意性は保存時に確かめる）、位置は日本周辺、メモは 1000 文字以下
-- 常に守る構造上の制約: 名前が空でない、座標が地球上の範囲、方位は 0〜359、観測地点コードは英大文字 2 文字か `null`（DB の制約と同じ範囲）
+- 常に守る構造上の制約: 名前が空でない、座標が地球上の範囲、方位は 1〜4 つで各 0〜359・重複なし（方位）、観測地点コードは英大文字 2 文字か `null`（DB の制約と同じ範囲。重複なしはドメインだけで守る）
 - ドメインイベントは持たない（他のモジュールは要求のたびに読み取る）
 
 ### 物理データモデル（`V1__create_spot.sql`）
@@ -1022,7 +1161,8 @@ public final class NavigationRegistry {
 | latitude | double precision | NOT NULL、CHECK -90〜90 | `Coordinates.latitude` |
 | longitude | double precision | NOT NULL、CHECK -180〜180 | `Coordinates.longitude` |
 | spot_type | varchar(20) | NOT NULL、CHECK IN ('BREAKWATER', 'ROCKY', 'SURF') | `SpotType` の定数名 |
-| seaward_bearing_deg | smallint | NOT NULL、CHECK 0〜359 | `SeawardBearing` |
+| seaward_bearing_deg | smallint | NOT NULL、CHECK 0〜359 | （方位）移行の間だけ残す。最も小さい方位を書く。後の作業で消す |
+| seaward_bearings_deg（方位、V5） | smallint[] | NOT NULL、CHECK（`spot_seaward_bearings_deg_check`）: `cardinality` が 1〜4、`array_position(..., NULL) IS NULL`、すべての要素が 0〜359 | `SeawardBearings`（値の小さい順） |
 | memo | varchar(1000) | NULL 可 | メモ |
 | comparison_target | boolean | NOT NULL、DEFAULT true | 比較対象フラグ |
 | tide_station_code | varchar(2) | NULL 可 | `TideStationCode` |
@@ -1030,6 +1170,16 @@ public final class NavigationRegistry {
 - 日本周辺の範囲は業務ルールなので DB の CHECK には入れず、ドメインと入力の検証で守る（範囲を変えるときにマイグレーションを要らなくする）
 - 名前順の並びはアプリで行うので、名前の索引は一意制約のものだけで足りる
 - 今後の列の追加・削除は、後方互換のマイグレーションの手順（deployment.md、ADR-0016）に従う
+
+### 方位の列の移行（方位、`V5__add_spot_seaward_bearings.sql`）
+1. `ALTER TABLE spot ADD COLUMN seaward_bearings_deg smallint[]`
+2. `UPDATE spot SET seaward_bearings_deg = ARRAY[seaward_bearing_deg]`（既存の釣り場の方位を、ただ 1 つの方位として引き継ぐ。3.17）
+3. 関数 `spot_sync_seaward_bearings()` とトリガー `spot_sync_seaward_bearings_trg`（`BEFORE INSERT OR UPDATE ON spot FOR EACH ROW`）を作る
+   - INSERT で `seaward_bearings_deg` が NULL なら `ARRAY[NEW.seaward_bearing_deg]` にする（旧バージョンの登録）
+   - UPDATE で古い列だけが変わった（`NEW.seaward_bearing_deg IS DISTINCT FROM OLD.seaward_bearing_deg` かつ新しい列が変わっていない）なら `ARRAY[NEW.seaward_bearing_deg]` にする（旧バージョンの編集）
+   - この改訂のコードは古い列に最も小さい方位を書くので、新しい列と食い違わない
+4. `ALTER COLUMN seaward_bearings_deg SET NOT NULL` と CHECK 制約を足す（NOT NULL の検査は BEFORE のトリガーの後なので、旧バージョンの INSERT も通る）
+- 後の作業（対象外、チケット #64）: トリガーと関数、古い列とその CHECK 制約を消すマイグレーション。spot-comparison の改訂が本番に出て、旧バージョンのタスクが残っていないことを確かめてから行う
 
 ## 設定
 
@@ -1068,6 +1218,8 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 | 現在地がどの区域にも属さない（9.6） | – | 204。日本全体のまま | なし |
 | 初期範囲の要求の値の誤り | 入力の誤り | 400（コントローラーが `BindingResult` で受けて返す。型の不一致も含む）。ブラウザは日本全体のまま | DEBUG（現在地の値は出さない） |
 | 境界データが読めない・形が違う | 想定外の失敗 | 起動を失敗させる | ERROR（起動時） |
+| （方位）方位が 0 個・5 つ以上・同じ値がある（2.11〜2.13） | 入力の誤り | 422、方位のまとまりの先頭にエラー、ほかの項目のエラーとまとめて再表示 | なし |
+| （方位）方位の欄の添字が 256 以上など、画面から送れない形の要求 | 入力の誤り | 400、共通レイアウトの `error/4xx`（データバインドの例外。core の共通のハンドラ） | DEBUG |
 
 - 名前の重複は error-handling.md の表では 409 だが、フォームの再表示をほかの入力の誤りと同じ扱いにするため 422 にする（1つの応答に複数の項目のエラーをまとめて出す、2.9）
 - 保存の失敗だけは共通のハンドラに任せず、フォームを再表示する（要件 1.8。research.md の判断を参照）
@@ -1089,12 +1241,17 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - `PrefectureArea`（#53）: 複数の多角形のどれかが含めば含む。範囲がすべての多角形を収める（9.3）
 - `FindInitialMapExtentService`（#53、フェイクの `PrefectureAreaSource`）: 含む区域の範囲を返す、どれも含まなければ `Optional.empty()`、境界上で複数が含むときはコードの小さい方、区域が0件なら生成で失敗する（9.3、9.6）
 - `MapExtent`（#53）: 南が北より大きい・西が東より大きい・範囲外の値を拒否する
+- `SeawardBearings`（方位）: [270, 90] を [90, 270] に並べる。0 個と 5 つを拒否し、1 つと 4 つを受け付ける。同じ値（90 と 90）を拒否し、近い値（85 と 95）を受け付ける。返すリストを変更できない。`smallest()` が最も小さい方位（2.11〜2.14、3.6、3.16）
+- `Spot`（方位）: 登録・編集・復元で方位の並びを受け取り、`toView()` が値の小さい順の `seawardBearingsDeg` を返す
+- `SpotView`（方位、`SpotRecordsTest`）: 移行用の構築子が 1 つの方位の並びを作る。`seawardBearingDeg()` が最も小さい方位を返す。`seawardBearingsDeg` を変更できない（7.7）
+- `DistinctElements`（方位）: null の要素を数えない、重複を違反にする、空と null のリストを通す（件数は別の制約が見る）
 
 ### 結合テスト
-- `SpotPersistenceAdapterTest`（Testcontainers の PostgreSQL 17）: 空の DB に Flyway のマイグレーションが通る（8.5）。保存・上書き・削除・`existsByName` の除外が動く。同じ名前を2件保存すると `DuplicateSpotNameException` になる（2.2）
+- `SpotPersistenceAdapterTest`（Testcontainers の PostgreSQL 17）: 空の DB に Flyway のマイグレーションが通る（8.5）。（方位）方位を 4 つ持つ釣り場を保存して読み直すと値の小さい順に戻り、古い列には最も小さい方位が入る。`ddl-auto=validate` が配列の列で通る。保存・上書き・削除・`existsByName` の除外が動く。同じ名前を2件保存すると `DuplicateSpotNameException` になる（2.2）
 - 再起動しても保持すること（8.6）: 同じコンテナに対してアプリのコンテキストを2回起動し、1回目に保存した釣り場を2回目に読める
-- `SpotFormControllerTest`（`@WebMvcTest`）: 複数の項目の入力の誤りと重複が同時に 422 で表示され、入力値（緯度・経度・方位を含む）が残る（2.1〜2.9）。`SpotStorageException` で 503 とメッセージと入力値（1.8）。存在しない識別子の編集で 404 と一覧への導線（5.4）。新規の比較対象の初期値（1.5）。種別の3つの選択肢（1.4）。方位の説明の表示（3.2）
-- `SpotListControllerTest`（`@WebMvcTest`）: 名前順の一覧と日本語の種別、観測地点コードの表示（4.1）。0件の案内（4.4）。切り替えが部分 HTML を返す（4.5）。削除の `HX-Redirect` と、対象がないときの `notice=not-found`（6.2、6.4）。名前に `<script>` を含んでも、`data-spots` の中でエスケープされる
+- `SpotSeawardBearingsMigrationTest`（方位、Testcontainers。Flyway の `target` で V4 まで流してから行を入れ、V5 を流す）: 既存の行の方位が 1 つの並びとして引き継がれる（3.17）。V5 の後に新しい列を含まない INSERT と古い列だけの UPDATE（旧バージョンの書き込み）をすると、新しい列が `ARRAY[古い列]` にそろう。両方の列を書く UPDATE ではトリガーが新しい列を上書きしない。CHECK が 0 個・5 つ・360 を拒否する
+- `SpotFormControllerTest`（`@WebMvcTest`）: 複数の項目の入力の誤りと重複が同時に 422 で表示され、入力値（緯度・経度・方位を含む）が残る（2.1〜2.9）。（方位）2 つ目の方位だけが "abc" か 360 のとき、その欄にだけエラーが出て、ほかの欄の値も残る（2.6、2.9）。方位がない・5 つ・同じ値の 2 つで、まとまりの先頭にそれぞれの文言が出る（2.11〜2.13）。85 と 95 は保存できる（2.14）。新規の画面に 180 の欄が 1 つある（3.7）。編集の画面に値の小さい順のすべての欄がある（5.1）。増減のボタン 4 つが欄ごとにある（3.12）。`SpotStorageException` で 503 とメッセージと入力値（1.8）。存在しない識別子の編集で 404 と一覧への導線（5.4）。新規の比較対象の初期値（1.5）。種別の3つの選択肢（1.4）。方位の説明の表示（3.2）
+- `SpotListControllerTest`（`@WebMvcTest`）: 名前順の一覧と日本語の種別、観測地点コードの表示（4.1）。（方位）方位が「90°・270°」と出て、`data-spots` の JSON に方位の並びが入る（4.1、4.3）。0件の案内（4.4）。切り替えが部分 HTML を返す（4.5）。削除の `HX-Redirect` と、対象がないときの `notice=not-found`（6.2、6.4）。名前に `<script>` を含んでも、`data-spots` の中でエスケープされる
 - `CommonLayoutTest`（`@SpringBootTest` + MockMvc）: すべての画面のフッターに3つの出典がある（8.2）。ヘッダーにナビゲーションがある（8.1）。`/` が `/spots` へリダイレクトする（8.7）。存在しない URL が共通レイアウトの 404 になる（8.9）。想定外の例外が要求 ID だけの 5xx になる
 - `ModularityTest` と `HexagonalArchitectureTest`: モジュールの依存、公開 API 以外への依存、`spots::query` に含まれる型が `FindSpotsUseCase`・`SpotView`・`SpotId`・`SpotType` だけであること（#53 の `FindInitialMapExtentUseCase`・`MapExtent` が入っていないこと）、ヘキサゴナルの向き、`domain` と `application` が素の Java であること
 - `GeoJsonPrefectureAreaSourceTest`（#53、同梱のデータを実際に読む）: 47 都道府県のコードがそろう。東京都・鹿児島県・沖縄県が表の区域に分かれ、ほかは1区域。代表的な地点（各都道府県の県庁所在地の付近、横須賀・銚子などの海に近い市街地、父島、八丈島、奄美大島、石垣島、南大東島）が期待する区域に入る。日本海・太平洋の沖合とソウルはどの区域にも入らない（9.3、9.6）。ファイルが 1MB 以下
@@ -1124,6 +1281,13 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
   - 沖合の現在地では `outside` になり、日本全体のまま（9.6）
   - 釣り場が1件以上ある一覧と、編集の画面の地図には `data-initial-map-extent` が付かない（9.8）
 - 既存の E2E の文脈は現在地を許可しないので、新規の画面の地図は今までどおり日本全体で開く（既存のテストの前提を変えない）
+- 方位の欄（方位、`SpotBearingsE2ETest`）
+  - 新規の画面は 180 の欄が 1 つで、削除のボタンが無効。追加すると 180 の欄が増え、矢印が増える。4 つで追加のボタンが無効になる（3.7〜3.9、3.11）
+  - 359 で ▲ → 4、2 で ▼▼ → 317、空欄で ▲ → 185、"abc" で ▼ → 175。押すたびに `data-arrow-degs` が変わる（3.13、3.14）。ボタンは `aria-label`（「方位 1 を 5° 増やす」など）で探し、行を削除した後はラベルの番号も振り直されている
+  - 2 つ目の行の「地図で方位を指定」で真東をクリックすると、2 つ目の欄だけが 90 前後になる（3.4）
+  - 2 つ目の行を削除すると、その欄と矢印が消え、残りの欄の名前が `seawardBearingsDeg[0]` から振り直される（3.10）
+  - 90 と 270 で保存すると、一覧に「90°・270°」、マーカーのポップアップに両方の方位が出て、編集の画面に 2 つの欄と 2 つの矢印が戻る（4.1、4.3、5.1）
+  - 同じ値の 2 つで保存すると、エラーとともに 2 つの欄と矢印が残る（2.9、2.13）
 
 ## セキュリティ
 
@@ -1148,5 +1312,18 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 | 都道府県の区域 | `PrefectureArea` | `java:com.letsgofishing.spots.domain.PrefectureArea` |
 | 現在地 | `currentLocation` | `java:com.letsgofishing.spots.adapter.in.web.CurrentLocationForm` |
 
+## 用語集の差分（方位）
+
+| 用語 | 変更 | 英語名 | コード上の場所 |
+|---|---|---|---|
+| 海側の方位 | 定義に「1 つの釣り場は 1〜4 つ持つ」を足す。コード上の場所を 1 つの方位の値（`SeawardBearing`、`SpotConstraints#BEARING_MIN_DEG`・`BEARING_MAX_DEG`）に絞る | `seawardBearingDeg`（変えない） | `java:com.letsgofishing.spots.domain.SeawardBearing` ほか |
+| 海側の方位の並び（新規） | 釣り場が持つ 1〜4 つの海側の方位。値の小さい順で、同じ値を含まない | `seawardBearingsDeg` | `java:com.letsgofishing.spots.SpotView#seawardBearingsDeg`、`java:com.letsgofishing.spots.SpotDraft#seawardBearingsDeg`、`java:com.letsgofishing.spots.domain.SeawardBearings`、`java:com.letsgofishing.spots.adapter.in.web.SpotMapMarker#seawardBearingsDeg`、`java:com.letsgofishing.spots.SpotConstraints#BEARINGS_MAX_COUNT`、`db:spot.seaward_bearings_deg` |
+| 方位の既定値（新規） | 新規の画面と、方位を足したときの初期値。180 度（南） | `DEFAULT_BEARING_DEG` | `java:com.letsgofishing.spots.SpotConstraints#DEFAULT_BEARING_DEG` |
+
+- 移行用の `SpotView#seawardBearingDeg()` と古い列 `db:spot.seaward_bearing_deg` は、移行の後片付けで消えるまで「海側の方位」のコード上の場所に残す
+
 ## 改訂履歴
 - 2026-12-25（#53）: 要件 9（地図の初期範囲）と要件 4.4 の変更を反映した。都道府県の判定は同梱した Natural Earth の境界データでサーバーが行う。既存の公開 API（`spots::query`）、DB、共通レイアウト、出典の表示は変えない
+- 2026-12-25（方位）: 要件 2.6、2.9、2.11〜2.14、3.3〜3.17、4.1、4.3、5.1、7.1 を反映した。方位は `spot.seaward_bearings_deg`（`smallint[]`）に持ち、無停止のデプロイのため古い列は残してトリガーで同期する。`SpotView` は方位の並びを返し、spot-comparison の改訂までの間だけ古い形の構築子とアクセサを残す
+- 2026-12-26（方位、設計レビュー）: 後片付けをチケット #64 にし、本番へのデプロイを spot-comparison の改訂と合わせることを「移行の段階」に書いた。行の中のボタンに方位の番号付きの `aria-label` を付けることを足した
+- 2026-12-26（方位、設計レビュー 2 回目）: 末尾の方位の欄の型の不一致で欄が消えないよう、422 の再表示の前に方位のリストをエラーの最大の添字まで `null` で埋めることを「SpotFormController と SpotForm」に足した
