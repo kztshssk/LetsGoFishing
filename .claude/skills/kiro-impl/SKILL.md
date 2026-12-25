@@ -29,11 +29,11 @@ You operate in two modes:
 
 ## Task Limit
 - Applies to autonomous mode only; manual mode runs every task number the user listed
-- Default limit is `5` sub-tasks per run
-- Accept explicit forms: `--max-tasks N` (positive integer) or `--max-tasks all` (no limit)
+- Default is one major task per run: stop when the major task of the first sub-task this run started has no actionable sub-task left, so the human reviews one cohesive unit at a time
+- Accept explicit forms: `--max-tasks N` (positive integer) or `--max-tasks all` (no limit); either replaces the major-task stop
 - Also accept clear natural-language forms such as `only 3 tasks` or `do all tasks`
-- If the request is ambiguous, keep `5`
-- Count every sub-task this run starts, whether it ends `[x]` or `_Blocked:_`; do not count tasks skipped because they were already `_Blocked:_` or had unmet dependencies, nor major-task headers
+- If the request is ambiguous, keep the default
+- With `--max-tasks N`, count every sub-task this run starts, whether it ends `[x]` or `_Blocked:_`; do not count tasks skipped because they were already `_Blocked:_` or had unmet dependencies, nor major-task headers
 
 ## Execution Steps
 
@@ -81,7 +81,7 @@ Select skills for the current task even when steering/spec context is already av
 - For each selected task, check `_Depends:_` annotations -- verify referenced tasks are `[x]`
 - If prerequisites incomplete, execute them first or warn the user
 - Use `_Boundary:_` annotations to understand the task's component scope
-- In autonomous mode, take tasks in tasks.md order; stop on the task count alone, not at major-task boundaries
+- In autonomous mode, take tasks in tasks.md order
 
 ### Step 3: Execute Implementation
 
@@ -174,7 +174,7 @@ For each task (one at a time):
 
 **`(P)` markers**: Tasks marked `(P)` in tasks.md indicate they have no inter-dependencies and could theoretically run in parallel. However, kiro-impl processes them sequentially (one at a time) to avoid git conflicts and simplify review. The `(P)` marker is informational for task planning, not an execution directive.
 
-**Task limit check**: After each task ends (`[x]` or `_Blocked:_`), increment the started-task count. When it reaches the task limit, stop dispatching and go to Step 4.
+**Task limit check**: After each task ends (`[x]` or `_Blocked:_`), check the task limit. By default, stop dispatching and go to Step 4 when the current major task has no actionable sub-task left. With `--max-tasks N`, increment the started-task count and stop when it reaches `N`.
 
 **Completion check**: If all remaining tasks are BLOCKED, stop and report blocked tasks with reasons to the user.
 
@@ -241,7 +241,7 @@ For tasks that add or change behavior, enforce RED → GREEN with a feature flag
 **Autonomous mode**: For each task, report:
 1. Task ID, implementer status, reviewer verdict
 2. Files changed, commit hash
-3. If stopped by the task limit: remaining sub-task count and the continuation command
+3. If stopped by the task limit: the major task(s) covered for review, remaining sub-task count, and the continuation command
 4. After all tasks: final validation result (GO/NO-GO)
 
 **Manual mode**:
