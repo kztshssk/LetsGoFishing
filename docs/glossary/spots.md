@@ -40,4 +40,4 @@
 | 名前順 | `BY_NAME` | 概念 | 釣り場の並び順。名前を日本語の照合順序で比べ、同じ順位なら識別子で決める。一覧と、他機能に渡す釣り場の一覧はいつもこの順 | 内部 | `java:com.letsgofishing.spots.domain.SpotOrder#BY_NAME` |  |  |
 | 地図の初期範囲 | `initialMapExtent` | 概念 | 位置が決まっていない地図（位置が未指定の新規登録画面と、釣り場が0件の一覧画面）を開くときの範囲。まず日本全体を表示し、利用者の現在地が属する都道府県の区域が決まれば、その区域の全体が収まる範囲へ移す。現在地を使えないとき（許可されない、取得できない、10秒以内に取得できない、どの都道府県にも属さない、先に利用者が地図を操作した）は日本全体のまま。比較画面の「表示範囲」（終日 / 日中）とは別の語 | 運用 | `java:com.letsgofishing.spots.FindInitialMapExtentUseCase#findInitialMapExtent`<br>`java:com.letsgofishing.spots.MapExtent` |  |  |
 | 都道府県の区域 | `PrefectureArea` | 概念 | 地図の初期範囲を決める単位。ふつうは都道府県の全体。本土から遠く離れた島々を持つ都道府県（東京都、鹿児島県、沖縄県）では、本土の側と遠く離れた島々（伊豆諸島、小笠原諸島など）を別の区域に分ける。現在地を含む区域の全体が収まる範囲で地図を開く | 内部 | `java:com.letsgofishing.spots.domain.PrefectureArea` |  |  |
-| 現在地 | なし（コードに名前を持たない） | 概念 | 利用者のブラウザが示す、利用者がいまいる地点。地図の初期範囲を決めるためだけに使い、保存せず、釣り場の属性にも加えない | 運用 |  |  |  |
+| 現在地 | `currentLocation` | 概念 | 利用者のブラウザが示す、利用者がいまいる地点。地図の初期範囲を決めるためだけに使い、保存せず、釣り場の属性にも加えない | 運用 | `java:com.letsgofishing.spots.adapter.in.web.CurrentLocationForm` |  |  |

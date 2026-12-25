@@ -928,7 +928,7 @@ public record GeoPolygon(List<List<Coordinates>> rings) {
 
 | メソッド | パス | 要求 | 応答 | エラー |
 |---|---|---|---|---|
-| POST | /spots/initial-map-extent | フォーム（`latitude`、`longitude`。`fetch` で `application/x-www-form-urlencoded` を送る） | 200 `application/json` `{"south":…,"west":…,"north":…,"east":…}`、区域が決まらなければ 204。どちらも `Cache-Control: no-store` | 400 値がない・数でない・緯度 -90〜90、経度 -180〜180 の外（Spring の既定の 4xx の処理） |
+| POST | /spots/initial-map-extent | フォーム（`latitude`、`longitude`。`fetch` で `application/x-www-form-urlencoded` を送る） | 200 `application/json` `{"south":…,"west":…,"north":…,"east":…}`、区域が決まらなければ 204。どちらも `Cache-Control: no-store` | 400 値がない・数でない・緯度 -90〜90、経度 -180〜180 の外。コントローラーが `BindingResult` で受けて本文なしで返す（Spring の既定の処理は拒否した値を WARN でログに出すため）。`Cache-Control: no-store` を付ける |
 
 - 現在地を URL（クエリ文字列）に入れず、要求の本文で送る。ALB や CloudFront のアクセスログに現在地が残らないようにする（9.9）
 - 現在地をログに出さない。例外のメッセージにも入れない（9.9）
@@ -1066,7 +1066,7 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 | 存在しない画面（8.9） | – | 404、共通レイアウトの中の案内 | なし |
 | 現在地の許可がない・取得できない・打ち切り・先に操作（9.4、9.5、9.7） | –（ブラウザの中） | 日本全体のまま。エラーの表示は出さない | なし |
 | 現在地がどの区域にも属さない（9.6） | – | 204。日本全体のまま | なし |
-| 初期範囲の要求の値の誤り | 入力の誤り | 400（Spring の既定の 4xx の処理）。ブラウザは日本全体のまま | DEBUG（現在地の値は出さない） |
+| 初期範囲の要求の値の誤り | 入力の誤り | 400（コントローラーが `BindingResult` で受けて返す。型の不一致も含む）。ブラウザは日本全体のまま | DEBUG（現在地の値は出さない） |
 | 境界データが読めない・形が違う | 想定外の失敗 | 起動を失敗させる | ERROR（起動時） |
 
 - 名前の重複は error-handling.md の表では 409 だが、フォームの再表示をほかの入力の誤りと同じ扱いにするため 422 にする（1つの応答に複数の項目のエラーをまとめて出す、2.9）
