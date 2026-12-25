@@ -196,7 +196,7 @@ If NO-GO, REMEDIATION is mandatory — identify the exact issue and what needs t
 
 **If GO Decision**:
 - Feature validated end-to-end and ready for deployment or next feature
-- If `.kiro/steering/roadmap.md` lists the feature under `## Specs (dependency order)` as `[ ]`, change it to `[x]`. Do not touch roadmap.md on `NO-GO` or `MANUAL_VERIFY_REQUIRED`
+- If `.kiro/steering/roadmap.md` lists the feature under `## Specs (dependency order)` or `## Existing Spec Updates` as `[ ]`, change it to `[x]`. Do not touch roadmap.md on `NO-GO` or `MANUAL_VERIFY_REQUIRED`
 
 **If NO-GO Decision**:
 - Address issues listed in REMEDIATION

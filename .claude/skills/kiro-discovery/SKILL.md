@@ -35,7 +35,7 @@ Based on the user's request and the metadata from Step 1, determine which path a
 - The request is an extension, enhancement, or fix within an existing spec's domain
 - Every meaningful part of the request fits that same spec boundary
 - Any remaining small follow-up work can be handled directly without creating a new spec
-- Skip remaining steps
+- Skip Steps 3-6; record the update (Step 7), then suggest next steps (Step 8)
 
 **Path B: No spec needed**
 - The request is a bug fix, config change, simple refactor, or trivial addition
@@ -54,7 +54,7 @@ Based on the user's request and the metadata from Step 1, determine which path a
 - Use this path only when at least one genuinely new spec boundary is needed
 
 For Path C/D/E, present the determined path (or mixed decomposition) to the user and confirm before proceeding.
-For Path A/B, recommend the next action and stop.
+For Path A, record the update and recommend the next action. For Path B, recommend the next action and stop.
 
 ### Step 3: Deep Context Loading
 
@@ -226,6 +226,12 @@ Path E rules:
 - Record true no-spec work under `## Direct Implementation Candidates`
 - Create `brief.md` only for the **new specs** listed under `## Specs (dependency order)`
 
+**For Path A and other existing-spec-only updates**:
+
+- Append the decisions to `.kiro/specs/<feature>/brief.md` of every touched spec as a dated section (problem, decisions, out of scope, upstream/downstream)
+- If `.kiro/steering/roadmap.md` exists, add one line per touched spec under `## Existing Spec Updates` (create the section if missing) with `Dependencies:` naming the specs whose update must come first. Do not add these to `## Specs (dependency order)`
+- Set `pending_update: true` in each touched spec's `spec.json`, so that `/kiro-spec-requirements` and `/kiro-spec-status` of downstream specs do not treat the old approvals as ready. `/kiro-spec-requirements` removes it when the update starts
+
 **Re-entry (roadmap.md already exists)**:
 Use the Write tool to create the next new spec's brief.md. Update roadmap.md with Write tool if scope/ordering changed, preserving completed items and prior phases.
 
@@ -247,10 +253,10 @@ Suggest the next command and stop. Do NOT automatically run downstream spec gene
   - Also note which existing specs should be revisited with `/kiro-spec-requirements <feature>`
 - Re-entry: `/kiro-spec-init <next-feature-name>` or `/kiro-spec-batch` if multiple specs remain
 
-If the decomposition contains only existing-spec updates plus direct implementation candidates, do NOT use Path E. Prefer Path A when one existing spec is the clear home, or recommend the existing-spec update plus direct implementation work without creating roadmap entries.
+If the decomposition contains only existing-spec updates plus direct implementation candidates, do NOT use Path E. Prefer Path A when one existing spec is the clear home, or recommend the existing-spec updates plus direct implementation work. Record the updates under `## Existing Spec Updates` (Step 7), not under `## Specs (dependency order)`.
 
 ## Critical Constraints
-- **Files on disk are the source of continuity**: For Path C/D/E, create brief.md and roadmap.md as needed before suggesting the next command. Do NOT leave discovery results only in conversation text.
+- **Files on disk are the source of continuity**: For Path A/C/D/E, create or update brief.md and roadmap.md as needed before suggesting the next command. Do NOT leave discovery results only in conversation text.
 
 ## Safety & Fallback
 

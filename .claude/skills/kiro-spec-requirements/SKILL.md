@@ -29,6 +29,13 @@ Select skills for the current task even when steering/spec context is already av
 - Additional steering files only when directly relevant to feature scope, user personas, business/domain rules, compliance/security constraints, operational constraints, or existing product boundaries
 - Use explicitly requested skills and task-relevant local skills/playbooks, including design, accessibility, and UX. Select by description and read only needed guidance, even for small tasks; preserve required checks and host/project rules.
 
+### Step 1.5: Check Upstream Readiness
+Skip when `.kiro/steering/roadmap.md` does not exist or lists no upstream for the feature.
+- Find the feature's upstream specs in `.kiro/steering/roadmap.md`: if the feature has unchecked `[ ]` lines under `## Existing Spec Updates`, use the `Dependencies:` of those lines; otherwise use its line under `## Specs (dependency order)`
+- An upstream is ready for phase P (`requirements`, `design`, or `tasks`) when its `spec.json` has `approvals.<P>.approved: true` and does not have `pending_update: true`. `pending_update` means a planned update has not started yet, so the approvals still describe the old version. A missing spec directory means not ready
+- Check readiness for phase `requirements`
+- If any upstream is not ready, warn before generating: list each upstream with its approval state and `pending_update`, explain that requirements written now may conflict with the upstream update, and ask the user whether to stop (recommended) or continue. Do not proceed without the user's answer
+
 ### Step 2: Read Guidelines
 - Read `rules/ears-format.md` from this skill's directory for EARS syntax rules
 - Read `rules/requirements-review-gate.md` from this skill's directory for pre-write review criteria
@@ -73,6 +80,7 @@ After all research completes, synthesize findings in main context before generat
 - Set `approvals.requirements.generated: true`
 - If any approval was already `true` (reopening the requirements of an approved spec), set `approvals.requirements.approved`, `approvals.design.approved`, and `approvals.tasks.approved` to `false`, and `ready_for_implementation: false`. Design and tasks must be regenerated and approved again
 - When reopening, if `.kiro/steering/roadmap.md` lists the feature under `## Specs (dependency order)` as `[x]`, change it to `[ ]`. The implementation must be validated again by `/kiro-validate-impl`, which sets `[x]` on `GO`
+- If `pending_update: true` is set, remove it. The update has started, and the approvals now track the updated version
 - Update `updated_at` timestamp
 
 ## Important Constraints
