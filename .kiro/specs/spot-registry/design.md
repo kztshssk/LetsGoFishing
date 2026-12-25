@@ -883,8 +883,8 @@ public interface PrefectureAreaSource {
 ```java
 package com.letsgofishing.spots.domain;
 
-/** 都道府県の区域。 */
-public record PrefectureArea(
+/** 都道府県の区域。範囲を生成時に計算して持つため、record でなく不変の final クラス（record 風のアクセサ） */
+public final class PrefectureArea(
         String prefectureCode,          // JIS X 0401 の2桁（"01"〜"47"）
         String prefectureName,          // 例: "東京都"
         @Nullable String areaName,      // 分けた区域の名前（例: "小笠原諸島"）。分けていなければ null
@@ -893,8 +893,8 @@ public record PrefectureArea(
     public MapExtent extent();                     // すべての多角形が収まる範囲（生成時に計算して持つ）
 }
 
-/** 多角形。最初の環が外周、残りが穴。各環は閉じている（最初と最後の点が同じ）。 */
-public record GeoPolygon(List<List<Coordinates>> rings) {
+/** 多角形。最初の環が外周、残りが穴。各環は閉じている（最初と最後の点が同じ）。外接矩形を生成時に計算して持つ不変の final クラス */
+public final class GeoPolygon(List<List<Coordinates>> rings) {
     public boolean contains(Coordinates point);   // 外接矩形の外なら false。中なら全ての環に偶奇則を当てる
 }
 ```
