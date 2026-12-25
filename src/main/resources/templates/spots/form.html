@@ -12,6 +12,8 @@
   - 緯度・経度のエラーは地図の直後（#location-errors）に1か所にまとめる。同じ文言は1回だけ出す（要件 2.3、2.4）
   - 地図（#spot-form-map）の操作と矢印の描画は spots/spot-form-map.js が、緯度・経度・方位の入力欄を読み書きして行う
     （要件 1.1、1.2、2.9、3.3〜3.5、5.1）。入力欄と操作の要素は、地図の要素の data-* 属性に id で渡す
+  - 地図の要素の data-locate-current は新規の画面だけ "true"。位置が未指定ならスクリプトが地図の初期範囲で開く。
+    編集の画面は "false" で、現在地を求めない（要件 9.1、9.8）
   - 「地図で方位を指定」のボタンと案内は、スクリプトが動くまで hidden にしておく（スクリプトがないと使えない操作を出さない）
   - Leaflet と地図のスクリプトは、この画面の scripts だけで読み込む
   - 編集では削除の操作（spots/fragments/delete-button）を置く（要件 6.1）
@@ -42,6 +44,7 @@
             <div id="spot-form-map" class="map"
                  data-latitude-input="latitude" data-longitude-input="longitude" data-bearing-input="seawardBearingDeg"
                  data-pick-button="bearing-pick" data-pick-guidance="bearing-pick-guidance" data-picking-hint="bearing-picking-hint"
+                 th:data-locate-current="${spotId == null}"
                  th:aria-label="#{spots.form.map.aria-label}"></div>
             <div class="map-tools">
                 <button type="button" id="bearing-pick" aria-pressed="false" hidden th:text="#{spots.form.bearing.pick}">地図で方位を指定</button>

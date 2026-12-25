@@ -1,8 +1,10 @@
-// 登録・編集フォームの地図（要件 1.1、1.2、2.9、3.3〜3.5、5.1）。
+// 登録・編集フォームの地図（要件 1.1、1.2、2.9、3.3〜3.5、5.1、9.1、9.8）。
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図の状態は、緯度・経度・方位の入力欄の値から作る。新規、編集、検証エラーの再表示のどれでも、
 // 欄に値があればマーカーと矢印を元の位置と向きで描く。地図の操作は、逆に入力欄へ書き戻す。
+// 位置が未指定で、地図の要素に data-locate-current="true" があるとき（新規の画面）だけ地図の初期範囲で開く。
+// それ以外（編集の画面で位置が空のときを含む）は日本全体で開く（要件 9.1、9.8）。
 //
 // 状態（design.md「地図による方位の指定（ブラウザの中）」）:
 // - 位置なし: 地図のクリックでマーカーを置く。方位指定を選ぶと位置の指定を案内し、方位は変えない
@@ -16,6 +18,7 @@
 
 import { createBaseMap, showJapan } from "/js/core/base-map.js";
 import { initialBearingDeg } from "/js/spots/geo.js";
+import { applyInitialMapExtent } from "/js/spots/initial-map-extent.js";
 
 /** 位置があるときの初期のズーム。 */
 const SPOT_ZOOM = 13;
@@ -74,6 +77,7 @@ function arrowIcon(deg) {
 /**
  * フォームの地図を作る。地図の要素の data-* 属性で、読み書きする入力欄と操作の要素の id を受け取る:
  * data-latitude-input、data-longitude-input、data-bearing-input、data-pick-button、data-pick-guidance、data-picking-hint。
+ * あわせて data-locate-current（"true" なら、位置が未指定のときに地図の初期範囲で開く）を読む。
  *
  * @param {HTMLElement} element 地図を置く要素
  * @returns {L.Map} 作った地図
@@ -212,7 +216,11 @@ export function initSpotFormMap(element) {
 
     // 入力欄の値から初期の状態を作る（新規、編集、検証エラーの再表示。要件 2.9、5.1）
     const initial = readPosition(latitudeInput, longitudeInput);
-    if (initial === null) {
+    if (initial === null && element.dataset.locateCurrent === "true") {
+        // 位置が未指定の新規の画面は地図の初期範囲で開く（要件 9.1）
+        applyInitialMapExtent(map, element);
+    } else if (initial === null) {
+        // 編集の画面では現在地を求めない（要件 9.8）
         showJapan(map);
     } else {
         map.setView(initial, SPOT_ZOOM);

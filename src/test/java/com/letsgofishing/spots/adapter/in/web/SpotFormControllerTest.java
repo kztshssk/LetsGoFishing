@@ -155,6 +155,21 @@ class SpotFormControllerTest {
     }
 
     @Test
+    void 新規の画面の地図だけに現在地を求める印を付ける() {
+        given(findSpots.findById(new SpotId(ID_A))).willReturn(Optional.of(savedSpotA()));
+
+        // 位置が未指定の新規の画面は地図の初期範囲で開く（要件 9.1）
+        assertThat(body(mvc.get().uri("/spots/new").exchange()))
+                .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"true\"", "></div>");
+        // 新規の検証エラーの再表示も新規の画面（位置があればスクリプトが位置で開く）
+        assertThat(body(validPost("/spots", "seawardBearingDeg", "400").exchange()))
+                .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"true\"", "></div>");
+        // 編集の画面では現在地を求めない（要件 9.8）
+        assertThat(body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange()))
+                .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"false\"", "></div>");
+    }
+
+    @Test
     void 方位の計算とフォームの地図のスクリプトを配信する() {
         String geo = staticText("/js/spots/geo.js");
         assertThat(geo)
@@ -180,6 +195,9 @@ class SpotFormControllerTest {
                 .contains("dataset.hasMarker")
                 .contains("dataset.arrowDeg")
                 .contains("dataset.picking")
+                // 位置が未指定で印があるときだけ地図の初期範囲で開く（要件 9.1、9.8）
+                .contains("import { applyInitialMapExtent } from \"/js/spots/initial-map-extent.js\"")
+                .contains("dataset.locateCurrent === \"true\"")
                 // 利用者の入力を HTML として解釈させない
                 .doesNotContain("innerHTML")
                 .doesNotContain("bindPopup");
