@@ -1,7 +1,7 @@
 # プロジェクト構成
 
 > ベースパッケージは `com.letsgofishing`（spot-registry で確定）。詳細なパスは各 spec の design で確定させ、確定したらこのファイルと同期する。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0004](../../docs/adr/0004-feature-modules-hexagonal.md)、[ADR-0005](../../docs/adr/0005-three-domains-one-way-dependency.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0004](../../docs/adr/0004-feature-modules-hexagonal.md)、[ADR-0005](../../docs/adr/0005-three-domains-one-way-dependency.md)、[ADR-0026](../../docs/adr/0026-local-production-like-deployment.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 構成の考え方
 
@@ -51,6 +51,10 @@ conditions/
 
 ### テスト
 **置き場所**: `src/test/java/` の下を本体と同じパッケージ構成にする。外部データのサンプルは `src/test/resources/<feature>/` にフィクスチャとして置く
+
+### ローカルのデプロイ
+**置き場所**: `deploy/local/`（compose、デプロイのスクリプト。ダンプの `backups/` は追跡しない）
+**目的**: AWS の本番ができるまで、PC で本番相当のアプリを動かす（ADR-0026）。開発用のルートの `compose.yaml` とは分ける
 
 ## 命名規則
 

@@ -3,7 +3,7 @@
 [目的: 少人数向けのアプリを、低コストで、同じ手順を繰り返せる形で AWS に出す]
 
 > 新規プロジェクトのため、ここに書くのは採用予定の方針。インフラのコードを書き始めたら実態と同期する。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0010](../../docs/adr/0010-ecs-fargate.md)、[ADR-0011](../../docs/adr/0011-rds-postgresql-single-az.md)、[ADR-0012](../../docs/adr/0012-no-nat-gateway.md)、[ADR-0013](../../docs/adr/0013-cloudfront-default-domain-vpc-origin.md)、[ADR-0014](../../docs/adr/0014-no-staging-environment.md)、[ADR-0016](../../docs/adr/0016-flyway-backward-compatible-migration.md)、[ADR-0017](../../docs/adr/0017-playwright-e2e-for-map-ui.md)、[ADR-0018](../../docs/adr/0018-architecture-docs-as-code-modulith-documenter.md)、[ADR-0023](../../docs/adr/0023-compare-architecture-docs-without-svg.md)、[ADR-0025](../../docs/adr/0025-comparison-settings-via-environment-variables.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0010](../../docs/adr/0010-ecs-fargate.md)、[ADR-0011](../../docs/adr/0011-rds-postgresql-single-az.md)、[ADR-0012](../../docs/adr/0012-no-nat-gateway.md)、[ADR-0013](../../docs/adr/0013-cloudfront-default-domain-vpc-origin.md)、[ADR-0014](../../docs/adr/0014-no-staging-environment.md)、[ADR-0016](../../docs/adr/0016-flyway-backward-compatible-migration.md)、[ADR-0017](../../docs/adr/0017-playwright-e2e-for-map-ui.md)、[ADR-0018](../../docs/adr/0018-architecture-docs-as-code-modulith-documenter.md)、[ADR-0023](../../docs/adr/0023-compare-architecture-docs-without-svg.md)、[ADR-0025](../../docs/adr/0025-comparison-settings-via-environment-variables.md)、[ADR-0026](../../docs/adr/0026-local-production-like-deployment.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 基本の考え方
 
@@ -17,10 +17,23 @@
 | 環境 | 場所 | 用途 |
 |---|---|---|
 | ローカル | 開発者の PC | 開発とテスト。PostgreSQL は Docker で動かす |
+| ローカルの常用 | 開発者の PC | AWS の本番ができるまでのつなぎ。本番相当（prod プロファイル、イメージ）で動かし、自分だけが使う（ADR-0026） |
 | 本番 | AWS 東京リージョン（ap-northeast-1） | 仲間が使う唯一の環境 |
 
 - 検証環境は置かない。本番に出す前の確認は、ローカルと CI のテスト（Testcontainers を含む）で行う
 - Spring のプロファイルは `local` と `prod` の2つにする。環境ごとの違いは環境変数とプロファイルで吸収し、コードの分岐は作らない
+- ローカルの常用は検証環境ではない。AWS の本番が動き始めたら、最後のダンプを RDS に入れてやめる
+
+## ローカルでの常用
+
+- **構成**: `bootBuildImage` のイメージ（タグはコミット SHA、アーキテクチャは PC に合わせる）と PostgreSQL を `deploy/local/compose.yaml`（プロジェクト名 `letsgofishing-deploy`）で動かす。ルートの `compose.yaml` は開発用のまま変えない
+- **待ち受け**: `127.0.0.1:18080` だけ。開発の `bootRun`（8080）と同時に動かせるようにする
+- **DB**: 開発用とは別のコンテナ・ボリュームにし、ホストにポートを出さない
+- **設定**: `prod` プロファイル。DB のパスワードは追跡しない `.env` から渡し、ないときは起動に失敗させる。比較画面の設定は本番と同じく環境変数で渡す。ログは JSON のまま `docker compose logs` で読む
+- **起動**: `restart: unless-stopped`。Docker が起動したらアプリも立ち上がる
+- **デプロイ**: master にマージしたあと、手で `deploy/local/deploy.ps1` を実行する（master の更新 → `pg_dump` → `bootBuildImage` → `compose up -d` → health の確認）
+- **バックアップ**: デプロイの前に毎回 `pg_dump` を取り、既定で `deploy/local/backups/`（gitignore、`BACKUP_DIR` で変えられる）に置く。新しいほうから 10 件を残す
+- **戻し方**: 前のコミット SHA のイメージで起動し直す（マイグレーションは後方互換）。戻せないときはダンプから DB を戻す
 
 ## 構成
 

@@ -48,3 +48,4 @@
 | [0023](0023-compare-architecture-docs-without-svg.md) | 構成図の差分確認では、PlantUML と Canvas だけを比べ、SVG は比べない | 採用 | deployment.md |
 | [0024](0024-compile-time-static-analysis.md) | コンパイルで Error Prone・NullAway・-Xlint を動かし、指摘でビルドを落とす | 採用 | tech.md、coding-style.md |
 | [0025](0025-comparison-settings-via-environment-variables.md) | 本番では比較画面の設定を環境変数で上書きする | 採用（実装前） | deployment.md |
+| [0026](0026-local-production-like-deployment.md) | AWS の本番ができるまで、ローカルで本番相当のアプリを常用する | 採用（実装前） | deployment.md、structure.md |
