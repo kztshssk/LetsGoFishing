@@ -165,7 +165,7 @@ graph TB
 | ビルド | Gradle 9（Kotlin DSL、Wrapper）、Spotless（palantir-java-format） | ビルドとフォーマット | |
 | アーキテクチャの図 | Spring Modulith の `Documenter`、PlantUML（SVG への変換） | モジュール間の依存の図と Canvas をコードから生成する | `./gradlew architectureDocs`。ADR-0018 |
 | 実行環境 | Spring Boot Actuator、Docker Compose（ローカル） | ヘルスチェック、ローカルの PostgreSQL の起動 | |
-| 境界データ（#53） | Natural Earth 1:10m Admin 1 – States, Provinces（v5.1.2 以降の最新）、mapshaper（データの作成時だけ） | 都道府県の区域の多角形 | パブリックドメインなので出典の表示は要らない（要件 8.2 を変えない）。GeoJSON にしてクラスパスに同梱する |
+| 境界データ（#53） | Natural Earth 1:10m Admin 1 – States, Provinces（v5.1.1。配布物の VERSION.txt で確かめる）、mapshaper（データの作成時だけ） | 都道府県の区域の多角形 | パブリックドメインなので出典の表示は要らない（要件 8.2 を変えない）。GeoJSON にしてクラスパスに同梱する |
 | 現在地（#53） | ブラウザの Geolocation API | 地図の初期範囲を決める現在地 | 安全なコンテキスト（HTTPS、localhost）だけで動く |
 
 版の選定の理由は `research.md` を参照する。
@@ -910,7 +910,7 @@ public record GeoPolygon(List<List<Coordinates>> rings) {
 #### 境界データ（prefecture-areas.geojson）と作り方（tools/prefecture-areas）
 
 - 入手元は Natural Earth の `ne_10m_admin_1_states_provinces`（パブリックドメイン）。`iso_3166_2` が `JP-01`〜`JP-47` のものだけを使う。47 件そろっていることを `build.sh` と `GeoJsonPrefectureAreaSourceTest` で確かめる
-- `build.sh` は mapshaper で、日本の抜き出し → 島ごとに分解 → 区域の割り当て → 区域ごとに結合 → 簡略化（形を保つ。ファイルを 1MB 以下にする） → 属性を `prefectureCode`、`prefectureName`、`areaName` にそろえて書き出す。mapshaper の版は `build.sh` で固定する
+- `build.sh` は mapshaper で、日本の抜き出し → 島ごとに分解 → 簡略化（形を保つ。ファイルを 1MB 以下にする。形を保つ処理は地物ごとに働くので、小さな島を残すために分解の後に行う） → 区域の割り当て → 区域ごとに結合 → 属性を `prefectureCode`、`prefectureName`、`areaName` にそろえて書き出す。mapshaper の版は `build.sh` で固定する
 - 区域の分け方（島の代表点の緯度・経度で割り当てる。要件 9.3 のただし書き）
 
   | 都道府県 | 区域 | 割り当て |
@@ -920,6 +920,7 @@ public record GeoPolygon(List<List<Coordinates>> rings) {
   | 沖縄県 | 沖縄諸島 / 宮古・八重山諸島 / 大東諸島 | 経度 126.0 未満 → 宮古・八重山諸島、130.0 以上 → 大東諸島、それ以外 → 沖縄諸島 |
   | ほかの 44 道府県 | 分けない | 全体を1つの区域にする（`areaName` は null） |
 
+- Natural Earth 5.1.1 は奄美群島（喜界島〜与論島）を沖縄県（JP-47）の地物に入れているので、`build.sh` は区域の割り当ての前に、JP-47 の島のうち代表点が経度 128.3 以上かつ緯度 27.0 以上のものを鹿児島県へ移す（硫黄鳥島・伊平屋島は沖縄県に残る）
 - Natural Earth は実効支配に沿った境界を既定とするので、北方領土などは日本の都道府県に含まれないことがある。その地点では区域が決まらず日本全体のまま（9.6）
 - 縮尺が 1/1000 万なので海岸線が粗く、海岸のすぐそばの現在地は海上と判定されることがある（9.6 の扱いになる）。research.md のリスクを参照
 
