@@ -162,7 +162,7 @@
   - _Boundary: WeatherSeries, OpenMeteoWeatherClient, OpenMeteoResponses_
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 8.5_
 
-- [ ] 7.3 保存済みの気象予報で気温が戻ることを確かめる
+- [x] 7.3 保存済みの気象予報で気温が戻ることを確かめる
   - 気象予報の保存の形が系列の形に従って気温を含むことを、保存の JSON の変換と予報のキャッシュのアダプタのテストに新しい確認として足す（7.2 の引数の追加とは別）。保存の形の版や移行は作らない（design の「気温の追加での保存済みの予報」）
   - 単体テストと Testcontainers のテストで、気温（負の値と小数、値なしを含む）を含む気象予報を保存して読み出すと同じ値が戻ること、気温を持たない改訂前の形の JSON が読めないもの（保存結果なし）になることを確かめられる
   - _Boundary: SeriesJson, ForecastCacheAdapter_
