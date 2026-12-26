@@ -3,7 +3,7 @@
 [目的: 日本語の業務の語から英語名を推測せずに決め、名前の揺れを作らない。名前を変えるときの進め方をそろえる]
 
 > 用語の一覧は持たない。用語は用語集（`docs/glossary/`）を正本とする。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0019](../../docs/adr/0019-ubiquitous-language-glossary.md)、[ADR-0016](../../docs/adr/0016-flyway-backward-compatible-migration.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0019](../../docs/adr/0019-ubiquitous-language-glossary.md)、[ADR-0016](../../docs/adr/0016-flyway-backward-compatible-migration.md)、[ADR-0030](../../docs/adr/0030-generic-names-in-narrow-scope-only.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 用語集
 
@@ -20,6 +20,7 @@
 - **期間と期限を分ける**: 期間（長さ、`kind: duration`）と期限（時点、`kind: instant`）は別の用語にする。期間は `Ttl`・`Timeout`・`Backoff`・`Allowance` など長さの語、期限は何の境目かで選ぶ（失効 = `expiresAt`、禁止の終わり = `notBefore`）。状態（`BACKING_OFF` など）もさらに別の用語にする。新しく付ける期間（長さ）の名前に `Period` を使わない。波の周期（`wavePeriodS`）は対象外。既存の `INVALID_PERIOD`・`conditions.invalid-period` は公開 API の値として残し、用語集の `legacyNames` に記録する
 - **単位を名前に入れる**: 数値の項目には単位の接尾辞を付ける（`Ms` = m/s だけ、`Millis` = ミリ秒（Java の `toMillis()` の慣習）、`S` = 秒、`M` = m、`Cm`、`Mm`、`Km`、`Deg` = 度、`C` = ℃。例: `windSpeedMs`、`elapsedMillis`、`seawardBearingDeg`）。`Duration` 型の値は型が単位を持つので接尾辞を付けない。数値で持つミリ秒は `Millis` を付ける。「X あたり」の書き方（`Per`）は、割合の単位が複数出てきたときに決める。度分の「度の部分・分の部分」は単位ではないので `degrees`・`minutes` と書く。`Min`/`Max` は最小・最大だけに使う
 - **略語**: 定着したもの（`id`、`url`、`http` など）だけ。`lat`・`lon` のような略は使わず `latitude`・`longitude` と書く
+- **汎用の名前**: 汎用の名前（`result`・`value`・`item` など）は、数行のラムダや変換の中のように、意味が周りから明らかな狭い範囲でだけ使う。それより広い範囲では、何の結果・何の値かを名前に入れる。1 つの値を包む値オブジェクトの要素（`SpotName.value`）、どんな値でも受け取る補助メソッドの引数（`requireNonNull(value, field)`）、フレームワークが決めた引数は、型・メソッド名が意味を与えるので狭い範囲とみなす
 - **型の中で型名を繰り返さない**: `TideStation.code`（`TideStation.stationCode` にしない）。対象はその型自身の属性だけで、別の型を指す名前（`SpotJpaEntity.spotType`、列 `spot.spot_type` など）は対象外。用語集の英語名どおりの名前は、代表の場所に 1 つあればよい
 - **列挙値**: Java は `UPPER_SNAKE_CASE`、DB に保存する値も同じ綴りにする（`NOT_PUBLISHED`）。エラーコードは `<モジュール>.<内容>` の kebab-case（`spots.not-found`）
 - **操作の名前**: 業務の動詞を使う（編集 = `revise`）。汎用の `update`・`process`・`handle` で業務の操作を表さない。`with…`（値を 1 つ変えた複製を返すメソッド）は Java の慣用で、名前の揺れとして扱わない
