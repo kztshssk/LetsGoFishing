@@ -7,6 +7,7 @@
   - spotName: 編集のときだけ。削除の確認ダイアログに出す保存済みの名前。ないとき（保存先の障害の再表示）は削除の操作を出さない
   - saveFailed: 保存先の障害で保存できなかったときだけ true。フォームの先頭に「保存できませんでした」を出す（要件 1.8）
   - spotTypes: 種別の選択肢（SpotType の3つ。要件 1.4）
+  - defaultBearingDeg: 方位の欄を足すときの既定値（180）。maxBearingCount: 方位の欄の上限の数（4）（要件 3.7〜3.9）
   画面の作り:
   - 各項目は th:field で値とエラーの拒否値を戻す。エラーは項目の直後に出す
   - 緯度・経度のエラーは地図の直後（#location-errors）に1か所にまとめる。同じ文言は1回だけ出す（要件 2.3、2.4）
@@ -14,6 +15,10 @@
     （要件 1.1、1.2、2.9、3.3〜3.5、5.1）。入力欄と操作の要素は、地図の要素の data-* 属性に id で渡す
   - 地図の要素の data-locate-current は新規の画面だけ "true"。位置が未指定ならスクリプトが地図の初期範囲で開く。
     編集の画面は "false" で、現在地を求めない（要件 9.1、9.8）
+  - 方位のまとまり（#seaward-bearings）は、方位の欄を seawardBearingsDeg[i]（id は seawardBearingsDeg{i}）の名前で並べる。
+    新規は 180 の1つ、編集は値の小さい順のすべて、再表示は送られた順と値（拒否値を含む）のまま（要件 2.9、3.7、5.1）。
+    欄ごとのエラーはその欄の直後に、件数と重複のエラーはまとまりの先頭（#seaward-bearings-errors）に出す（要件 2.6、2.11〜2.13）
+  - 地図の要素の data-bearing-input は1つ目の方位の欄を指す（行ごとの指定は spot-form-map.js の改訂で行う）
   - 「地図で方位を指定」のボタンと案内は、スクリプトが動くまで hidden にしておく（スクリプトがないと使えない操作を出さない）
   - Leaflet と地図のスクリプトは、この画面の scripts だけで読み込む
   - 編集では削除の操作（spots/fragments/delete-button）を置く（要件 6.1）
@@ -42,9 +47,9 @@
             <legend th:text="#{spots.form.location}">位置</legend>
             <p class="field-help" th:text="#{spots.form.location.help}">地図をクリックして位置を指定します。</p>
             <div id="spot-form-map" class="map"
-                 data-latitude-input="latitude" data-longitude-input="longitude" data-bearing-input="seawardBearingDeg"
+                 data-latitude-input="latitude" data-longitude-input="longitude" data-bearing-input="seawardBearingsDeg0"
                  data-pick-button="bearing-pick" data-pick-guidance="bearing-pick-guidance" data-picking-hint="bearing-picking-hint"
-                 th:data-locate-current="${spotId == null}"
+                 th:data-locate-current="${spotId == null}" th:data-default-bearing-deg="${defaultBearingDeg}"
                  th:aria-label="#{spots.form.map.aria-label}"></div>
             <div class="map-tools">
                 <button type="button" id="bearing-pick" aria-pressed="false" hidden th:text="#{spots.form.bearing.pick}">地図で方位を指定</button>
@@ -72,13 +77,19 @@
             <p th:each="err : ${#fields.errors('type')}" class="field-error" th:text="${err}">種別を選んでください</p>
         </div>
 
-        <div class="form-field">
-            <label for="seawardBearingDeg" th:text="#{spots.form.bearing}">海側の方位（°）</label>
-            <input type="text" inputmode="numeric" th:field="*{seawardBearingDeg}" aria-describedby="seawardBearingDeg-help"
-                   th:errorclass="field-invalid">
-            <p id="seawardBearingDeg-help" class="field-help" th:text="#{spots.form.bearing.help}">岸から海へ向かう方向です。北を0°とし、時計回りに数えます（例: 南に開けた海岸は180°）</p>
-            <p th:each="err : ${#fields.errors('seawardBearingDeg')}" class="field-error" th:text="${err}">海側の方位は0〜359の整数で入力してください</p>
-        </div>
+        <fieldset id="seaward-bearings" class="form-field bearings"
+                  th:data-default-bearing-deg="${defaultBearingDeg}" th:data-max-count="${maxBearingCount}">
+            <legend th:text="#{spots.form.bearing}">海側の方位（°）</legend>
+            <div id="seaward-bearings-errors" th:if="${#fields.hasErrors('seawardBearingsDeg')}" role="alert">
+                <p th:each="err : ${#fields.errors('seawardBearingsDeg')}" class="field-error" th:text="${err}">海側の方位を1つ以上指定してください</p>
+            </div>
+            <p id="seawardBearingsDeg-help" class="field-help" th:text="#{spots.form.bearing.help}">岸から海へ向かう方向です。北を0°とし、時計回りに数えます（例: 南に開けた海岸は180°）</p>
+            <div th:each="bearing, row : *{seawardBearingsDeg}" class="bearing-row">
+                <input type="text" inputmode="numeric" th:field="*{seawardBearingsDeg[__${row.index}__]}"
+                       aria-describedby="seawardBearingsDeg-help" th:errorclass="field-invalid">
+                <p th:each="err : ${#fields.errors('seawardBearingsDeg[__${row.index}__]')}" class="field-error" th:text="${err}">海側の方位は0〜359の整数で入力してください</p>
+            </div>
+        </fieldset>
 
         <div class="form-field">
             <label for="memo" th:text="#{spots.form.memo}">メモ</label>

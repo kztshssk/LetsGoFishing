@@ -106,7 +106,7 @@ class SpotsApplicationIntegrationTest {
                 .param("latitude", "35.15")
                 .param("longitude", "139.14")
                 .param("type", "ROCKY")
-                .param("seawardBearingDeg", "135")
+                .param("seawardBearingsDeg[0]", "135")
                 .param("comparisonTarget", "true")
                 .exchange();
 

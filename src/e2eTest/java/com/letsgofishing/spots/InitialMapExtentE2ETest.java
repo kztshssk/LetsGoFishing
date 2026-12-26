@@ -103,7 +103,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         String name = "E2E の堤防 現在地なし";
         page.locator("#name").fill(name);
         page.locator("#type").selectOption("BREAKWATER");
-        page.locator("#seawardBearingDeg").fill("90");
+        page.locator("#seawardBearingsDeg0").fill("90");
         page.locator("#spot-form button[type=submit]").click();
         page.waitForURL(Pattern.compile(".*/spots$"));
         PlaywrightAssertions.assertThat(

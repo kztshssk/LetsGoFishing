@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -50,6 +51,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 class SpotFormControllerTest {
 
     static final UUID ID_A = UUID.fromString("00000000-0000-0000-0000-00000000000a");
+
+    static final String BEARINGS_REQUIRED = "海側の方位を1つ以上指定してください";
 
     static final String BEARING_HELP = "岸から海へ向かう方向です。北を0°とし、時計回りに数えます（例: 南に開けた海岸は180°）";
 
@@ -147,7 +150,8 @@ class SpotFormControllerTest {
 
     @Test
     void 検証エラーの再表示でも地図を作るスクリプトを読み込む() {
-        MvcTestResult result = validPost("/spots", "seawardBearingDeg", "400").exchange();
+        MvcTestResult result =
+                validPost("/spots", "seawardBearingsDeg[0]", "400").exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         // 再表示でも入力した位置と方位の欄の値から地図の状態を作る（要件 2.9）
@@ -163,7 +167,7 @@ class SpotFormControllerTest {
         assertThat(body(mvc.get().uri("/spots/new").exchange()))
                 .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"true\"", "></div>");
         // 新規の検証エラーの再表示も新規の画面（位置があればスクリプトが位置で開く）
-        assertThat(body(validPost("/spots", "seawardBearingDeg", "400").exchange()))
+        assertThat(body(validPost("/spots", "seawardBearingsDeg[0]", "400").exchange()))
                 .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"true\"", "></div>");
         // 編集の画面では現在地を求めない（要件 9.8）
         assertThat(body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange()))
@@ -210,6 +214,8 @@ class SpotFormControllerTest {
         assertThat(html)
                 .containsSubsequence(
                         "id=\"spot-form-map\"",
+                        // 9.10 で行ごとの指定に替えるまで、地図のスクリプトは1つ目の方位の欄を読み書きする
+                        "data-bearing-input=\"seawardBearingsDeg0\"",
                         "data-pick-button=\"bearing-pick\"",
                         "data-pick-guidance=\"bearing-pick-guidance\"",
                         "data-picking-hint=\"bearing-picking-hint\"",
@@ -268,7 +274,7 @@ class SpotFormControllerTest {
                 .param("latitude", "")
                 .param("longitude", "")
                 .param("type", "")
-                .param("seawardBearingDeg", "400")
+                .param("seawardBearingsDeg[0]", "400")
                 .param("memo", "あ".repeat(1001))
                 .param("tideStationCode", "a-")
                 .exchange();
@@ -303,7 +309,8 @@ class SpotFormControllerTest {
 
     @Test
     void 整数でない方位は方位欄のエラーにして入力した値を残す() {
-        MvcTestResult result = validPost("/spots", "seawardBearingDeg", "12.5").exchange();
+        MvcTestResult result =
+                validPost("/spots", "seawardBearingsDeg[0]", "12.5").exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(body(result))
@@ -343,7 +350,7 @@ class SpotFormControllerTest {
     void 名前の重複とほかの項目の誤りを同時に422で示す() {
         given(manageSpots.isNameAvailable("相模湾の堤防", null)).willReturn(false);
 
-        MvcTestResult result = validPost("/spots", "name", "　相模湾の堤防 ", "seawardBearingDeg", "-1")
+        MvcTestResult result = validPost("/spots", "name", "　相模湾の堤防 ", "seawardBearingsDeg[0]", "-1")
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -368,7 +375,7 @@ class SpotFormControllerTest {
                         null)));
         given(manageSpots.isNameAvailable(eq("城ヶ島の磯"), eq(new SpotId(ID_A)))).willReturn(true);
 
-        MvcTestResult result = validPost("/spots/" + ID_A, "name", "城ヶ島の磯", "seawardBearingDeg", "360")
+        MvcTestResult result = validPost("/spots/" + ID_A, "name", "城ヶ島の磯", "seawardBearingsDeg[0]", "360")
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
@@ -385,9 +392,9 @@ class SpotFormControllerTest {
     void 名前は絵文字を含めコードポイントで50文字まで受け付け51文字はエラーにする() {
         String emoji = "🐟"; // 魚の絵文字（UTF-16 では2単位）
 
-        MvcTestResult ok = validPost("/spots", "name", emoji.repeat(50), "seawardBearingDeg", "x")
+        MvcTestResult ok = validPost("/spots", "name", emoji.repeat(50), "seawardBearingsDeg[0]", "x")
                 .exchange();
-        MvcTestResult tooLong = validPost("/spots", "name", emoji.repeat(51), "seawardBearingDeg", "x")
+        MvcTestResult tooLong = validPost("/spots", "name", emoji.repeat(51), "seawardBearingsDeg[0]", "x")
                 .exchange();
 
         assertThat(body(ok)).doesNotContain("名前は50文字以内で入力してください");
@@ -396,7 +403,7 @@ class SpotFormControllerTest {
 
     @Test
     void 名前の前後の全角スペースを除いてから文字数を数える() {
-        MvcTestResult result = validPost("/spots", "name", "　" + "あ".repeat(50) + "　", "seawardBearingDeg", "x")
+        MvcTestResult result = validPost("/spots", "name", "　" + "あ".repeat(50) + "　", "seawardBearingsDeg[0]", "x")
                 .exchange();
 
         assertThat(body(result)).doesNotContain("名前は50文字以内で入力してください").contains("value=\"" + "あ".repeat(50) + "\"");
@@ -405,9 +412,9 @@ class SpotFormControllerTest {
 
     @Test
     void 観測地点コードの前後の空白を除いて形式を確かめ空白だけなら未入力にする() {
-        MvcTestResult trimmed = validPost("/spots", "tideStationCode", "　qs ", "seawardBearingDeg", "x")
+        MvcTestResult trimmed = validPost("/spots", "tideStationCode", "　qs ", "seawardBearingsDeg[0]", "x")
                 .exchange();
-        MvcTestResult blank = validPost("/spots", "tideStationCode", "　", "seawardBearingDeg", "x")
+        MvcTestResult blank = validPost("/spots", "tideStationCode", "　", "seawardBearingsDeg[0]", "x")
                 .exchange();
 
         assertThat(body(trimmed)).doesNotContain("観測地点コードは英数字2文字で入力してください").contains("value=\"qs\"");
@@ -416,7 +423,7 @@ class SpotFormControllerTest {
 
     @Test
     void メモは1000文字まで受け付ける() {
-        MvcTestResult result = validPost("/spots", "memo", "あ".repeat(1000), "seawardBearingDeg", "x")
+        MvcTestResult result = validPost("/spots", "memo", "あ".repeat(1000), "seawardBearingsDeg[0]", "x")
                 .exchange();
 
         assertThat(body(result)).doesNotContain("メモは1000文字以内で入力してください");
@@ -429,12 +436,207 @@ class SpotFormControllerTest {
                 .param("latitude", "35.1")
                 .param("longitude", "139.6")
                 .param("type", "BREAKWATER")
-                .param("seawardBearingDeg", "x")
+                .param("seawardBearingsDeg[0]", "x")
                 .param("_comparisonTarget", "on")
                 .exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         assertThat(body(result)).doesNotContain("checked=\"checked\"");
+    }
+
+    // --- 海側の方位（複数） ---
+
+    @Test
+    void 新規のフォームは180の方位の欄を1つだけ出し既定値と上限の数をまとまりに書く() {
+        String html = body(mvc.get().uri("/spots/new").exchange());
+
+        // 新規の画面は 180 の欄が 1 つ（要件 3.7）
+        assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(1);
+        assertThat(html)
+                .containsPattern(bearingInput(0, "180"))
+                .containsSubsequence(
+                        "id=\"seaward-bearings\"", "data-default-bearing-deg=\"180\"", "data-max-count=\"4\"");
+    }
+
+    @Test
+    void 編集のフォームは値の小さい順のすべての方位の欄を出す() {
+        given(findSpots.findById(new SpotId(ID_A)))
+                .willReturn(Optional.of(new SpotView(
+                        new SpotId(ID_A),
+                        "城ヶ島の磯",
+                        new Coordinates(35.1, 139.6),
+                        SpotType.ROCKY,
+                        List.of(90, 180, 270),
+                        null,
+                        true,
+                        null)));
+
+        String html = body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange());
+
+        // 編集の画面にすべての方位が値の小さい順に戻る（要件 5.1）
+        assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(3);
+        assertThat(html)
+                .containsPattern(bearingInput(0, "90"))
+                .containsPattern(bearingInput(1, "180"))
+                .containsPattern(bearingInput(2, "270"));
+    }
+
+    @Test
+    void 二つ目の方位だけが整数でないときはその欄にだけエラーを出しほかの欄の値も残す() {
+        MvcTestResult result = validPost("/spots", "seawardBearingsDeg[0]", "90", "seawardBearingsDeg[1]", "abc")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        String html = body(result);
+        // 末尾の欄の型の不一致でも、その欄が入力した値のまま描かれる（要件 2.6、2.9）
+        assertThat(html)
+                .containsPattern(bearingInput(0, "90"))
+                .containsPattern(invalidBearingInput(1, "abc"))
+                .containsSubsequence("name=\"seawardBearingsDeg[1]\"", "海側の方位は0〜359の整数で入力してください", "</fieldset>");
+        assertThat(countOccurrences(html, ">海側の方位は0〜359の整数で入力してください<")).isEqualTo(1);
+        assertThat(countOccurrences(html, "field-invalid")).isEqualTo(1);
+        assertThat(html).doesNotContain(BEARINGS_REQUIRED);
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 二つ目の方位だけが範囲の外のときはその欄にだけエラーを出しほかの欄の値も残す() {
+        MvcTestResult result = validPost("/spots", "seawardBearingsDeg[0]", "90", "seawardBearingsDeg[1]", "360")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        String html = body(result);
+        assertThat(html)
+                .containsPattern(bearingInput(0, "90"))
+                .containsPattern(invalidBearingInput(1, "360"))
+                .containsSubsequence("name=\"seawardBearingsDeg[1]\"", "海側の方位は0〜359の整数で入力してください", "</fieldset>");
+        assertThat(countOccurrences(html, ">海側の方位は0〜359の整数で入力してください<")).isEqualTo(1);
+        assertThat(countOccurrences(html, "field-invalid")).isEqualTo(1);
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 唯一の方位が整数でないときはその欄のエラーだけを出し方位を求めるエラーは出さない() {
+        MvcTestResult result =
+                validPost("/spots", "seawardBearingsDeg[0]", "abc").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        String html = body(result);
+        // 入力した方位は1つあるので、まとまりのエラー（要件 2.11）ではなく欄のエラー（要件 2.6）にする
+        assertThat(html).containsPattern(invalidBearingInput(0, "abc")).doesNotContain(BEARINGS_REQUIRED);
+        assertThat(countOccurrences(html, ">海側の方位は0〜359の整数で入力してください<")).isEqualTo(1);
+    }
+
+    @Test
+    void 方位がないときはまとまりの先頭に方位を求めるエラーを出す() {
+        MvcTestResult result =
+                validPost("/spots", "seawardBearingsDeg[0]", null).exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        // 要件 2.11
+        assertThat(body(result)).containsSubsequence("id=\"seaward-bearings\"", BEARINGS_REQUIRED, "</fieldset>");
+        assertThat(countOccurrences(body(result), ">" + BEARINGS_REQUIRED + "<"))
+                .isEqualTo(1);
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 方位が五つのときはまとまりの先頭に四つまでのエラーを出し五つの欄を残す() {
+        MvcTestResult result = validPost(
+                        "/spots",
+                        "seawardBearingsDeg[0]",
+                        "0",
+                        "seawardBearingsDeg[1]",
+                        "90",
+                        "seawardBearingsDeg[2]",
+                        "180",
+                        "seawardBearingsDeg[3]",
+                        "270",
+                        "seawardBearingsDeg[4]",
+                        "300")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        String html = body(result);
+        // 要件 2.12
+        assertGroupError(html, "海側の方位は4つまで指定できます");
+        assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(5);
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 同じ値の方位が二つあるときはまとまりの先頭に重複のエラーを出し二つの欄を残す() {
+        MvcTestResult result = validPost("/spots", "seawardBearingsDeg[0]", "90", "seawardBearingsDeg[1]", "90")
+                .exchange();
+
+        assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+        String html = body(result);
+        // 要件 2.13、2.9
+        assertGroupError(html, "同じ値の海側の方位があります");
+        assertThat(html).containsPattern(bearingInput(0, "90")).containsPattern(bearingInput(1, "90"));
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 近い値の方位は送られた順のまま保存の入力にする() {
+        MvcTestResult result = validPost("/spots", "seawardBearingsDeg[0]", "95", "seawardBearingsDeg[1]", "85")
+                .exchange();
+
+        // 値の異なる方位は近くても受け付ける（要件 2.14）。値の小さい順に並べるのはドメイン
+        assertThat(result).hasStatus(HttpStatus.SEE_OTHER);
+        ArgumentCaptor<SpotDraft> draft = ArgumentCaptor.forClass(SpotDraft.class);
+        verify(manageSpots).register(draft.capture());
+        assertThat(draft.getValue().seawardBearingsDeg()).containsExactly(95, 85);
+    }
+
+    @Test
+    void 画面から送れない大きな添字の方位は共通レイアウトの400にする() {
+        MvcTestResult result =
+                validPost("/spots", "seawardBearingsDeg[256]", "1").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(body(result)).contains("</footer>");
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 画面から送れないintに収まらない添字の方位も共通レイアウトの400にする() {
+        MvcTestResult result =
+                validPost("/spots", "seawardBearingsDeg[99999999999]", "1").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(body(result)).contains("</footer>");
+        verify(manageSpots, never()).register(any());
+    }
+
+    @Test
+    void 画面から送れない数でない添字の方位も共通レイアウトの400にする() {
+        MvcTestResult result = validPost("/spots", "seawardBearingsDeg[x]", "1").exchange();
+
+        assertThat(result).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(body(result)).contains("</footer>");
+        verify(manageSpots, never()).register(any());
+    }
+
+    /** まとまりのエラーは方位のまとまりの先頭（最初の欄より前）に1回だけ出す。 */
+    private static void assertGroupError(String html, String message) {
+        assertThat(html).containsSubsequence("id=\"seaward-bearings\"", message, "name=\"seawardBearingsDeg[");
+        assertThat(countOccurrences(html, ">" + message + "<")).isEqualTo(1);
+    }
+
+    /** index 番目の方位の欄（エラーなし）が value を持つことを表す正規表現。 */
+    private static String bearingInput(int index, String value) {
+        return "<input (?![^>]*field-invalid)" + bearingInputAttributes(index, value);
+    }
+
+    /** index 番目の方位の欄（エラーあり）が value を持つことを表す正規表現。 */
+    private static String invalidBearingInput(int index, String value) {
+        return "<input (?=[^>]*field-invalid)" + bearingInputAttributes(index, value);
+    }
+
+    private static String bearingInputAttributes(int index, String value) {
+        return "[^>]*id=\"seawardBearingsDeg" + index + "\"[^>]*name=\"seawardBearingsDeg\\[" + index
+                + "\\]\"[^>]*value=\"" + Pattern.quote(value) + "\"";
     }
 
     // --- 保存 ---
@@ -588,18 +790,23 @@ class SpotFormControllerTest {
                 null);
     }
 
-    /** 正しい値をそろえた要求。overrides（項目名と値の組）で一部の項目を置き換えて誤りにする。 */
-    private MockMvcRequestBuilder validPost(String uri, String... overrides) {
+    /** 正しい値をそろえた要求。overrides（項目名と値の組）で一部の項目を置き換えて誤りにする。値が null の項目は送らない。 */
+    private MockMvcRequestBuilder validPost(String uri, @Nullable String... overrides) {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("name", "相模湾の堤防");
         params.put("latitude", "35.1");
         params.put("longitude", "139.6");
         params.put("type", "BREAKWATER");
-        params.put("seawardBearingDeg", "180");
+        params.put("seawardBearingsDeg[0]", "180");
         params.put("comparisonTarget", "true");
         params.put("_comparisonTarget", "on");
         for (int i = 0; i < overrides.length; i += 2) {
-            params.put(overrides[i], overrides[i + 1]);
+            String value = overrides[i + 1];
+            if (value == null) {
+                params.remove(overrides[i]);
+            } else {
+                params.put(overrides[i], value);
+            }
         }
         MockMvcRequestBuilder builder = post(uri);
         params.forEach((name, value) -> builder.param(name, value));

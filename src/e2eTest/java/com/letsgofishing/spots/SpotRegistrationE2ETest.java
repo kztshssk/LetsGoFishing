@@ -156,7 +156,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         map = page.locator("#spot-form-map[data-map-ready=\"true\"]");
         latitude = page.locator("#latitude");
         longitude = page.locator("#longitude");
-        bearing = page.locator("#seawardBearingDeg");
+        bearing = page.locator("#seawardBearingsDeg0");
         pickButton = page.locator("#bearing-pick");
         PlaywrightAssertions.assertThat(pickButton).isVisible();
         map.scrollIntoViewIfNeeded();

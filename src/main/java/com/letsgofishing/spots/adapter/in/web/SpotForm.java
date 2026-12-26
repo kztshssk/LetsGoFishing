@@ -9,14 +9,17 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 新規・編集のフォームの値と入力の検証（要件 2.1、2.3〜2.8。design.md「SpotFormController と SpotForm」のフォームの項目）。
+ * 新規・編集のフォームの値と入力の検証（要件 2.1、2.3〜2.8、2.11〜2.14。design.md「SpotFormController と SpotForm」のフォームの項目）。
  *
  * <p>上限と範囲は公開 API の {@link SpotConstraints} を参照し、ドメインの不変条件とそろえる。名前の重複（2.2）は業務ルールなので
  * {@code ManageSpotsUseCase.isNameAvailable} で判定する。名前と観測地点コードの前後の空白は {@code SpotFormController} の
@@ -46,10 +49,16 @@ public class SpotForm {
     @NotNull(message = "{spots.type.invalid}")
     private @Nullable SpotType type;
 
-    @NotNull(message = "{spots.bearing.invalid}")
-    @Min(value = SpotConstraints.BEARING_MIN_DEG, message = "{spots.bearing.invalid}")
-    @Max(value = SpotConstraints.BEARING_MAX_DEG, message = "{spots.bearing.invalid}")
-    private @Nullable Integer seawardBearingDeg;
+    // 要素のエラーは欄ごと（seawardBearingsDeg[i]）に、件数と重複のエラーはリスト（seawardBearingsDeg）に付く
+    @NotEmpty(message = "{spots.bearings.required}")
+    @Size(max = SpotConstraints.BEARINGS_MAX_COUNT, message = "{spots.bearings.too-many}")
+    @DistinctElements(message = "{spots.bearings.duplicate}")
+    private @Nullable List<
+                    @NotNull(message = "{spots.bearing.invalid}")
+                    @Min(value = SpotConstraints.BEARING_MIN_DEG, message = "{spots.bearing.invalid}")
+                    @Max(value = SpotConstraints.BEARING_MAX_DEG, message = "{spots.bearing.invalid}") @Nullable
+                    Integer>
+            seawardBearingsDeg;
 
     @MaxCodePoints(value = SpotConstraints.MEMO_MAX_LENGTH, message = "{spots.memo.too-long}")
     private @Nullable String memo;
@@ -60,21 +69,22 @@ public class SpotForm {
     @Pattern(regexp = SpotConstraints.TIDE_STATION_CODE_PATTERN, message = "{spots.tide-station-code.invalid}")
     private @Nullable String tideStationCode;
 
-    /** 新規のフォーム。比較対象の初期値は有効にする（要件 1.5）。 */
+    /** 新規のフォーム。比較対象の初期値は有効にし、方位は既定値の欄を1つにする（要件 1.5、3.7）。 */
     static SpotForm forNew() {
         SpotForm form = new SpotForm();
+        form.seawardBearingsDeg = new ArrayList<>(List.of(SpotConstraints.DEFAULT_BEARING_DEG));
         form.comparisonTarget = true;
         return form;
     }
 
-    /** 編集のフォーム。現在の値を入れる（要件 5.1）。 */
+    /** 編集のフォーム。現在の値を入れる。方位は値の小さい順のすべてを入れる（要件 5.1）。 */
     static SpotForm from(SpotView spot) {
         SpotForm form = new SpotForm();
         form.name = spot.name();
         form.latitude = spot.location().latitude();
         form.longitude = spot.location().longitude();
         form.type = spot.type();
-        form.seawardBearingDeg = spot.seawardBearingDeg();
+        form.seawardBearingsDeg = new ArrayList<>(spot.seawardBearingsDeg());
         form.memo = spot.memo();
         form.comparisonTarget = spot.comparisonTarget();
         form.tideStationCode = spot.tideStationCode();
@@ -82,7 +92,7 @@ public class SpotForm {
     }
 
     /**
-     * 検証を通った値を登録・編集の入力にする。
+     * 検証を通った値を登録・編集の入力にする。方位は送られた順のまま渡す（値の小さい順に並べるのはドメイン）。
      *
      * @throws NullPointerException 必須の項目が未入力（検証を通っていない）
      */
@@ -92,10 +102,27 @@ public class SpotForm {
                 new Coordinates(
                         Objects.requireNonNull(latitude, "latitude"), Objects.requireNonNull(longitude, "longitude")),
                 Objects.requireNonNull(type, "type"),
-                List.of(Objects.requireNonNull(seawardBearingDeg, "seawardBearingDeg")),
+                List.copyOf(Objects.requireNonNull(seawardBearingsDeg, "seawardBearingsDeg")),
                 memo,
                 comparisonTarget,
                 tideStationCode);
+    }
+
+    /**
+     * 方位のリストの末尾を、長さが size になるまで null で埋める。size 以上の長さならそのまま。
+     *
+     * <p>検証エラーの再表示で、型の不一致で伸びなかった末尾の欄を描くために使う（{@code SpotFormController}）。
+     */
+    void padSeawardBearingsDeg(int size) {
+        if (size == 0) {
+            return;
+        }
+        List<@Nullable Integer> padded =
+                seawardBearingsDeg == null ? new ArrayList<>() : new ArrayList<>(seawardBearingsDeg);
+        while (padded.size() < size) {
+            padded.add(null);
+        }
+        seawardBearingsDeg = padded;
     }
 
     public @Nullable String getName() {
@@ -130,12 +157,12 @@ public class SpotForm {
         this.type = type;
     }
 
-    public @Nullable Integer getSeawardBearingDeg() {
-        return seawardBearingDeg;
+    public @Nullable List<@Nullable Integer> getSeawardBearingsDeg() {
+        return seawardBearingsDeg;
     }
 
-    public void setSeawardBearingDeg(@Nullable Integer seawardBearingDeg) {
-        this.seawardBearingDeg = seawardBearingDeg;
+    public void setSeawardBearingsDeg(@Nullable List<@Nullable Integer> seawardBearingsDeg) {
+        this.seawardBearingsDeg = seawardBearingsDeg;
     }
 
     public @Nullable String getMemo() {

@@ -299,7 +299,7 @@
   - _Depends: 9.3_
   - _Requirements: 4.1, 4.3_
 
-- [ ] 9.7 フォームで方位を複数受け取り、検証して再表示する
+- [x] 9.7 フォームで方位を複数受け取り、検証して再表示する
   - フォームの方位を整数のリストにし、要素に 0〜359 の範囲と必須、リストに1つ以上・4つまで・重複なし（9.5 の制約注釈）を付ける。新規は 180 の1つ、編集は値の小さい順のすべての方位を入れる。入力への変換は送られた順のまま
   - 検証エラーで再表示する前に、方位の要素の型の不一致の最大の添字まで、方位のリストの末尾を `null` で埋める（末尾の欄の不正な値で欄が消えないように）
   - 方位の既定値と上限の数をモデルに入れる
@@ -380,3 +380,4 @@
 - 8.5: initial-map-extent.js の操作の監視は capture の pointerdown/wheel/keydown（Leaflet の拡大・縮小のボタンが伝播を止めても取り消しとして数える）。fetch には打ち切りがなく、返らなければ resolving のまま（日本全体で操作はできる）。実ブラウザでの確認は 8.6 の bootRun と 8.8 の E2E で行う
 - 8.8: E2E の地図の範囲は、テスト側の addInitScript で window.L の代入を捕まえ L.Map.addInitHook で地図を取って読む（本番に口はない）。現在地は E2ETestBase の grantGeolocation / denyGeolocation（すぐ code 1）/ holdGeolocation + deliverGeolocation。Clock は install(setTime) の後に pauseAt で止めないと実時間でも進む
 - 9.3: comparison のテスト（ComparisonApplicationIntegrationTest、ComparisonE2ETest）が方位 1 つの `SpotDraft` を作るため、`SpotDraft` にも移行用の構築子を残した（design に反映。#64 の後片付けの対象）。用語集の `SpotMapMarker#seawardBearingsDeg` は 9.6 で足す
+- 9.7: フォームは `@Valid` を使わず、方位のリストを型の不一致の最大の添字まで埋めてから `SpringValidatorAdapter` で検証する。画面から送れない方位の添字は `@InitBinder` と `SpotWebExceptionHandler`（`seawardBearingsDeg[` の欄だけ）で 400。欄ごとの見出しと `aria-label` は 9.8 で足す
