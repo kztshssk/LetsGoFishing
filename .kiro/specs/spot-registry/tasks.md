@@ -318,7 +318,7 @@
   - `@WebMvcTest` で、欄ごとに増減のボタンが4つと地図での指定・削除のボタンがあり、それぞれ番号付きの `aria-label` を持つこと、追加のボタンと行のひな形があること、まとまりに既定値 180 と上限 4 が書かれていることを確かめられ、既存の `./gradlew test` と `./gradlew e2eTest` が通る
   - _Requirements: 3.2, 3.8, 3.9, 3.11, 3.12, 3.15_
 
-- [ ] 9.9 方位の増減の計算と、方位の欄を管理するブラウザの部品を作る
+- [x] 9.9 方位の増減の計算と、方位の欄を管理するブラウザの部品を作る
   - 欄の文字列が 0〜359 の整数ならそれを、そうでなければ既定値を起点に増減し、0〜359 で一周させる純粋な関数を地理の計算の部品に足す
   - 方位のまとまりを受け取り、行の追加（ひな形の写しに既定値）・削除・増減のボタンを扱う ES モジュールを作る。追加・削除のたびに欄の名前・id・見出し・`aria-label` の番号を 0 から連続に振り直し、件数で追加（4つで無効）と削除（1つで無効）のボタンの有効・無効を決める。欄の値が変わったら呼び出し側へ通知し、各行の入力欄と地図での指定のボタンを返す
   - 部品が、359 で +5 → 4、2 で −45 → 317、空欄で +5 → 185、"abc" で −5 → 175 を返す計算と、追加・削除・増減・振り直し・ボタンの有効と無効・変化の通知を行う ES モジュールとしてできている（画面での動作の確認は 9.10 の `bootRun` と 9.11 の E2E で行う）
@@ -382,3 +382,4 @@
 - 9.3: comparison のテスト（ComparisonApplicationIntegrationTest、ComparisonE2ETest）が方位 1 つの `SpotDraft` を作るため、`SpotDraft` にも移行用の構築子を残した（design に反映。#64 の後片付けの対象）。用語集の `SpotMapMarker#seawardBearingsDeg` は 9.6 で足す
 - 9.7: フォームは `@Valid` を使わず、方位のリストを型の不一致の最大の添字まで埋めてから `SpringValidatorAdapter` で検証する。画面から送れない方位の添字は `@InitBinder` と `SpotWebExceptionHandler`（`seawardBearingsDeg[` の欄だけ）で 400。欄ごとの見出しと `aria-label` は 9.8 で足す
 - 9.8: 方位のまとまりの文言は `data-row-label` / `data-decrease-label` / `data-increase-label` / `data-pick-label` / `data-remove-label`（{0}=番号、{1}=角度の絶対値）。行は `[data-bearing-rows] > [data-bearing-row]`、見出しは `.bearing-row-label`、ひな形 `template[data-bearing-row-template]` のボタンには hidden も aria-label もなく、写すときに name・id・for・値・aria-label を付ける。サーバーが描く削除のボタンは件数で無効にしていない（JS が決める）
+- 9.9: bearing-inputs.js は `initBearingInputs(group, { onChange })` で `{ rows() }`（行ごとの `{ input, pickButton }`）を返す。`onChange` は初期化では呼ばない。追加・削除の後にフォーカスを新しい欄・同じ位置の欄へ移す（design にない a11y の配慮）。JS のテストの仕組みはないので、動きは 9.10 の bootRun と 9.11 の E2E で押さえる

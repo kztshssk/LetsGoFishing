@@ -210,6 +210,42 @@ class SpotFormControllerTest {
         assertThat(staticText("/css/app.css")).contains(".bearing-arrow").contains(".bearing-row-controls");
     }
 
+    @Test
+    void 方位の増減の計算と方位の欄の部品のスクリプトを配信する() {
+        String geo = staticText("/js/spots/geo.js");
+        assertThat(geo)
+                // 0〜359 の整数ならそれを、そうでなければ既定値を起点に増減し、0〜359 で一周させる（要件 3.13、3.14）
+                .contains("export function stepBearingDeg(text, deltaDeg, defaultDeg)")
+                .contains("% 360) + 360) % 360");
+
+        String bearingInputs = staticText("/js/spots/bearing-inputs.js");
+        assertThat(bearingInputs)
+                .contains("export function initBearingInputs(group, { onChange })")
+                .contains("import { stepBearingDeg } from \"/js/spots/geo.js\"")
+                // まとまりの要素から既定値・上限の数・ラベルの文言を読む（要件 3.8、3.9、3.12）
+                .contains("dataset.defaultBearingDeg")
+                .contains("dataset.maxCount")
+                .contains("dataset.rowLabel")
+                .contains("dataset.decreaseLabel")
+                .contains("dataset.increaseLabel")
+                .contains("dataset.pickLabel")
+                .contains("dataset.removeLabel")
+                // 行の追加はひな形の写し、削除と増減はボタンで行う（要件 3.8、3.10、3.13）
+                .contains("[data-bearing-row-template]")
+                .contains("[data-bearing-add]")
+                .contains("[data-bearing-remove]")
+                .contains("[data-bearing-step]")
+                // 欄の名前と id を 0 からの連続した添字に振り直す
+                .contains("`seawardBearingsDeg[${index}]`")
+                .contains("`seawardBearingsDeg${index}`")
+                // 件数で追加（上限で無効）と削除（1つで無効）のボタンを決める（要件 3.9、3.11）
+                .contains(".disabled = ")
+                .contains("onChange()")
+                .contains("rows()")
+                // 利用者の入力を HTML として解釈させない
+                .doesNotContain("innerHTML");
+    }
+
     private void assertFormMapWired(String html) {
         assertThat(html)
                 .containsSubsequence(

@@ -1,4 +1,4 @@
-// 方位の計算（要件 3.1、3.4）。DOM にも Leaflet にも依存しない純粋な関数だけを置く。
+// 方位の計算（要件 3.1、3.4、3.13、3.14）。DOM にも Leaflet にも依存しない純粋な関数だけを置く。
 
 /** 度をラジアンに変える。 */
 function toRadians(deg) {
@@ -21,4 +21,20 @@ export function initialBearingDeg(from, to) {
     const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
     const deg = Math.round((Math.atan2(y, x) * 180) / Math.PI);
     return ((deg % 360) + 360) % 360;
+}
+
+/**
+ * 方位の欄の文字列を起点に deltaDeg だけ増減した方位を、0〜359 で一周させた整数度で返す（要件 3.13、3.14）。
+ * 欄の文字列（前後の空白は除く）が 0〜359 の整数ならそれを、空や数でない・範囲の外なら defaultDeg を起点にする。
+ * 例: "359" に +5 → 4、"2" に −45 → 317、"" に +5 → 185（defaultDeg が 180 のとき）。
+ *
+ * @param {string} text 方位の欄の文字列
+ * @param {number} deltaDeg 増減する角度（整数度。負なら減らす）
+ * @param {number} defaultDeg 欄の値が使えないときの起点（整数度）
+ * @returns {number} 0〜359 の整数度
+ */
+export function stepBearingDeg(text, deltaDeg, defaultDeg) {
+    const trimmed = text.trim();
+    const current = /^\d{1,3}$/.test(trimmed) && Number(trimmed) <= 359 ? Number(trimmed) : defaultDeg;
+    return (((current + deltaDeg) % 360) + 360) % 360;
 }
