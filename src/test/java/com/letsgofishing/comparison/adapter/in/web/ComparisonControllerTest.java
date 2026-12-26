@@ -52,8 +52,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/// 比較画面の枠と一覧とセルの詳細の検査（spot-comparison 要件 1.2〜1.4、1.6、2.1、2.7〜2.9、3.1〜3.7、4.1〜4.6、6.1〜6.6、
-/// 7.2〜7.4、8.1〜8.4、10.1、10.2、11.1、11.4）。
+/// 比較画面の枠と一覧とセルの詳細の検査。
+///
+/// 根拠: spot-comparison 要件 1.2〜1.4、1.6、2.1、2.7〜2.9、3.1〜3.7、4.1〜4.6、6.1〜6.6、7.2〜7.4、8.1〜8.4、10.1、10.2、
+/// 11.1、11.4
 @WebMvcTest(ComparisonController.class)
 @Import(CoreConfig.class)
 class ComparisonControllerTest {

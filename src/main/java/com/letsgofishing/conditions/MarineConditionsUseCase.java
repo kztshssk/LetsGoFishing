@@ -21,6 +21,6 @@ public interface MarineConditionsUseCase {
      */
     MarineConditions get(ConditionsQuery query);
 
-    /** 本機能が使い得るすべてのソースの出典（要件 9.4）。 */
+    /** 本機能が使い得るすべてのソースの出典（marine-conditions 要件 9.4）。 */
     List<Attribution> attributions();
 }

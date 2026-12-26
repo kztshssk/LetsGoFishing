@@ -42,9 +42,11 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 
 /**
- * 条件データのユースケース（design「MarineConditionsService」「条件データの要求」、要件 1.1、1.7、6.5、8.2、8.4、9.4）。
+ * 条件データのユースケース。
  *
  * <p>取得の方針（{@link CachedForecastSource}、{@link TideTableSource}）は本物を使い、出力 port だけをフェイクにする。フェイクの取得は結果を積んでいないのに呼ばれると例外を投げる。
+ *
+ * <p>根拠: design「MarineConditionsService」「条件データの要求」、marine-conditions 要件 1.1、1.7、6.5、8.2、8.4、9.4
  */
 class MarineConditionsServiceTest {
 

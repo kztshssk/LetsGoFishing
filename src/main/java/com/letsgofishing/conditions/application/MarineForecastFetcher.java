@@ -5,7 +5,7 @@ import com.letsgofishing.core.Coordinates;
 import java.time.LocalDate;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
-/** 海洋予報の取得の出力 port。失敗は例外にせず {@link FetchResult.Failed} で返す（要件 8.2）。接続先は差し替えられる（要件 10.4）。 */
+/** 海洋予報の取得の出力 port。失敗は例外にせず {@link FetchResult.Failed} で返す（marine-conditions 要件 8.2）。接続先は差し替えられる（marine-conditions 要件 10.4）。 */
 @SecondaryPort
 public interface MarineForecastFetcher {
 

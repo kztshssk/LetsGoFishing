@@ -39,7 +39,7 @@ public class SpotsConfig {
         return new FindInitialMapExtentService(prefectureAreas);
     }
 
-    /** 共通ヘッダーのナビゲーションの「釣り場」（要件 8.1）。core の NavigationRegistry が集めて並べる。 */
+    /** 共通ヘッダーのナビゲーションの「釣り場」（spot-registry 要件 8.1）。core の NavigationRegistry が集めて並べる。 */
     @Bean
     NavigationItem spotsNavigationItem() {
         return new NavigationItem("釣り場", "/spots", NAVIGATION_ORDER);

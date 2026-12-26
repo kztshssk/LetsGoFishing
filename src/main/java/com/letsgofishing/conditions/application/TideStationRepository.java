@@ -6,13 +6,13 @@ import java.util.Optional;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /**
- * 潮位観測地点マスタの出力 port。座標は度に換算して返す（要件 4.2、4.7）。
+ * 潮位観測地点マスタの出力 port。座標は度に換算して返す（marine-conditions 要件 4.2、4.7）。
  *
- * <p><b>DB の失敗は例外にしない</b>: 観測地点を選べなくても潮汐は代替にでき、要求全体を失敗させない（error-handling.md、要件 8.2）。実装は DB の失敗を捕まえて WARN を
+ * <p><b>DB の失敗は例外にしない</b>: 観測地点を選べなくても潮汐は代替にでき、要求全体を失敗させない（error-handling.md、marine-conditions 要件 8.2）。実装は DB の失敗を捕まえて WARN を
  * 1 回出し、読み出しは「なし」（{@link Optional#empty()}）にする。
  *
  * <p>{@link #findAll()} は、DB の失敗（{@link Optional#empty()}）と上限距離の内に地点がないこと（空でない一覧から選べない）を区別できるよう {@link Optional}
- * で返す。区別できないと、潮汐の代替の理由が {@code UPSTREAM_ERROR} か {@code NO_STATION_NEARBY} か決まらない（要件 5.2）。
+ * で返す。区別できないと、潮汐の代替の理由が {@code UPSTREAM_ERROR} か {@code NO_STATION_NEARBY} か決まらない（marine-conditions 要件 5.2）。
  */
 @SecondaryPort
 public interface TideStationRepository {

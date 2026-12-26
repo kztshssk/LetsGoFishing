@@ -23,17 +23,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 用語集の書式、ファイルの中の重複、英語名との対応を確かめる（要件 1.1、1.3、1.7、1.8、2.2、3.1、3.4）。
+ * 用語集の書式、ファイルの中の重複、英語名との対応を確かめる。
  *
  * <ul>
  *   <li>すべてのファイルがスキーマに合って読める（{@link GlossaryLoader#loadAll} が誤りを示す）
- *   <li>ファイルの中で、日本語と英語名（未定を除く）が重複しない。別のファイル（コンテキスト）とは比べない（1.3、1.8）
- *   <li>モジュールを持たないコンテキスト（comparison）では、全用語の英語名が未定でコード上の場所が空（1.7）。英語名が未定ならコード上の場所も空
- *   <li>英語名がある用語は、コード上の場所のどれか 1 つが英語名の単語の列を連続して含む（3.1）。英語名が未定の用語は除く（3.4）
+ *   <li>ファイルの中で、日本語と英語名（未定を除く）が重複しない。別のファイル（コンテキスト）とは比べない（ubiquitous-language 要件 1.3、1.8）
+ *   <li>モジュールを持たないコンテキスト（comparison）では、全用語の英語名が未定でコード上の場所が空（ubiquitous-language 要件 1.7）。英語名が未定ならコード上の場所も空
+ *   <li>英語名がある用語は、コード上の場所のどれか 1 つが英語名の単語の列を連続して含む（ubiquitous-language 要件 3.1）。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）
  * </ul>
  *
  * <p>英語名との対応は場所の文字列だけで決まる。場所が実在するかは、{@code GlossaryCodeConsistencyTest}・{@code
  * GlossaryDatabaseConsistencyTest} が確かめる。
+ *
+ * <p>根拠: ubiquitous-language 要件 1.1、1.3、1.7、1.8、2.2、3.1、3.4
  */
 class GlossaryFormatTest {
 
@@ -197,7 +199,7 @@ class GlossaryFormatTest {
                             + term("予報の期間の外", "outOfWindow", "error:conditions.out-of-window")
                             + term("潮位表の取得の経路", "via", "log-key:via")
                             + term("予報のキャッシュ", "forecastCache", "db:forecast_cache"));
-            // 同じ日本語が別のコンテキストで別の意味を持ってよい（1.8）
+            // 同じ日本語が別のコンテキストで別の意味を持ってよい（ubiquitous-language 要件 1.8）
             write("comparison.yaml", COMPARISON_HEADER + undecided("運用者") + undecided("取得状態"));
 
             assertThatCode(() -> assertWellFormed(dir)).doesNotThrowAnyException();

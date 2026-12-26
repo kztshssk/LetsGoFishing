@@ -24,7 +24,7 @@ import org.springframework.dao.QueryTimeoutException;
 import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
- * 潮位表のキャッシュのアダプタが、DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束（読み出しは なし、書き込みは何もしない）に変えることを確かめる（要件 8.2、error-handling.md）。
+ * 潮位表のキャッシュのアダプタが、DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束（読み出しは なし、書き込みは何もしない）に変えることを確かめる（marine-conditions 要件 8.2、error-handling.md）。
  */
 class TideTableCacheAdapterFailureTest {
 

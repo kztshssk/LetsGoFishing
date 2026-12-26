@@ -18,7 +18,7 @@ import org.springframework.web.client.UnknownContentTypeException;
 import tools.jackson.core.JacksonException;
 
 /**
- * 技術の例外と HTTP ステータスを、取得の問題（{@link SourceProblem}）に変える（design「外部 API のクライアント」、要件 8.2、8.3、8.5）。
+ * 技術の例外と HTTP ステータスを、取得の問題（{@link SourceProblem}）に変える（design「外部 API のクライアント」、marine-conditions 要件 8.2、8.3、8.5）。
  * 3 つの外部 API のクライアントで共有する。
  *
  * <ul>

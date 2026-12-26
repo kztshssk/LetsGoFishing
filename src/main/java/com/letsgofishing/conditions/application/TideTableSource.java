@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 観測地点を決め、期間に必要な年の気象庁の潮位表を保存結果か外部から得て解析する（要件 4.1、4.2、4.3、4.4、7.4、7.5）。
+ * 観測地点を決め、期間に必要な年の気象庁の潮位表を保存結果か外部から得て解析する。
  *
  * <p>観測地点の決め方（design「潮汐の決め方」）:
  *
@@ -42,6 +42,8 @@ import org.slf4j.LoggerFactory;
  * </ol>
  *
  * <p>期間ちょうどで期間切れとする。要求の中ではリトライしない。キャッシュと観測地点マスタの読み書きの失敗は出力 port が「なし」「何もしない」に変える（error-handling.md）。
+ *
+ * <p>根拠: marine-conditions 要件 4.1、4.2、4.3、4.4、7.4、7.5
  */
 public final class TideTableSource {
 

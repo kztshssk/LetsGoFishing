@@ -21,7 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * 出力 port と受け渡しの型（要件 8.2、10.4）。
+ * 出力 port と受け渡しの型（marine-conditions 要件 8.2、10.4）。
  *
  * <p>取得の結果は sealed interface で、許可された実装が「取得できた／できなかった」の 2 つだけであることを確かめる。{@code default} のない switch
  * で両方を扱う {@link #describe} がコンパイルできること自体が、網羅性の検査になっている。フェイクが出力 port として使え、外部に出ずに差し替えられることも確かめる。

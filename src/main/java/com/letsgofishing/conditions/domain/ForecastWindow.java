@@ -7,7 +7,7 @@ import java.util.Objects;
 /**
  * 予報を取得・保存する窓。初日から {@link ConditionsQueryRule#MAX_DAYS_AHEAD} 日後までの 4 日分（今日〜3 日後）。
  *
- * <p>要求の期間ごとでなく常にこの窓で取得し、地点ごとに 1 件保存する。要求の期間は保存した系列から切り出す（要件 7.1）。
+ * <p>要求の期間ごとでなく常にこの窓で取得し、地点ごとに 1 件保存する。要求の期間は保存した系列から切り出す（marine-conditions 要件 7.1）。
  *
  * @param location 取得する座標
  * @param startDate 窓の初日（取得するときは今日、保存結果では保存した 4 日分の初日）

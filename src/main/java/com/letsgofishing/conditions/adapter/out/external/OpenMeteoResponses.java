@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Open-Meteo の応答の JSON を受ける record（research.md「確かめた結果（タスク 1.3）」）。使わない項目は無視する。
  *
- * <p>項目がなければ null になる。必須の項目の確かめと配列の長さの照合は、ドメインの系列に変えるときに行う（要件 8.5）。
+ * <p>項目がなければ null になる。必須の項目の確かめと配列の長さの照合は、ドメインの系列に変えるときに行う（marine-conditions 要件 8.5）。
  */
 final class OpenMeteoResponses {
 
@@ -23,7 +23,7 @@ final class OpenMeteoResponses {
     record WeatherForecast(@Nullable WeatherHourly hourly) {}
 
     /**
-     * 気象予報の時間別の値。各変数は {@code time} と同じ長さの配列で、値なしは null（要件 2.3）。
+     * 気象予報の時間別の値。各変数は {@code time} と同じ長さの配列で、値なしは null（marine-conditions 要件 2.3）。
      *
      * @param time 時刻（地方時、{@code 2026-12-15T00:00} の形）
      * @param windSpeed10m 風速（m/s）
@@ -46,7 +46,7 @@ final class OpenMeteoResponses {
     /**
      * 海洋予報（{@code /v1/marine}）の応答。
      *
-     * @param latitude 値を返した格子点の緯度（指定座標ではない、要件 3.2）
+     * @param latitude 値を返した格子点の緯度（指定座標ではない、marine-conditions 要件 3.2）
      * @param longitude 値を返した格子点の経度
      * @param hourly 時間別の値
      */
@@ -57,7 +57,7 @@ final class OpenMeteoResponses {
             @Nullable MarineHourly hourly) {}
 
     /**
-     * 海洋予報の時間別の値。各変数は {@code time} と同じ長さの配列で、値なしは null（要件 3.4）。
+     * 海洋予報の時間別の値。各変数は {@code time} と同じ長さの配列で、値なしは null（marine-conditions 要件 3.4）。
      *
      * @param time 時刻（地方時、{@code 2026-12-15T00:00} の形）
      * @param waveHeight 有義波高（m）

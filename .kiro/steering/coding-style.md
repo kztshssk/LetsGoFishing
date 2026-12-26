@@ -3,7 +3,7 @@
 [目的: Java のコードを、外部の規約を土台にして同じ基準で書く。Javadoc には役割・約束・理由を書き、実装の言い換えを書かない]
 
 > Java のコードを書く・直すときだけ読む（既定の steering ではない）。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0021](../../docs/adr/0021-google-java-style-with-deviations.md)、[ADR-0024](../../docs/adr/0024-compile-time-static-analysis.md)、[ADR-0032](../../docs/adr/0032-checkstyle-magic-number-only.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0021](../../docs/adr/0021-google-java-style-with-deviations.md)、[ADR-0033](../../docs/adr/0033-requirement-ids-out-of-first-sentence.md)、[ADR-0024](../../docs/adr/0024-compile-time-static-analysis.md)、[ADR-0032](../../docs/adr/0032-checkstyle-magic-number-only.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 土台
 
@@ -42,7 +42,7 @@
   - design: `marine-conditions design「潮汐の決め方」`
   - steering: `error-handling.md`
   - ADR: `ADR-0009`
-- spec 名のない「要件 7.1」が既にあるコードは、そのコードを触るときに spec 名を足す
+- 最初の 1 文に並ぶ要件 ID が 4 つ以上（範囲の `〜` は 1 つと数える）なら、最初の 1 文に書かず、タグの前の最後の段落に `根拠: marine-conditions 要件 …` の形で書く（ADR-0033）
 
 ### 書き方
 

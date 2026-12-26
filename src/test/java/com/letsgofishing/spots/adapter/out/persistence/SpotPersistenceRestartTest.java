@@ -20,7 +20,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * アプリを止めて起動し直しても、保存した釣り場が残ることを確かめる（要件 8.6）。
+ * アプリを止めて起動し直しても、保存した釣り場が残ることを確かめる（spot-registry 要件 8.6）。
  *
  * <p>同じ PostgreSQL のコンテナに対してアプリのコンテキストを 2 回起動する。2 回目の起動では Flyway が適用済みのマイグレーションを再実行しない。
  */

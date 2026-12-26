@@ -19,11 +19,11 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * Open-Meteo の気象予報の取得（{@link WeatherForecastFetcher} の実装）。風・降水・天気・気温の全変数を 1 回の呼び出しでまとめて取る（要件 2.1、2.2、2.4）。
+ * Open-Meteo の気象予報の取得（{@link WeatherForecastFetcher} の実装）。風・降水・天気・気温の全変数を 1 回の呼び出しでまとめて取る（marine-conditions 要件 2.1、2.2、2.4）。
  * 気温は単位を指定せず、既定の ℃ で受け取る。
  *
- * <p>値なし（null）はそのまま保ち、0 や番兵値にしない（要件 2.3）。想定外の形式はソース全体を {@code MALFORMED_RESPONSE} にする（要件 8.5）。
- * 失敗は例外にせず {@link FetchResult.Failed} で返す（要件 8.2）。接続先は設定値で差し替えられる（要件 10.4）。
+ * <p>値なし（null）はそのまま保ち、0 や番兵値にしない（marine-conditions 要件 2.3）。想定外の形式はソース全体を {@code MALFORMED_RESPONSE} にする（marine-conditions 要件 8.5）。
+ * 失敗は例外にせず {@link FetchResult.Failed} で返す（marine-conditions 要件 8.2）。接続先は設定値で差し替えられる（marine-conditions 要件 10.4）。
  */
 public class OpenMeteoWeatherClient implements WeatherForecastFetcher {
 

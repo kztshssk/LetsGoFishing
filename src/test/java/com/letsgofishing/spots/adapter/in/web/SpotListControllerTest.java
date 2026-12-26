@@ -29,7 +29,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/** 釣り場の一覧画面と、比較対象の切り替え・削除の検査（要件 4.1、4.4、4.5、4.6、5.4、6.1〜6.4）。地図の描画（Leaflet）は E2E テストで確かめる。 */
+/**
+ * 釣り場の一覧画面と、比較対象の切り替え・削除の検査。地図の描画（Leaflet）は E2E テストで確かめる。
+ *
+ * <p>根拠: spot-registry 要件 4.1、4.4、4.5、4.6、5.4、6.1〜6.4
+ */
 @WebMvcTest(SpotListController.class)
 @Import(CoreConfig.class)
 class SpotListControllerTest {
@@ -144,25 +148,25 @@ class SpotListControllerTest {
                 .contains("export function initSpotListMap(")
                 .contains("import { createBaseMap } from \"/js/core/base-map.js\"")
                 .contains("import { applyInitialMapExtent } from \"/js/spots/initial-map-extent.js\"")
-                // data-spots の JSON からマーカーを置く（要件 4.2）
+                // data-spots の JSON からマーカーを置く（spot-registry 要件 4.2）
                 .contains("JSON.parse(")
                 .contains("dataset.spots")
                 .contains("L.marker(")
-                // 0件は地図の初期範囲、1件はその地点をズーム 12、2件以上は全マーカーが収まる範囲（要件 4.2、4.4、9.1）
+                // 0件は地図の初期範囲、1件はその地点をズーム 12、2件以上は全マーカーが収まる範囲（spot-registry 要件 4.2、4.4、9.1）
                 .containsSubsequence(
                         "points.length === 0", "applyInitialMapExtent(map, element)", "points.length === 1")
-                // 1件以上では現在地を求めない。件数だけで決め、地図の要素の印は読まない（要件 9.8）
+                // 1件以上では現在地を求めない。件数だけで決め、地図の要素の印は読まない（spot-registry 要件 9.8）
                 .doesNotContain("showJapan")
                 .doesNotContain("locateCurrent")
                 .contains("setView(")
                 .contains("12")
                 .contains("fitBounds(")
                 .contains("L.latLngBounds(")
-                // ポップアップは DOM と textContent で作り、編集画面へのリンクを出す（要件 4.3）
+                // ポップアップは DOM と textContent で作り、編集画面へのリンクを出す（spot-registry 要件 4.3）
                 .contains("bindPopup(")
                 .contains("textContent")
                 .contains("editPath")
-                // 方位はすべてを「・」でつなぐ（要件 4.3）
+                // 方位はすべてを「・」でつなぐ（spot-registry 要件 4.3）
                 .contains("spot.seawardBearingsDeg")
                 .contains("join(\"・\")")
                 .contains("編集する")

@@ -5,9 +5,9 @@ import java.util.Optional;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /**
- * 潮位表の保存と読み出し、掲載なしと失敗の記録の出力 port。地点・年ごとに 1 件を持ち、書き込みは上書きする（要件 7.4、7.5、7.7）。
+ * 潮位表の保存と読み出し、掲載なしと失敗の記録の出力 port。地点・年ごとに 1 件を持ち、書き込みは上書きする（marine-conditions 要件 7.4、7.5、7.7）。
  *
- * <p><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、DB の失敗で要求全体を失敗させない（error-handling.md、要件 8.2）。実装は DB
+ * <p><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、DB の失敗で要求全体を失敗させない（error-handling.md、marine-conditions 要件 8.2）。実装は DB
  * の失敗を捕まえて WARN を 1 回出し、読み出しは「なし」（{@link Optional#empty()}）、書き込みは何もしない。
  */
 @SecondaryPort

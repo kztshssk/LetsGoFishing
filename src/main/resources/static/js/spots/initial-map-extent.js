@@ -1,4 +1,4 @@
-// 地図の初期範囲（要件 9.2〜9.7、9.9）。
+// 地図の初期範囲（spot-registry 要件 9.2〜9.7、9.9）。
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図を日本全体で表示してから利用者の現在地を求め、サーバーに現在地の区域の範囲を問い合わせて、
@@ -8,11 +8,11 @@
 // locating → resolving → applied / outside、または unavailable / timed-out / cancelled。
 // applied、outside、unavailable、timed-out、cancelled は終わりの状態で、そこから先は変わらない。
 //
-// 現在地は同じオリジンのサーバーへ要求の本文で送るだけで、URL にもブラウザの保存領域にも残さない（要件 9.9）。
+// 現在地は同じオリジンのサーバーへ要求の本文で送るだけで、URL にもブラウザの保存領域にも残さない（spot-registry 要件 9.9）。
 
 import { showJapan } from "/js/core/base-map.js";
 
-/** 地図を表示してから現在地を待つ時間の既定（ミリ秒。要件 9.5）。 */
+/** 地図を表示してから現在地を待つ時間の既定（ミリ秒。spot-registry 要件 9.5）。 */
 const DEFAULT_TIMEOUT_MS = 10000;
 
 /** 現在地から区域の範囲を返すサーバーのパス。 */
@@ -25,7 +25,7 @@ const GEOLOCATION_OPTIONS = Object.freeze({
     timeout: 10000,
 });
 
-/** 地図の操作とみなすイベント（クリック、ドラッグ、拡大・縮小のボタンとホイール、キーボード。要件 9.7）。 */
+/** 地図の操作とみなすイベント（クリック、ドラッグ、拡大・縮小のボタンとホイール、キーボード。spot-registry 要件 9.7）。 */
 const INTERACTION_EVENTS = Object.freeze(["pointerdown", "wheel", "keydown"]);
 
 /**
@@ -78,7 +78,7 @@ async function requestExtent(coords) {
 }
 
 /**
- * 地図を日本全体で表示し、現在地の都道府県の区域が決まればその範囲へ移す（要件 9.2〜9.7）。
+ * 地図を日本全体で表示し、現在地の都道府県の区域が決まればその範囲へ移す（spot-registry 要件 9.2〜9.7）。
  *
  * 地図を表示した時点から options.timeoutMs の間に現在地が得られなければ打ち切り（timed-out）、
  * その前に地図の要素の上で操作があれば取り消す（cancelled）。どちらの後に届いた現在地も無視する。
@@ -124,7 +124,7 @@ export function applyInitialMapExtent(map, element, options = {}) {
 
     function onPosition(position) {
         if (!waiting) {
-            // 打ち切りか取り消しの後に届いた現在地は使わない（要件 9.5、9.7）
+            // 打ち切りか取り消しの後に届いた現在地は使わない（spot-registry 要件 9.5、9.7）
             return;
         }
         stopWatching();
@@ -139,7 +139,7 @@ export function applyInitialMapExtent(map, element, options = {}) {
                 element.dataset.initialMapExtent = "applied";
             })
             .catch(() => {
-                // 通信やサーバーの失敗は表示せず、日本全体のままにする（要件 9.4）
+                // 通信やサーバーの失敗は表示せず、日本全体のままにする（spot-registry 要件 9.4）
                 element.dataset.initialMapExtent = "unavailable";
             });
     }

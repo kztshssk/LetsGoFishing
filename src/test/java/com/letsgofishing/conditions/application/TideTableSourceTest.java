@@ -29,9 +29,11 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 /**
- * 潮位表の取得の方針（design「TideTableSource」「潮汐の決め方」、要件 4.1、4.2、4.3、4.4、7.4、7.5）。
+ * 潮位表の取得の方針。
  *
  * <p>フェイクの取得は、結果を決めていない地点・年で呼ばれると例外を投げる。「取得しない」場面では結果を決めないことで、取得しなかったことを確かめる。
+ *
+ * <p>根拠: design「TideTableSource」「潮汐の決め方」、marine-conditions 要件 4.1、4.2、4.3、4.4、7.4、7.5
  */
 class TideTableSourceTest {
 

@@ -17,7 +17,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * アプリを止めて起動し直しても、保存した潮位表・掲載なし・失敗の記録を読めることを確かめる（要件 7.4、7.5、7.7）。
+ * アプリを止めて起動し直しても、保存した潮位表・掲載なし・失敗の記録を読めることを確かめる（marine-conditions 要件 7.4、7.5、7.7）。
  *
  * <p>同じ PostgreSQL のコンテナに対してアプリのコンテキストを 2 回起動する。
  */

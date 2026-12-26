@@ -20,11 +20,11 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 /**
  * Open-Meteo の海洋予報の取得（{@link MarineForecastFetcher} の実装）。波・うねりと海面高度を 1 回の呼び出しでまとめて取り、
- * 応答が示す格子点の座標とともに系列に変える（要件 3.1、3.2）。
+ * 応答が示す格子点の座標とともに系列に変える（marine-conditions 要件 3.1、3.2）。
  *
- * <p>値なし（null）はそのまま保ち、0 や番兵値にしない。全時刻が値なしの応答も、格子点と全項目 null の系列として取得できたものにする（要件 3.4）。
+ * <p>値なし（null）はそのまま保ち、0 や番兵値にしない。全時刻が値なしの応答も、格子点と全項目 null の系列として取得できたものにする（marine-conditions 要件 3.4）。
  * 想定外の形式（格子点の座標がないか範囲外、必須の項目がない、配列の長さが合わない、時刻が読めない）はソース全体を
- * {@code MALFORMED_RESPONSE} にする（要件 8.5）。失敗は例外にせず {@link FetchResult.Failed} で返す（要件 8.2）。
+ * {@code MALFORMED_RESPONSE} にする（marine-conditions 要件 8.5）。失敗は例外にせず {@link FetchResult.Failed} で返す（marine-conditions 要件 8.2）。
  */
 public class OpenMeteoMarineClient implements MarineForecastFetcher {
 
@@ -111,7 +111,7 @@ public class OpenMeteoMarineClient implements MarineForecastFetcher {
         }
     }
 
-    /** 応答の最上位の {@code latitude}・{@code longitude}（値を返した格子点、要件 3.2）。 */
+    /** 応答の最上位の {@code latitude}・{@code longitude}（値を返した格子点、marine-conditions 要件 3.2）。 */
     private static Coordinates gridPoint(MarineForecast response) {
         double latitude = OpenMeteoParsing.required(response.latitude(), "latitude");
         double longitude = OpenMeteoParsing.required(response.longitude(), "longitude");

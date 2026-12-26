@@ -102,7 +102,7 @@ class ComparisonApplicationIntegrationTest {
         UPSTREAM.reset();
     }
 
-    // --- 共通レイアウトのナビゲーション（1.5） ---
+    // --- 共通レイアウトのナビゲーション（spot-comparison 要件 1.5） ---
 
     @ParameterizedTest
     @ValueSource(strings = {"/spots", "/spots/new", "/comparison"})
@@ -117,7 +117,7 @@ class ComparisonApplicationIntegrationTest {
                         "</header>");
     }
 
-    // --- 比較対象の一覧（1.1）と条件データの保存結果の再利用（11.3） ---
+    // --- 比較対象の一覧（spot-comparison 要件 1.1）と条件データの保存結果の再利用（spot-comparison 要件 11.3） ---
 
     @Test
     void 比較対象の釣り場2件を名前順の2行で表示し日付を変えた2回目の表示では外部に問い合わせない() {

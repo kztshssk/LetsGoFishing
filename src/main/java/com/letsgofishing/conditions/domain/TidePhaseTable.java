@@ -4,7 +4,7 @@ import com.letsgofishing.conditions.TidePhase;
 import java.util.List;
 
 /**
- * 月齢と潮回りの対応表（要件 6.2、6.3）。対応表はこのクラスだけが持つ。
+ * 月齢と潮回りの対応表（marine-conditions 要件 6.2、6.3）。対応表はこのクラスだけが持つ。
  *
  * <p>同じ表を {@code docs/architecture/conditions-data-format.md} の「潮回り」の節に載せている。表を変えるときは文書も同じ変更で直す
  * （単体テストで一致を確かめている）。

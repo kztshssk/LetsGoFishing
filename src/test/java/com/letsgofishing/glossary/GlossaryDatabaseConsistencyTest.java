@@ -38,14 +38,14 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 用語集と DB の照合と、DB の識別子の形式の検査（要件 3.1〜3.4）。Flyway で全マイグレーションを適用した PostgreSQL 17 のカタログを読む。
+ * 用語集と DB の照合と、DB の識別子の形式の検査（ubiquitous-language 要件 3.1〜3.4）。Flyway で全マイグレーションを適用した PostgreSQL 17 のカタログを読む。
  *
  * <ul>
- *   <li>DB の場所（{@code db:テーブル[.列]}、{@code db-value:テーブル.列=値}）が実在する（3.1）。{@code db-value} は、その列の CHECK 制約の定義に値が文字列として現れること
- *   <li>使わない語が、ファイルの {@code scope} の {@code tables}（{@code scope: all} なら全テーブル）のテーブル名・列名に現れない（3.2）。照合のしかたは
+ *   <li>DB の場所（{@code db:テーブル[.列]}、{@code db-value:テーブル.列=値}）が実在する（ubiquitous-language 要件 3.1）。{@code db-value} は、その列の CHECK 制約の定義に値が文字列として現れること
+ *   <li>使わない語が、ファイルの {@code scope} の {@code tables}（{@code scope: all} なら全テーブル）のテーブル名・列名に現れない（ubiquitous-language 要件 3.2）。照合のしかたは
  *       {@link GlossaryCodeConsistencyTest} と同じ（{@code match: tokens} は単語の列、{@code match: exact} は名前全体との一致）。{@code target: log-key} の語は DB の名前と照合しない
- *   <li>テーブル名・列名・制約名が、すべて英小文字で始まり英小文字・数字・アンダースコアだけからなる（3.3）。用語集によらず検査する
- *   <li>英語名が未定の用語は照合から除く（3.4）
+ *   <li>テーブル名・列名・制約名が、すべて英小文字で始まり英小文字・数字・アンダースコアだけからなる（ubiquitous-language 要件 3.3）。用語集によらず検査する
+ *   <li>英語名が未定の用語は照合から除く（ubiquitous-language 要件 3.4）
  * </ul>
  *
  * <p>適用済みのマイグレーションの古い名前（V2 の {@code lat_key} など）は、今のカタログに残っていなければ現れないので誤検出しない。
@@ -350,7 +350,7 @@ class GlossaryDatabaseConsistencyTest {
         }
     }
 
-    /** DB の識別子の形式（3.3）を検査し、合わないものが 1 つでもあれば、すべてを示す {@link AssertionError} を投げる。 */
+    /** DB の識別子の形式（ubiquitous-language 要件 3.3）を検査し、合わないものが 1 つでもあれば、すべてを示す {@link AssertionError} を投げる。 */
     static void assertIdentifiersWellFormed(Catalog catalog) {
         List<String> problems = identifierProblems(catalog);
         if (!problems.isEmpty()) {
@@ -361,7 +361,7 @@ class GlossaryDatabaseConsistencyTest {
 
     private static final Pattern WELL_FORMED = Pattern.compile("^[a-z][a-z0-9_]*$");
 
-    /** DB の場所の実在（3.1）と使わない語（3.2）の誤りを、ファイルの順・用語の順に並べる。英語名が未定の用語は除く（3.4）。 */
+    /** DB の場所の実在（ubiquitous-language 要件 3.1）と使わない語（ubiquitous-language 要件 3.2）の誤りを、ファイルの順・用語の順に並べる。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）。 */
     static List<String> problems(List<GlossaryFile> files, Catalog catalog) {
         List<DbName> names = catalog.names();
         List<String> problems = new ArrayList<>();
@@ -397,7 +397,7 @@ class GlossaryDatabaseConsistencyTest {
         return problems;
     }
 
-    /** 形式に合わないテーブル名・列名・制約名を、種類と名前で示す（3.3）。 */
+    /** 形式に合わないテーブル名・列名・制約名を、種類と名前で示す（ubiquitous-language 要件 3.3）。 */
     static List<String> identifierProblems(Catalog catalog) {
         List<String> problems = new ArrayList<>();
         for (DbName name : catalog.names()) {

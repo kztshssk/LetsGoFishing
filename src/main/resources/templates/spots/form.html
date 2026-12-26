@@ -1,37 +1,37 @@
 <!DOCTYPE html>
 <!--/*
-  釣り場の新規・編集の共通フォーム（要件 1.4、1.5、2.1〜2.9、3.2、5.1）。SpotFormController が返す。
+  釣り場の新規・編集の共通フォーム（spot-registry 要件 1.4、1.5、2.1〜2.9、3.2、5.1）。SpotFormController が返す。
   変数:
   - spotForm: SpotForm。新規は比較対象が有効、編集は現在の値、検証エラーの再表示は入力した値（型の不一致の値を含む）
   - spotId:   編集のときだけ。送信先（POST /spots/{id}）と削除の操作に使う。なければ新規（POST /spots）
   - spotName: 編集のときだけ。削除の確認ダイアログに出す保存済みの名前。ないとき（保存先の障害の再表示）は削除の操作を出さない
-  - saveFailed: 保存先の障害で保存できなかったときだけ true。フォームの先頭に「保存できませんでした」を出す（要件 1.8）
-  - spotTypes: 種別の選択肢（SpotType の3つ。要件 1.4）
-  - defaultBearingDeg: 方位の欄を足すときの既定値（180）。maxBearingCount: 方位の欄の上限の数（4）（要件 3.7〜3.9）
+  - saveFailed: 保存先の障害で保存できなかったときだけ true。フォームの先頭に「保存できませんでした」を出す（spot-registry 要件 1.8）
+  - spotTypes: 種別の選択肢（SpotType の3つ。spot-registry 要件 1.4）
+  - defaultBearingDeg: 方位の欄を足すときの既定値（180）。maxBearingCount: 方位の欄の上限の数（4）（spot-registry 要件 3.7〜3.9）
   画面の作り:
   - 各項目は th:field で値とエラーの拒否値を戻す。エラーは項目の直後に出す
-  - 緯度・経度のエラーは地図の直後（#location-errors）に1か所にまとめる。同じ文言は1回だけ出す（要件 2.3、2.4）
+  - 緯度・経度のエラーは地図の直後（#location-errors）に1か所にまとめる。同じ文言は1回だけ出す（spot-registry 要件 2.3、2.4）
   - 地図（#spot-form-map）の操作と矢印の描画は spots/spot-form-map.js が、緯度・経度・方位の入力欄を読み書きして行う
-    （要件 1.1、1.2、2.9、3.3〜3.5、5.1）。入力欄と方位のまとまりと案内の要素は、地図の要素の data-* 属性に id で渡す
+    （spot-registry 要件 1.1、1.2、2.9、3.3〜3.5、5.1）。入力欄と方位のまとまりと案内の要素は、地図の要素の data-* 属性に id で渡す
   - 地図の要素の data-locate-current は新規の画面だけ "true"。位置が未指定ならスクリプトが地図の初期範囲で開く。
-    編集の画面は "false" で、現在地を求めない（要件 9.1、9.8）
+    編集の画面は "false" で、現在地を求めない（spot-registry 要件 9.1、9.8）
   - 方位のまとまり（#seaward-bearings）は、方位の欄を seawardBearingsDeg[i]（id は seawardBearingsDeg{i}）の名前で並べる。
-    新規は 180 の1つ、編集は値の小さい順のすべて、再表示は送られた順と値（拒否値を含む）のまま（要件 2.9、3.7、5.1）。
-    欄ごとのエラーはその欄の直後に、件数と重複のエラーはまとまりの先頭（#seaward-bearings-errors）に出す（要件 2.6、2.11〜2.13）
+    新規は 180 の1つ、編集は値の小さい順のすべて、再表示は送られた順と値（拒否値を含む）のまま（spot-registry 要件 2.9、3.7、5.1）。
+    欄ごとのエラーはその欄の直後に、件数と重複のエラーはまとまりの先頭（#seaward-bearings-errors）に出す（spot-registry 要件 2.6、2.11〜2.13）
   - 方位の行（data-bearing-row）は、見出し「方位 N」（欄の label）、増減のボタン（▼▼ −45、▼ −5、欄、▲ +5、▲▲ +45。
     data-bearing-step に角度）、地図での指定（data-bearing-pick）と削除（data-bearing-remove）のボタンを持つ。
-    記号は見た目だけなので、行の中のボタンには方位の番号付きの aria-label を付ける（要件 3.12、3.15）。
-    まとまりの末尾に追加のボタン（data-bearing-add）と、値・名前・番号を空けた行のひな形（template data-bearing-row-template）を置く（要件 3.8）
+    記号は見た目だけなので、行の中のボタンには方位の番号付きの aria-label を付ける（spot-registry 要件 3.12、3.15）。
+    まとまりの末尾に追加のボタン（data-bearing-add）と、値・名前・番号を空けた行のひな形（template data-bearing-row-template）を置く（spot-registry 要件 3.8）
   - 行の追加・削除・増減と番号の振り直しは spots/bearing-inputs.js が行う。そのため、まとまりの要素に既定値（data-default-bearing-deg）、
     上限の数（data-max-count）と、見出しと aria-label の文言（data-row-label、data-decrease-label、data-increase-label、
-    data-pick-label、data-remove-label。{0} は方位の番号、{1} は増減の角度）を書く（要件 3.8、3.9、3.11）
+    data-pick-label、data-remove-label。{0} は方位の番号、{1} は増減の角度）を書く（spot-registry 要件 3.8、3.9、3.11）
   - 操作のボタンはスクリプトが動くまで hidden にしておく。スクリプトがないときは、サーバーが描いた欄だけで保存できる。
     ひな形の行はスクリプトだけが写すので、ボタンを隠さず、aria-label は写すときにスクリプトが付ける
   - 地図の要素の data-bearing-group は方位のまとまりを指す。spot-form-map.js が bearing-inputs.js を初期化し、
-    行ごとの欄の矢印を描き、行ごとの地図での指定のボタン（data-bearing-pick）で方位指定のモードに入る（要件 3.3、3.4、3.10、3.15）
+    行ごとの欄の矢印を描き、行ごとの地図での指定のボタン（data-bearing-pick）で方位指定のモードに入る（spot-registry 要件 3.3、3.4、3.10、3.15）
   - 方位指定の案内（位置が未指定のとき、指定中）は、スクリプトが表示するまで hidden にしておく
   - Leaflet と地図のスクリプトは、この画面の scripts だけで読み込む
-  - 編集では削除の操作（spots/fragments/delete-button）を置く（要件 6.1）
+  - 編集では削除の操作（spots/fragments/delete-button）を置く（spot-registry 要件 6.1）
 */-->
 <html lang="ja" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout :: layout(~{::title}, ~{::main}, ~{::scripts})}">

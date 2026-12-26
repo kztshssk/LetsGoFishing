@@ -27,17 +27,19 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 取得した系列・潮位表と、天文の算出値から、要求の期間の結果を組み立てる（要件 1.1、1.2、2.1、2.5、3.2、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3）。
+ * 取得した系列・潮位表と、天文の算出値から、要求の期間の結果を組み立てる。
  *
  * <ul>
  *   <li>時刻の軸は期間内の各日の 0〜23 時（Asia/Tokyo）。系列にない時刻の値は値なし
- *   <li>気温は気象の系列の値をそのまま写す。換算・丸め・体感温度などの導出をしない（要件 2.5）
+ *   <li>気温は気象の系列の値をそのまま写す。換算・丸め・体感温度などの導出をしない（marine-conditions 要件 2.5）
  *   <li>潮汐は design の「潮汐の決め方」のとおり。期間内の全日が潮位表からそろうときだけ気象庁の潮位を使い、そうでなければ海洋予報の海面高度（代替）、どちらもなければ値なし。1
  *       つの結果の中でソースを混ぜない
  *   <li>代替の満干は、期間全体の毎時潮位を 1 回で {@link TideExtremaEstimator} に渡して推定する（日の境目の満干を落とさないため）
  *   <li>日の出・日の入り、月齢、潮回りは外部ソースの成否によらず入れる
  *   <li>出典は使ったソースのものだけ
  * </ul>
+ *
+ * <p>根拠: marine-conditions 要件 1.1、1.2、2.1、2.5、3.2、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3
  */
 public final class ConditionsAssembler {
 
@@ -53,7 +55,7 @@ public final class ConditionsAssembler {
     private final double waveForecastPointWarningDistanceKm;
 
     /**
-     * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、要件 3.3）。設定値 {@code wave-forecast-point-warning-distance-km}
+     * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、marine-conditions 要件 3.3）。設定値 {@code wave-forecast-point-warning-distance-km}
      * @throws IllegalArgumentException 距離が正の有限の数でないとき
      */
     public ConditionsAssembler(double waveForecastPointWarningDistanceKm) {
@@ -203,7 +205,7 @@ public final class ConditionsAssembler {
                 false);
     }
 
-    /** 期間内の全日が潮位表からそろうときだけ、気象庁の潮位にする（要件 4.4、4.5、5.3）。 */
+    /** 期間内の全日が潮位表からそろうときだけ、気象庁の潮位にする（marine-conditions 要件 4.4、4.5、5.3）。 */
     private static Optional<ResolvedTide> fromTideTables(List<LocalDate> dates, TideTableResult tideTables) {
         Map<LocalDateTime, Double> hourlyCm = new HashMap<>();
         Map<LocalDate, List<TideEvent>> highs = new HashMap<>();
@@ -258,7 +260,7 @@ public final class ConditionsAssembler {
         return false;
     }
 
-    /** 海洋予報の海面高度を代替の潮位にし、満干を推定する（要件 5.1、5.2、5.4）。 */
+    /** 海洋予報の海面高度を代替の潮位にし、満干を推定する（marine-conditions 要件 5.1、5.2、5.4）。 */
     private static ResolvedTide fromSeaLevel(
             List<LocalDate> dates,
             MarineSeries marineSeries,

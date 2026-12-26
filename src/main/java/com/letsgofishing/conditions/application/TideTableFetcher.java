@@ -5,7 +5,7 @@ import java.time.ZonedDateTime;
 import java.util.Objects;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
-/** 気象庁の潮位表のテキストの取得の出力 port。失敗は例外にせず値で返す（要件 8.2）。接続先は差し替えられる（要件 10.4）。 */
+/** 気象庁の潮位表のテキストの取得の出力 port。失敗は例外にせず値で返す（marine-conditions 要件 8.2）。接続先は差し替えられる（marine-conditions 要件 10.4）。 */
 @SecondaryPort
 public interface TideTableFetcher {
 

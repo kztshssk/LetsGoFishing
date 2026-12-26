@@ -1,11 +1,11 @@
-// 登録・編集フォームの地図（要件 1.1、1.2、2.9、3.3〜3.5、3.10、3.15、5.1、9.1、9.8）。
+// 登録・編集フォームの地図（spot-registry 要件 1.1、1.2、2.9、3.3〜3.5、3.10、3.15、5.1、9.1、9.8）。
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図の状態は、緯度・経度・方位の入力欄の値から作る。新規、編集、検証エラーの再表示のどれでも、
 // 欄に値があればマーカーと方位の欄ごとの矢印を元の位置と向きで描く。地図の操作は、逆に入力欄へ書き戻す。
-// 方位の欄の追加・削除・増減は spots/bearing-inputs.js に任せ、その通知で矢印を描き直す（要件 3.3、3.10、3.15）。
+// 方位の欄の追加・削除・増減は spots/bearing-inputs.js に任せ、その通知で矢印を描き直す（spot-registry 要件 3.3、3.10、3.15）。
 // 位置が未指定で、地図の要素に data-locate-current="true" があるとき（新規の画面）だけ地図の初期範囲で開く。
-// それ以外（編集の画面で位置が空のときを含む）は日本全体で開く（要件 9.1、9.8）。
+// それ以外（編集の画面で位置が空のときを含む）は日本全体で開く（spot-registry 要件 9.1、9.8）。
 //
 // 状態（design.md「地図による方位の指定（ブラウザの中）」）:
 // - 位置なし: 地図のクリックでマーカーを置く。方位指定を選ぶと位置の指定を案内し、方位は変えない
@@ -50,7 +50,7 @@ function readPosition(latitudeInput, longitudeInput) {
     return { lat, lng };
 }
 
-/** 方位の欄から 0〜359 の整数を読む。それ以外は null（その欄の矢印を消す。要件 3.3）。 */
+/** 方位の欄から 0〜359 の整数を読む。それ以外は null（その欄の矢印を消す。spot-registry 要件 3.3）。 */
 function readBearing(bearingInput) {
     const trimmed = bearingInput.value.trim();
     if (!/^\d{1,3}$/.test(trimmed)) {
@@ -125,7 +125,7 @@ export function initSpotFormMap(element) {
         element.dataset.hasMarker = "false";
     }
 
-    /** 地図の位置を小数第6位までに丸めて緯度・経度の欄に入れ、マーカーをその値に合わせる（要件 1.1、1.2）。 */
+    /** 地図の位置を小数第6位までに丸めて緯度・経度の欄に入れ、マーカーをその値に合わせる（spot-registry 要件 1.1、1.2）。 */
     function writePosition(latlng) {
         const wrapped = latlng.wrap();
         latitudeInput.value = formatCoordinate(wrapped.lat);
@@ -135,7 +135,7 @@ export function initSpotFormMap(element) {
     }
 
     /**
-     * 位置があるとき、方位の欄ごとに、値が 0〜359 の整数なら矢印を描く。値が正しくない欄の矢印だけを消す（要件 3.3）。
+     * 位置があるとき、方位の欄ごとに、値が 0〜359 の整数なら矢印を描く。値が正しくない欄の矢印だけを消す（spot-registry 要件 3.3）。
      * 矢印は正しい値の欄の並び順に使い回し、余った分を取り除く。
      */
     function redrawArrows() {
@@ -184,7 +184,7 @@ export function initSpotFormMap(element) {
 
     /**
      * 方位の欄の値の変化（直接の入力、増減、追加、削除）の通知。行の番号が変わっていれば指定中の番号を合わせ、
-     * 指定中の行が削除されていればモードを抜けて、矢印を描き直す（要件 3.3、3.10）。
+     * 指定中の行が削除されていればモードを抜けて、矢印を描き直す（spot-registry 要件 3.3、3.10）。
      */
     function onBearingsChange() {
         setPicking(pickingInput);
@@ -209,7 +209,7 @@ export function initSpotFormMap(element) {
 
     map.on("click", (event) => {
         if (pickingInput !== null) {
-            // 方位指定のモードでは位置を動かさず、位置からクリックした地点への方位を対象の行の欄にだけ入れる（要件 3.4）
+            // 方位指定のモードでは位置を動かさず、位置からクリックした地点への方位を対象の行の欄にだけ入れる（spot-registry 要件 3.4）
             const input = pickingInput;
             setPicking(null);
             if (marker !== null) {
@@ -239,7 +239,7 @@ export function initSpotFormMap(element) {
             return;
         }
         if (marker === null) {
-            // 位置が未指定なら案内を出し、方位は変えない（要件 3.5）
+            // 位置が未指定なら案内を出し、方位は変えない（spot-registry 要件 3.5）
             pickGuidance.hidden = false;
             return;
         }
@@ -257,13 +257,13 @@ export function initSpotFormMap(element) {
         });
     }
 
-    // 入力欄の値から初期の状態を作る（新規、編集、検証エラーの再表示。要件 2.9、5.1）
+    // 入力欄の値から初期の状態を作る（新規、編集、検証エラーの再表示。spot-registry 要件 2.9、5.1）
     const initial = readPosition(latitudeInput, longitudeInput);
     if (initial === null && element.dataset.locateCurrent === "true") {
-        // 位置が未指定の新規の画面は地図の初期範囲で開く（要件 9.1）
+        // 位置が未指定の新規の画面は地図の初期範囲で開く（spot-registry 要件 9.1）
         applyInitialMapExtent(map, element);
     } else if (initial === null) {
-        // 編集の画面では現在地を求めない（要件 9.8）
+        // 編集の画面では現在地を求めない（spot-registry 要件 9.8）
         showJapan(map);
     } else {
         map.setView(initial, SPOT_ZOOM);

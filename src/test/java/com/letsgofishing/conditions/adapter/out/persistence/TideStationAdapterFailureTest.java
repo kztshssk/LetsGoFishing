@@ -19,7 +19,7 @@ import org.springframework.dao.QueryTimeoutException;
 import org.springframework.transaction.CannotCreateTransactionException;
 
 /**
- * 観測地点マスタのアダプタが、DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束に変えることを確かめる（要件 5.2、8.2、error-handling.md）。
+ * 観測地点マスタのアダプタが、DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束に変えることを確かめる（marine-conditions 要件 5.2、8.2、error-handling.md）。
  *
  * <p>{@code findAll} は DB の失敗を {@link java.util.Optional#empty()}、空のマスタを空の一覧として区別する。{@code findByCode} は区別しない。
  */

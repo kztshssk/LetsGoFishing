@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 /**
  * 条件データの要求の検証。違反は {@link InvalidConditionsQueryException} にする。
  *
- * <p>検査の順序は、期間の順序（要件 1.4）→ 期間の範囲（要件 1.3）→ 座標（要件 1.5）→ 地点コード（要件 1.6）で、最初の違反で例外にする。
+ * <p>検査の順序は、期間の順序（marine-conditions 要件 1.4）→ 期間の範囲（marine-conditions 要件 1.3）→ 座標（marine-conditions 要件 1.5）→ 地点コード（marine-conditions 要件 1.6）で、最初の違反で例外にする。
  */
 public final class ConditionsQueryRule {
 

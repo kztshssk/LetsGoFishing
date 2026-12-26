@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 観測地点マスタのアダプタを、Flyway で作った PostgreSQL 17（V3 の初期データ）に対して確かめる（要件 4.7）。
+ * 観測地点マスタのアダプタを、Flyway で作った PostgreSQL 17（V3 の初期データ）に対して確かめる（marine-conditions 要件 4.7）。
  *
  * <p>座標の期待値は、気象庁の「潮位表掲載地点一覧表（2026年）」（https://www.data.jma.go.jp/kaiyou/db/tide/suisan/station.php）の度・分を、手で度に換算したもの。
  */

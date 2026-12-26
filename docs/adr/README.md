@@ -55,3 +55,4 @@
 | [0030](0030-generic-names-in-narrow-scope-only.md) | 汎用の名前（`result`・`value`・`item` など）は、意味が周りから明らかな狭い範囲でだけ使う | 採用（実装前） | naming.md |
 | [0031](0031-step-count-with-cloc.md) | ステップ数を cloc で数え、git の履歴からいつでも計算し直す（保存せず、閾値でビルドを落とさない） | 採用（実装前） | tech.md、deployment.md |
 | [0032](0032-checkstyle-magic-number-only.md) | Checkstyle を MagicNumber だけで本番のコードに動かし、マジックナンバーでビルドを落とす | 採用 | tech.md、coding-style.md |
+| [0033](0033-requirement-ids-out-of-first-sentence.md) | Javadoc の根拠の要件 ID が 4 つ以上並ぶときは、最初の 1 文に書かず最後の段落に書く | 採用 | coding-style.md |

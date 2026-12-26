@@ -7,16 +7,16 @@ import org.springframework.modulith.NamedInterface;
 @NamedInterface("query")
 public final class InvalidConditionsQueryException extends BusinessException {
 
-    /** 期間が今日（Asia/Tokyo）より前、または今日から 3 日後より先の日を含む（要件 1.3）。 */
+    /** 期間が今日（Asia/Tokyo）より前、または今日から 3 日後より先の日を含む（marine-conditions 要件 1.3）。 */
     public static final String OUT_OF_WINDOW = "conditions.out-of-window";
 
-    /** 開始日が終了日より後（要件 1.4）。 */
+    /** 開始日が終了日より後（marine-conditions 要件 1.4）。 */
     public static final String INVALID_PERIOD = "conditions.invalid-period";
 
-    /** 座標が日本周辺の対象範囲の外（要件 1.5）。 */
+    /** 座標が日本周辺の対象範囲の外（marine-conditions 要件 1.5）。 */
     public static final String OUT_OF_AREA = "conditions.out-of-area";
 
-    /** 地点コードが英大文字・数字 2 文字の形式に合わない（要件 1.6）。 */
+    /** 地点コードが英大文字・数字 2 文字の形式に合わない（marine-conditions 要件 1.6）。 */
     public static final String INVALID_STATION_CODE = "conditions.invalid-station-code";
 
     /**
