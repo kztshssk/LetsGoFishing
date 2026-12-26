@@ -294,7 +294,7 @@ sequenceDiagram
     and 潮位表
         S->>T: get(location, stationCode, startDate, endDate)
     end
-    S->>A: assemble(query, weather, marine, tide)
+    S->>A: assemble(query, weather, marine, tideTables)
     A-->>C: MarineConditions
 ```
 

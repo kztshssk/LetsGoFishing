@@ -70,7 +70,7 @@ public final class ConditionsAssembler {
      * @param query 要求（検証済み）
      * @param weather 気象の系列と取得状態
      * @param marine 海洋予報の系列と取得状態
-     * @param tide 潮汐の材料
+     * @param tideTables 潮位表から読んだ潮汐の材料
      * @return 期間の日数 × 24 件の時間別と、期間の日数分の日別を持つ結果
      * @throws IllegalArgumentException 要求の開始日が終了日より後のとき
      */
@@ -78,38 +78,42 @@ public final class ConditionsAssembler {
             ConditionsQuery query,
             SourcedSeries<WeatherSeries> weather,
             SourcedSeries<MarineSeries> marine,
-            TideTableResult tide) {
+            TideTableResult tideTables) {
         LocalDate start = query.startDate();
         LocalDate end = query.endDate();
         if (start.isAfter(end)) {
             throw new IllegalArgumentException("start date must not be after end date: " + start + " > " + end);
         }
         List<LocalDate> dates = start.datesUntil(end.plusDays(1)).toList();
-        Tide resolved = resolveTide(dates, marine, tide);
+        ResolvedTide resolvedTide = resolveTide(dates, marine, tideTables);
 
         List<HourlyConditions> hourly = new ArrayList<>(dates.size() * HOURS_PER_DAY);
         for (LocalDate date : dates) {
             for (int hour = 0; hour < HOURS_PER_DAY; hour++) {
-                hourly.add(hourly(date.atTime(hour, 0), weather.series(), marine.series(), resolved));
+                hourly.add(hourly(date.atTime(hour, 0), weather.series(), marine.series(), resolvedTide));
             }
         }
         List<DailyConditions> daily = new ArrayList<>(dates.size());
         for (LocalDate date : dates) {
-            daily.add(daily(query.location(), date, resolved));
+            daily.add(daily(query.location(), date, resolvedTide));
         }
         return new MarineConditions(
                 MarineConditions.SCHEMA_VERSION,
                 query,
                 hourly,
                 daily,
-                new SourceStatuses(weather.status(), marine.status(), resolved.status()),
+                new SourceStatuses(weather.status(), marine.status(), resolvedTide.status()),
                 waveForecastPoint(query.location(), marine.series()),
-                resolved.info(),
-                attributions(weather.status(), marine.status(), resolved.info().source()));
+                resolvedTide.info(),
+                attributions(
+                        weather.status(), marine.status(), resolvedTide.info().source()));
     }
 
     private static HourlyConditions hourly(
-            LocalDateTime time, @Nullable WeatherSeries weatherSeries, @Nullable MarineSeries marineSeries, Tide tide) {
+            LocalDateTime time,
+            @Nullable WeatherSeries weatherSeries,
+            @Nullable MarineSeries marineSeries,
+            ResolvedTide resolvedTide) {
         WeatherSeries.@Nullable Hour w =
                 weatherSeries == null ? null : weatherSeries.at(time).orElse(null);
         MarineSeries.@Nullable Hour m =
@@ -128,17 +132,17 @@ public final class ConditionsAssembler {
                 m == null ? null : m.swellWaveHeightM(),
                 m == null ? null : m.swellWaveDirectionDeg(),
                 m == null ? null : m.swellWavePeriodS(),
-                tide.hourlyCm().get(time));
+                resolvedTide.hourlyCm().get(time));
     }
 
-    private static DailyConditions daily(Coordinates location, LocalDate date, Tide tide) {
+    private static DailyConditions daily(Coordinates location, LocalDate date, ResolvedTide resolvedTide) {
         SunMoonCalculator.SunriseSunset sun = SunMoonCalculator.sunTimes(location, date);
         double moonAgeDays = SunMoonCalculator.moonAgeDays(date);
         return new DailyConditions(
                 date,
-                tide.highs().getOrDefault(date, List.of()),
-                tide.lows().getOrDefault(date, List.of()),
-                tide.estimated(),
+                resolvedTide.highs().getOrDefault(date, List.of()),
+                resolvedTide.lows().getOrDefault(date, List.of()),
+                resolvedTide.estimated(),
                 sun.sunrise(),
                 sun.sunset(),
                 moonAgeDays,
@@ -171,7 +175,7 @@ public final class ConditionsAssembler {
     // ---- 潮汐の決め方
 
     /** 決めた潮汐。毎時潮位と満干はすべて info のソースから作る。 */
-    private record Tide(
+    private record ResolvedTide(
             TideInfo info,
             SourceStatus status,
             Map<LocalDateTime, Double> hourlyCm,
@@ -179,18 +183,19 @@ public final class ConditionsAssembler {
             Map<LocalDate, List<TideEvent>> lows,
             boolean estimated) {}
 
-    private static Tide resolveTide(List<LocalDate> dates, SourcedSeries<MarineSeries> marine, TideTableResult tide) {
-        Optional<Tide> official = fromTideTables(dates, tide);
+    private static ResolvedTide resolveTide(
+            List<LocalDate> dates, SourcedSeries<MarineSeries> marine, TideTableResult tideTables) {
+        Optional<ResolvedTide> official = fromTideTables(dates, tideTables);
         if (official.isPresent()) {
             return official.get();
         }
-        SourceProblem reason = fallbackReason(tide);
+        SourceProblem reason = fallbackReason(tideTables);
         MarineSeries marineSeries = marine.series();
         if (marineSeries != null && hasSeaLevel(dates, marineSeries)) {
-            return fromSeaLevel(dates, marineSeries, marine.status(), tide, reason);
+            return fromSeaLevel(dates, marineSeries, marine.status(), tideTables, reason);
         }
-        return new Tide(
-                new TideInfo(TideSource.NONE, null, tide.station(), tide.selection(), reason),
+        return new ResolvedTide(
+                new TideInfo(TideSource.NONE, null, tideTables.station(), tideTables.selection(), reason),
                 SourceStatus.missing(reason),
                 Map.of(),
                 Map.of(),
@@ -199,12 +204,12 @@ public final class ConditionsAssembler {
     }
 
     /** 期間内の全日が潮位表からそろうときだけ、気象庁の潮位にする（要件 4.4、4.5、5.3）。 */
-    private static Optional<Tide> fromTideTables(List<LocalDate> dates, TideTableResult tide) {
+    private static Optional<ResolvedTide> fromTideTables(List<LocalDate> dates, TideTableResult tideTables) {
         Map<LocalDateTime, Double> hourlyCm = new HashMap<>();
         Map<LocalDate, List<TideEvent>> highs = new HashMap<>();
         Map<LocalDate, List<TideEvent>> lows = new HashMap<>();
         for (LocalDate date : dates) {
-            Optional<TideTableYear.Day> found = tide.years().stream()
+            Optional<TideTableYear.Day> found = tideTables.years().stream()
                     .map(year -> year.day(date))
                     .flatMap(Optional::stream)
                     .findFirst();
@@ -219,10 +224,14 @@ public final class ConditionsAssembler {
             highs.put(date, day.highTides());
             lows.put(date, day.lowTides());
         }
-        return Optional.of(new Tide(
+        return Optional.of(new ResolvedTide(
                 new TideInfo(
-                        TideSource.JMA_TIDE_TABLE, TideDatum.TIDE_TABLE_DATUM, tide.station(), tide.selection(), null),
-                SourceStatus.ok(tide.fetchedAt()),
+                        TideSource.JMA_TIDE_TABLE,
+                        TideDatum.TIDE_TABLE_DATUM,
+                        tideTables.station(),
+                        tideTables.selection(),
+                        null),
+                SourceStatus.ok(tideTables.fetchedAt()),
                 hourlyCm,
                 highs,
                 lows,
@@ -230,12 +239,12 @@ public final class ConditionsAssembler {
     }
 
     /** 気象庁の潮位を使えなかった理由。材料に理由がなければ、地点がないか、潮位表が期間の一部しかないかで決める。 */
-    private static SourceProblem fallbackReason(TideTableResult tide) {
-        SourceProblem reason = tide.unavailableReason();
+    private static SourceProblem fallbackReason(TideTableResult tideTables) {
+        SourceProblem reason = tideTables.unavailableReason();
         if (reason != null) {
             return reason;
         }
-        return tide.station() == null ? SourceProblem.NO_STATION_NEARBY : SourceProblem.INCOMPLETE_TABLE;
+        return tideTables.station() == null ? SourceProblem.NO_STATION_NEARBY : SourceProblem.INCOMPLETE_TABLE;
     }
 
     private static boolean hasSeaLevel(List<LocalDate> dates, MarineSeries marineSeries) {
@@ -250,11 +259,11 @@ public final class ConditionsAssembler {
     }
 
     /** 海洋予報の海面高度を代替の潮位にし、満干を推定する（要件 5.1、5.2、5.4）。 */
-    private static Tide fromSeaLevel(
+    private static ResolvedTide fromSeaLevel(
             List<LocalDate> dates,
             MarineSeries marineSeries,
             SourceStatus marineStatus,
-            TideTableResult tide,
+            TideTableResult tideTables,
             SourceProblem reason) {
         LocalDate first = dates.getFirst();
         LocalDate last = dates.getLast();
@@ -279,12 +288,12 @@ public final class ConditionsAssembler {
         }
         TideExtremaEstimator.Extrema extrema = TideExtremaEstimator.estimate(seriesStart, series);
 
-        return new Tide(
+        return new ResolvedTide(
                 new TideInfo(
                         TideSource.OPEN_METEO_SEA_LEVEL,
                         TideDatum.MEAN_SEA_LEVEL,
-                        tide.station(),
-                        tide.selection(),
+                        tideTables.station(),
+                        tideTables.selection(),
                         reason),
                 SourceStatus.fallback(marineStatus, reason),
                 hourlyCm,
