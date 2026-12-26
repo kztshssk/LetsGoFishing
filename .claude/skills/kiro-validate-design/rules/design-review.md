@@ -28,6 +28,7 @@ Conduct interactive quality review of technical design documents to ensure they 
 - Consistent error handling and logging strategies
 - Uniform configuration and dependency management
 - Alignment with established data modeling patterns
+- Literals explained as intent: meaningful numeric or string literals in code examples (orders, limits, thresholds, durations) are flagged unless their intent and rationale are stated in prose. Values fixed by an external specification (API values, legal or standard-defined values) are acceptable when their source is cited. A literal whose meaning depends on values in other modules or files (e.g., an order number that assumes another module's number) is a readability defect even when it is a named constant
 
 ### 3. Extensibility & Maintainability
 - Design flexibility for future requirements

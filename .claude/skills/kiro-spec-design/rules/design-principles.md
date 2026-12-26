@@ -20,6 +20,8 @@
 - Define interfaces and contracts, not code
 - Specify behavior through pre/post conditions
 - Document architectural decisions, not algorithms
+- **Intent over literals**: Code examples in design.md must not fix meaningful numeric or string literals (orders, limits, thresholds, durations, magic strings). When a value must be decided at design time, state its intent and rationale in prose (e.g., "list Comparison right after Spots" instead of `NavigationItem("比較", "/comparison", 20)`) and leave the concrete literal to implementation
+  - Exception: values fixed by an external specification (API values, legal or standard-defined values) may be written as literals together with their source
 
 ### 3. Visual Communication
 - **Simple features**: Basic component diagram or none
@@ -189,6 +191,7 @@ graph TB
 
 ### Common Anti-patterns to Avoid
 ❌ Mixing design with implementation
+❌ Meaningful literals fixed in code examples without stated intent
 ❌ Vague interface definitions
 ❌ Missing error scenarios
 ❌ Ignored non-functional requirements
