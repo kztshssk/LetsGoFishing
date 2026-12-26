@@ -4,12 +4,12 @@
 ローカルで本番相当のアプリをデプロイする（ADR-0026）。
 
 .DESCRIPTION
-master を最新にする → DB のダンプを取る → イメージを作る → 起動し直す → health を確かめる、を順に行う。
--Tag を指定すると、master の更新とイメージの作成を飛ばし、そのタグ（コミット SHA）のイメージで起動し直す（戻すとき）。
+main を最新にする → DB のダンプを取る → イメージを作る → 起動し直す → health を確かめる、を順に行う。
+-Tag を指定すると、main の更新とイメージの作成を飛ばし、そのタグ（コミット SHA）のイメージで起動し直す（戻すとき）。
 手順の説明は docs/operations/local-deployment.md を見る。
 
 .PARAMETER Tag
-起動し直すイメージのタグ（コミット SHA の先頭 12 文字）。省くと master の最新を作ってデプロイする。
+起動し直すイメージのタグ（コミット SHA の先頭 12 文字）。省くと main の最新を作ってデプロイする。
 
 .EXAMPLE
 pwsh deploy/local/deploy.ps1
@@ -46,16 +46,16 @@ if (-not (Test-Path $envFile)) {
     throw "$envFile がない。docs/operations/local-deployment.md の「.env を作る」に従って作る"
 }
 
-# 1. master を最新にする（-Tag のときは飛ばす）
+# 1. main を最新にする（-Tag のときは飛ばす）
 if (-not $Tag) {
     $branch = git -C $repoRoot branch --show-current
-    if ($branch -ne 'master') {
-        throw "master でない（$branch）。作業中のブランチを切り替えずに止める"
+    if ($branch -ne 'main') {
+        throw "main でない（$branch）。作業中のブランチを切り替えずに止める"
     }
     if (git -C $repoRoot status --porcelain) {
         throw '作業ツリーに変更がある。片付けてから実行する'
     }
-    git -C $repoRoot pull --ff-only origin master
+    git -C $repoRoot pull --ff-only origin main
     $Tag = (git -C $repoRoot rev-parse --short=12 HEAD).Trim()
 }
 $image = "${imageRepository}:$Tag"

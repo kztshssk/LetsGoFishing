@@ -31,7 +31,7 @@
 - **DB**: 開発用とは別のコンテナ・ボリュームにし、ホストにポートを出さない
 - **設定**: `prod` プロファイル。DB のパスワードは追跡しない `.env` から渡し、ないときは起動に失敗させる。比較画面の設定は本番と同じく環境変数で渡す。ログは JSON のまま `docker compose logs` で読む
 - **起動**: `restart: unless-stopped`。Docker が起動したらアプリも立ち上がる
-- **デプロイ**: master にマージしたあと、手で `deploy/local/deploy.ps1` を実行する（master の更新 → `pg_dump` → `bootBuildImage` → `compose up -d` → health の確認）
+- **デプロイ**: main にマージしたあと、手で `deploy/local/deploy.ps1` を実行する（main の更新 → `pg_dump` → `bootBuildImage` → `compose up -d` → health の確認）
 - **バックアップ**: デプロイの前に毎回 `pg_dump` を取り、既定で `deploy/local/backups/`（gitignore、`BACKUP_DIR` で変えられる）に置く。新しいほうから 10 件を残す
 - **戻し方**: 前のコミット SHA のイメージで起動し直す（マイグレーションは後方互換）。戻せないときはダンプから DB を戻す
 
@@ -62,14 +62,14 @@
 
 ```
 プルリクエスト: テスト（./gradlew build）→ E2E テスト（./gradlew e2eTest）→ CDK の差分確認（cdk diff）
-master へのマージ: テスト → イメージのビルド → ECR へ push → cdk deploy → 稼働確認
-並行して（PR、master への push、週 1 回）: セキュリティの静的解析（CodeQL）
+main へのマージ: テスト → イメージのビルド → ECR へ push → cdk deploy → 稼働確認
+並行して（PR、main への push、週 1 回）: セキュリティの静的解析（CodeQL）
 ```
 
 - **E2E テスト**: プルリクエストのたびに実行し、失敗したらマージしない。ランナーには Docker（Testcontainers）と Playwright のブラウザ（Chromium）が必要。ブラウザは Playwright の CLI で取得し、時間を短くするためにキャッシュする（ADR-0017）
 - **アーキテクチャの図**: プルリクエストのたびに `./gradlew architectureDocs` で生成し直し、`docs/architecture/generated/` の `.puml` と `.adoc` に差分が出たら失敗にする。SVG は OS のフォントで変わるので比べず、`.puml` ごとにコミットされていることだけを確かめる（ADR-0018、ADR-0023）
 - **カバレッジ**: `build` ジョブで `test` のカバレッジのレポート（JaCoCo）を artifact（`jacoco-report`）として残す。閾値は無く、失敗にはしない（ADR-0028）
-- **セキュリティの静的解析**: `build.yml` とは別のワークフロー（`codeql.yml`）で CodeQL を動かし、結果を Code Scanning に上げる。master のルールセットの `code_scanning` のルールで、重要度が high 以上のセキュリティのアラートが出た PR と、CodeQL の解析が終わっていない PR のマージを止める（ADR-0029）
+- **セキュリティの静的解析**: `build.yml` とは別のワークフロー（`codeql.yml`）で CodeQL を動かし、結果を Code Scanning に上げる。main のルールセットの `code_scanning` のルールで、重要度が high 以上のセキュリティのアラートが出た PR と、CodeQL の解析が終わっていない PR のマージを止める（ADR-0029）
 
 - **AWS への認証**: GitHub Actions から OIDC で IAM ロールを引き受ける。アクセスキーは発行しない。ロールの権限はデプロイに必要な範囲に絞る
 - **イメージ**: `./gradlew bootBuildImage` で ARM64 のイメージを作る。タグは Git のコミット SHA にし、ECR ではタグの上書きを禁止する

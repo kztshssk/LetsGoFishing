@@ -1,5 +1,5 @@
 # CodeQL でセキュリティの静的解析（汚染の追跡）を動かし、結果を Code Scanning に上げる（ADR-0029）。
-# PR、master への push、週 1 回の定期実行で動かす。定期実行は、CodeQL のクエリが増えたときに既にあるコードを検査し直すため。
+# PR、main への push、週 1 回の定期実行で動かす。定期実行は、CodeQL のクエリが増えたときに既にあるコードを検査し直すため。
 # ビルドとテストの結果を待たずに並行して動かすため、build.yml とは別のワークフローにする。
 # アクションはコミットの SHA で固定する（deployment.md「再現性」）
 name: CodeQL
@@ -7,7 +7,7 @@ name: CodeQL
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [main]
   schedule:
     # 毎週月曜 03:00（JST）
     - cron: "0 18 * * 0"

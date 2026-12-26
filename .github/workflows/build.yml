@@ -1,4 +1,4 @@
-# PR と master への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、静的解析、テスト）。
+# PR と main への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、静的解析、テスト）。
 # どの検査で落ちたかがわかるように、検査ごとにステップを分け、最後に build で残り（テストなど）をまとめて動かす。
 # PR では、E2E テスト（ADR-0017）と構成図の差分確認（ADR-0018）を別のジョブで動かす（deployment.md「CI/CD の流れ」）。
 # アクションはコミットの SHA で固定する（deployment.md「再現性」）
@@ -7,7 +7,7 @@ name: Build
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [main]
 
 permissions:
   contents: read

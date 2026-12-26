@@ -11,7 +11,7 @@ argument-hint: <チケット番号>
 
 ## 1. 読む
 
-- `tickets.md` を**毎回読み直す**。会話の前のほうで読んだものや、別のブランチで読んだものを使わない（`git fetch origin` のあと `git show origin/master:.kiro/steering/tickets.md`）
+- `tickets.md` を**毎回読み直す**。会話の前のほうで読んだものや、別のブランチで読んだものを使わない（`git fetch origin` のあと `git show origin/main:.kiro/steering/tickets.md`）
 - Java のコードを書く・直すなら `coding-style.md` も読む
 - `gh issue view <番号> --json title,body,labels,state` でチケットを読む。閉じていたら止めて人に伝える
 
@@ -28,7 +28,7 @@ argument-hint: <チケット番号>
 ## 4. 作業ツリーとブランチ
 
 - `tickets.md`「並行で進めるとき」に従う。共有の作業ツリーを使ってよいのは、並行するチケットが無いときだけ。迷ったら `git worktree list` と `git status` を見て、ほかの作業が使っていれば worktree を作る
-- ブランチは `origin/master` から切る（ローカルの master は古いことがある）。名前は `<種別>/<チケット番号>-<内容>`（雑務は `chore`、不具合は `fix`。例: `chore/8-ci`）
+- ブランチは `origin/main` から切る（ローカルの main は古いことがある）。名前は `<種別>/<チケット番号>-<内容>`（雑務は `chore`、不具合は `fix`。例: `chore/8-ci`）
 - 着手した時点の `git status` を覚えておく。自分が変えていないファイル（例: 追跡していないディレクトリ）には触れない
 
 ## 5. 実装する
@@ -49,7 +49,7 @@ argument-hint: <チケット番号>
 - 直前に `tickets.md` の確認（ブランチ、`git status`、名指しの `git add`）を行う
 - コミットのメッセージは `<type>(<scope>): <日本語の要約>`（例: `chore(ci): ...`、`docs(steering): ...`）。本文に理由を書き、最後に `Closes #<番号>` を入れる。途中のコミットは `Refs #<番号>`
 - push は送り先を明示する（`git push origin HEAD:<ブランチ名>`）。新しいブランチは `-u` を付けてよい
-- PR は `master` 向け。タイトルはチケットのタイトルから `[種別]` を除いたもの。本文の形:
+- PR は `main` 向け。タイトルはチケットのタイトルから `[種別]` を除いたもの。本文の形:
 
   ```md
   Closes #<番号>

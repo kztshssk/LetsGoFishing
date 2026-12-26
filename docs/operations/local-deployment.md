@@ -46,7 +46,7 @@ PC の再起動のあとも使えるように、Rancher Desktop の設定（Pref
 
 ## デプロイする（初回も同じ）
 
-master にマージしたあと、リポジトリのルートで実行する。
+main にマージしたあと、リポジトリのルートで実行する。
 
 ```powershell
 pwsh deploy/local/deploy.ps1
@@ -54,7 +54,7 @@ pwsh deploy/local/deploy.ps1
 
 次を順に行う。どこかで失敗すると止まる。
 
-1. master を最新にする（`git pull --ff-only origin master`）。master でないとき、作業ツリーに変更があるときは止まる
+1. main を最新にする（`git pull --ff-only origin main`）。main でないとき、作業ツリーに変更があるときは止まる
 2. DB のダンプを取り、古いダンプを消して 10 件にする（初回は空の DB のダンプになる）
 3. `./gradlew bootBuildImage` でイメージを作る（同じコミットのイメージがあれば作り直さない）。初回はビルダーの取得で数分かかる
 4. `letsgofishing:deployed` のタグを付け替え、`docker compose up -d` で起動し直す。起動時に Flyway がマイグレーションを当てる
@@ -89,7 +89,7 @@ docker images letsgofishing                        # 戻したい版のタグ（
 pwsh deploy/local/deploy.ps1 -Tag <コミット SHA の先頭 12 文字>
 ```
 
-`-Tag` を付けると、master の更新とイメージの作成を飛ばす。ダンプは取る。
+`-Tag` を付けると、main の更新とイメージの作成を飛ばす。ダンプは取る。
 
 ### ダンプから DB を戻す
 
