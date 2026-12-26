@@ -51,3 +51,4 @@
 | [0026](0026-local-production-like-deployment.md) | AWS の本番ができるまで、ローカルで本番相当のアプリを常用する | 採用（実装前） | deployment.md、structure.md |
 | [0027](0027-prefecture-boundaries-bundled.md) | 都道府県の判定は、同梱した Natural Earth の境界データでサーバーが行い、現在地を外部に送らない | 採用（実装前） | tech.md |
 | [0028](0028-jacoco-coverage-report-only.md) | test のカバレッジを JaCoCo で測り、レポートだけを作る（閾値でビルドを落とさない） | 採用 | tech.md、deployment.md |
+| [0029](0029-security-scanning-with-codeql.md) | セキュリティの静的解析に CodeQL を使い、GitHub Actions で PR ごとに動かす | 提案 | tech.md、deployment.md |
