@@ -19,7 +19,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * Open-Meteo の気象予報の取得（{@link WeatherForecastFetcher} の実装）。風・降水・天気の全変数を 1 回の呼び出しでまとめて取る（要件 2.1、2.2）。
+ * Open-Meteo の気象予報の取得（{@link WeatherForecastFetcher} の実装）。風・降水・天気・気温の全変数を 1 回の呼び出しでまとめて取る（要件 2.1、2.2、2.4）。
+ * 気温は単位を指定せず、既定の ℃ で受け取る。
  *
  * <p>値なし（null）はそのまま保ち、0 や番兵値にしない（要件 2.3）。想定外の形式はソース全体を {@code MALFORMED_RESPONSE} にする（要件 8.5）。
  * 失敗は例外にせず {@link FetchResult.Failed} で返す（要件 8.2）。接続先は設定値で差し替えられる（要件 10.4）。
@@ -30,7 +31,7 @@ public class OpenMeteoWeatherClient implements WeatherForecastFetcher {
     static final String SOURCE = "open-meteo-forecast";
 
     private static final String HOURLY_VARIABLES =
-            "wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code";
+            "wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,temperature_2m";
 
     private final String baseUrl;
     private final ExternalCall call;
@@ -84,6 +85,8 @@ public class OpenMeteoWeatherClient implements WeatherForecastFetcher {
         List<@Nullable Double> precipitation =
                 OpenMeteoParsing.sameLength(hourly.precipitation(), "precipitation", size);
         List<@Nullable Integer> weatherCode = OpenMeteoParsing.sameLength(hourly.weatherCode(), "weather_code", size);
+        List<@Nullable Double> temperature =
+                OpenMeteoParsing.sameLength(hourly.temperature2m(), "temperature_2m", size);
 
         List<WeatherSeries.Hour> hours = new ArrayList<>(size);
         for (int i = 0; i < size; i++) {
@@ -93,7 +96,8 @@ public class OpenMeteoWeatherClient implements WeatherForecastFetcher {
                     windDirection.get(i),
                     windGusts.get(i),
                     precipitation.get(i),
-                    weatherCode.get(i)));
+                    weatherCode.get(i),
+                    temperature.get(i)));
         }
         try {
             return new WeatherSeries(hours);

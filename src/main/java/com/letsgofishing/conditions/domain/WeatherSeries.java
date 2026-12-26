@@ -45,6 +45,7 @@ public record WeatherSeries(List<Hour> hours) {
      * @param windGustMs 最大瞬間風速（m/s）
      * @param precipitationMm 降水量（mm）
      * @param weatherCode 天気（WMO 天気コード）
+     * @param temperatureC 気温（℃、地上 2 m）
      */
     public record Hour(
             LocalDateTime time,
@@ -52,7 +53,8 @@ public record WeatherSeries(List<Hour> hours) {
             @Nullable Double windDirectionDeg,
             @Nullable Double windGustMs,
             @Nullable Double precipitationMm,
-            @Nullable Integer weatherCode) {
+            @Nullable Integer weatherCode,
+            @Nullable Double temperatureC) {
 
         public Hour {
             Objects.requireNonNull(time, "time must not be null");

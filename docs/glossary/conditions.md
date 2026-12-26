@@ -34,6 +34,7 @@
 | 最大瞬間風速 | `windGustMs` | 概念 | 1 時間ごとの最大瞬間風速（m/s） | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#windGustMs`<br>`java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#windGustMs` |  |  |
 | 降水量 | `precipitationMm` | 概念 | 1 時間ごとの降水量（mm） | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#precipitationMm`<br>`java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#precipitationMm` |  |  |
 | 天気コード | `weatherCode` | 概念 | 1 時間ごとの天気を表す WMO 天気コード。表示用の日本語の名前への変換は spot-comparison が行う | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#weatherCode`<br>`java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#weatherCode` |  |  |
+| 気温 | `temperatureC` | 概念 | 1 時間ごとの地上 2 m の気温（℃） | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#temperatureC`<br>`java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#temperatureC` |  |  |
 | 有義波高 | `waveHeightM` | 概念 | 1 時間ごとの有義波高（m） | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#waveHeightM`<br>`java:com.letsgofishing.conditions.domain.MarineSeries.Hour#waveHeightM` |  |  |
 | 波向 | `waveDirectionDeg` | 概念 | 波が寄せてくる方位（度）。北を 0 度とし、時計回りに増える | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#waveDirectionDeg`<br>`java:com.letsgofishing.conditions.domain.MarineSeries.Hour#waveDirectionDeg` |  |  |
 | 波の周期 | `wavePeriodS` | 概念 | 1 時間ごとの波の周期（秒） | 内部 | `java:com.letsgofishing.conditions.HourlyConditions#wavePeriodS`<br>`java:com.letsgofishing.conditions.domain.MarineSeries.Hour#wavePeriodS` |  |  |

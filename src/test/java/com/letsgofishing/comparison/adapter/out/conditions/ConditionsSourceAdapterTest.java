@@ -55,9 +55,11 @@ class ConditionsSourceAdapterTest {
                 MarineConditions.SCHEMA_VERSION,
                 new ConditionsQuery(MERA, START, END, "MR"),
                 List.of(
-                        new HourlyConditions(T0, 4.5, 180.0, 7.2, 0.5, 3, 1.2, 170.0, 8.0, 0.8, 160.0, 11.0, 120.0),
+                        new HourlyConditions(
+                                T0, 4.5, 180.0, 7.2, 0.5, 3, 9.5, 1.2, 170.0, 8.0, 0.8, 160.0, 11.0, 120.0),
                         new HourlyConditions(
                                 T0.plusHours(1),
+                                null,
                                 null,
                                 null,
                                 null,

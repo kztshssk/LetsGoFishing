@@ -22,9 +22,9 @@ class SeriesJsonTest {
 
     static WeatherSeries weatherSeries() {
         return new WeatherSeries(List.of(
-                new WeatherSeries.Hour(MIDNIGHT, 3.2, 45.0, 6.1, 0.0, 3),
-                new WeatherSeries.Hour(MIDNIGHT.plusHours(1), null, null, null, null, null),
-                new WeatherSeries.Hour(MIDNIGHT.plusHours(2), 4.25, 350.5, null, 1.5, 61)));
+                new WeatherSeries.Hour(MIDNIGHT, 3.2, 45.0, 6.1, 0.0, 3, 9.8),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(1), null, null, null, null, null, null),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(2), 4.25, 350.5, null, 1.5, 61, -1.5)));
     }
 
     static MarineSeries marineSeries() {
@@ -41,6 +41,42 @@ class SeriesJsonTest {
         WeatherSeries series = weatherSeries();
 
         assertThat(SeriesJson.readWeather(SeriesJson.write(series))).isEqualTo(series);
+    }
+
+    /** 気温（負の値、小数、0、値なし）を持つ気象の系列。 */
+    static WeatherSeries weatherSeriesWithTemperatures() {
+        return new WeatherSeries(List.of(
+                new WeatherSeries.Hour(MIDNIGHT, 3.2, 45.0, 6.1, 0.0, 3, -3.5),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(1), 3.0, 40.0, 5.8, 0.0, 3, 0.0),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(2), 2.8, 30.0, 5.0, 0.0, 2, 12.75),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(3), 2.5, 20.0, 4.6, 0.0, 2, null)));
+    }
+
+    /** 気温を持たない改訂前（2026-12-25 より前）の形の気象予報の JSON。それ以外の項目はそろっている。 */
+    static String weatherJsonWithoutTemperature() {
+        return "{\"hours\":[{\"time\":\"2026-12-15T00:00:00\",\"windSpeedMs\":3.2,\"windDirectionDeg\":45.0,"
+                + "\"windGustMs\":6.1,\"precipitationMm\":0.0,\"weatherCode\":3}]}";
+    }
+
+    @Test
+    void 気温を含む気象の系列をJSONにして読み戻すと気温が負の値と小数と値なしを含めて戻る() {
+        WeatherSeries series = weatherSeriesWithTemperatures();
+
+        String json = SeriesJson.write(series);
+        WeatherSeries read = SeriesJson.readWeather(json);
+
+        assertThat(json)
+                .contains("\"temperatureC\":-3.5")
+                .contains("\"temperatureC\":12.75")
+                .contains("\"temperatureC\":null");
+        assertThat(read.hours()).extracting(WeatherSeries.Hour::temperatureC).containsExactly(-3.5, 0.0, 12.75, null);
+        assertThat(read).isEqualTo(series);
+    }
+
+    @Test
+    void 気温を持たない改訂前の形の気象のJSONは読めない() {
+        assertThatThrownBy(() -> SeriesJson.readWeather(weatherJsonWithoutTemperature()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -78,10 +114,10 @@ class SeriesJsonTest {
                 "{\"hours\":[],\"extra\":1}",
                 // 時刻が読めない
                 "{\"hours\":[{\"time\":\"yesterday\",\"windSpeedMs\":null,\"windDirectionDeg\":null,"
-                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null}]}",
+                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null,\"temperatureC\":null}]}",
                 // 時刻がない
                 "{\"hours\":[{\"time\":null,\"windSpeedMs\":null,\"windDirectionDeg\":null,"
-                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null}]}",
+                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null,\"temperatureC\":null}]}",
                 // 本文のあとに余分な値がある
                 "{\"hours\":[]} {}"
             })
@@ -92,7 +128,7 @@ class SeriesJsonTest {
     @Test
     void 時刻が昇順でない系列のJSONは読めない() {
         String hour0 = "{\"time\":\"2026-12-15T00:00:00\",\"windSpeedMs\":null,\"windDirectionDeg\":null,"
-                + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null}";
+                + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null,\"temperatureC\":null}";
 
         assertThatThrownBy(() -> SeriesJson.readWeather("{\"hours\":[" + hour0 + "," + hour0 + "]}"))
                 .isInstanceOf(IllegalArgumentException.class);

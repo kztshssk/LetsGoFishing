@@ -44,11 +44,11 @@
 ## Existing Spec Updates
 - [x] spot-registry -- 海側の方位を 1 つ以上持てるようにする（桟橋・突堤）。既存の方位を引き継ぐデータ移行を含む（2026-12-25）。Dependencies: none
 - [x] spot-registry -- 方位の入力欄に ▲▼（±5°）・▲▲▼▼（±45°）の調整ボタンを置き、0〜359° で一周させる（2026-12-25）。Dependencies: none
-- [ ] marine-conditions -- 各時刻の気温を条件データに追加する（体感温度の表示のため）（2026-12-25）。Dependencies: none
+- [x] marine-conditions -- 各時刻の気温を条件データに追加する（体感温度の表示のため）（2026-12-25）。Dependencies: none
 - [ ] spot-comparison -- 風速の危険度 5 段階・突風による引き上げ・強い追い風の減点・体感温度の表示と、複数の方位からもっとも良い側を選ぶ採点（2026-12-25）。Dependencies: spot-registry, marine-conditions
 
 <!-- 次の見出しと各行の "Dependencies:" は /kiro-spec-batch が読み取るため英語のまま残す -->
 ## Specs (dependency order)
 - [x] spot-registry -- 候補釣り場の登録・編集・削除（地図で位置指定、種別、海側の方位、メモ）。Dependencies: none
-- [ ] marine-conditions -- 座標と期間を指定して、時間別の風・波・天気・潮汐・日の出入り・潮回りを取得・正規化・キャッシュする。Dependencies: spot-registry（core 基盤のみ。純粋ロジック・パーサ・クライアントは並行実装可）
+- [x] marine-conditions -- 座標と期間を指定して、時間別の風・波・天気・潮汐・日の出入り・潮回りを取得・正規化・キャッシュする。Dependencies: spot-registry（core 基盤のみ。純粋ロジック・パーサ・クライアントは並行実装可）
 - [x] spot-comparison -- 候補地×日時の比較一覧と参考スコアの表示。Dependencies: spot-registry, marine-conditions

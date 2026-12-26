@@ -65,7 +65,7 @@ class MarineConditionsServiceTest {
     private static final ConditionsQuery QUERY = new ConditionsQuery(NEAR_MERA, TODAY, TODAY.plusDays(1), "MR");
 
     private static final WeatherSeries WEATHER = new WeatherSeries(windowHours()
-            .map(time -> new WeatherSeries.Hour(time, 3.0, 180.0, 5.0, 0.0, 1))
+            .map(time -> new WeatherSeries.Hour(time, 3.0, 180.0, 5.0, 0.0, 1, 10.0))
             .toList());
     private static final MarineSeries MARINE = new MarineSeries(
             GRID_POINT,

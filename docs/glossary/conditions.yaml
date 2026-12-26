@@ -248,6 +248,17 @@ terms:
     avoid: []
     legacyNames: []
 
+  - ja: 気温
+    en: "temperatureC"
+    definition: 1 時間ごとの地上 2 m の気温（℃）
+    kind: concept
+    exposure: internal
+    code:
+      - "java:com.letsgofishing.conditions.HourlyConditions#temperatureC"
+      - "java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#temperatureC"
+    avoid: []
+    legacyNames: []
+
   # ---- 波
   - ja: 有義波高
     en: "waveHeightM"

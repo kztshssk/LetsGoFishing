@@ -91,8 +91,11 @@ class OpenMeteoWeatherClientTest {
                 .andExpect(queryParam("latitude", "34.92"))
                 .andExpect(queryParam("longitude", "139.83"))
                 .andExpect(queryParam(
-                        "hourly", "wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code"))
+                        "hourly",
+                        "wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,temperature_2m"))
                 .andExpect(queryParam("wind_speed_unit", "ms"))
+                // 気温は単位を指定せず既定の ℃ で受け取る
+                .andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("temperature_unit"))
                 .andExpect(queryParam("timezone", "Asia/Tokyo"))
                 .andExpect(queryParam("start_date", "2026-12-15"))
                 .andExpect(queryParam("end_date", "2026-12-18"))
@@ -132,6 +135,8 @@ class OpenMeteoWeatherClientTest {
                     .isEqualTo(hourly.get("precipitation").get(i).asDouble());
             assertThat(hour.weatherCode())
                     .isEqualTo(hourly.get("weather_code").get(i).asInt());
+            assertThat(hour.temperatureC())
+                    .isEqualTo(hourly.get("temperature_2m").get(i).asDouble());
         }
     }
 
@@ -144,16 +149,19 @@ class OpenMeteoWeatherClientTest {
                   "wind_direction_10m":[180,null],
                   "wind_gusts_10m":[null,null],
                   "precipitation":[0.0,null],
-                  "weather_code":[null,3]}}
+                  "weather_code":[null,3],
+                  "temperature_2m":[null,12.5]}}
                 """);
 
         FetchResult<WeatherSeries> result = client.fetch(LOCATION, START, END);
 
         List<WeatherSeries.Hour> hours = fetchedHours(result);
         assertThat(hours.get(0))
-                .isEqualTo(new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 15, 0, 0), null, 180.0, null, 0.0, null));
+                .isEqualTo(new WeatherSeries.Hour(
+                        LocalDateTime.of(2026, 12, 15, 0, 0), null, 180.0, null, 0.0, null, null));
         assertThat(hours.get(1))
-                .isEqualTo(new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 15, 1, 0), 3.5, null, null, null, 3));
+                .isEqualTo(
+                        new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 15, 1, 0), 3.5, null, null, null, 3, 12.5));
     }
 
     @Test
@@ -312,7 +320,8 @@ class OpenMeteoWeatherClientTest {
                   "wind_direction_10m":[180,190],
                   "wind_gusts_10m":[3.0],
                   "precipitation":[0.0,0.0],
-                  "weather_code":[1,2]}}
+                  "weather_code":[1,2],
+                  "temperature_2m":[10.0,11.0]}}
                 """);
 
         assertFailed(client.fetch(LOCATION, START, END), SourceProblem.MALFORMED_RESPONSE, null);
@@ -325,6 +334,38 @@ class OpenMeteoWeatherClientTest {
                   "time":["2026-12-15T00:00"],
                   "wind_speed_10m":[1.0],
                   "wind_direction_10m":[180],
+                  "precipitation":[0.0],
+                  "weather_code":[1],
+                  "temperature_2m":[10.0]}}
+                """);
+
+        assertFailed(client.fetch(LOCATION, START, END), SourceProblem.MALFORMED_RESPONSE, null);
+    }
+
+    @Test
+    void 気温の配列の長さが時刻と合わなければMALFORMED_RESPONSEになる() {
+        respondJson("""
+                {"hourly":{
+                  "time":["2026-12-15T00:00","2026-12-15T01:00"],
+                  "wind_speed_10m":[1.0,2.0],
+                  "wind_direction_10m":[180,190],
+                  "wind_gusts_10m":[3.0,4.0],
+                  "precipitation":[0.0,0.0],
+                  "weather_code":[1,2],
+                  "temperature_2m":[10.0]}}
+                """);
+
+        assertFailed(client.fetch(LOCATION, START, END), SourceProblem.MALFORMED_RESPONSE, null);
+    }
+
+    @Test
+    void 気温の配列がなければMALFORMED_RESPONSEになる() {
+        respondJson("""
+                {"hourly":{
+                  "time":["2026-12-15T00:00"],
+                  "wind_speed_10m":[1.0],
+                  "wind_direction_10m":[180],
+                  "wind_gusts_10m":[3.0],
                   "precipitation":[0.0],
                   "weather_code":[1]}}
                 """);
@@ -352,7 +393,8 @@ class OpenMeteoWeatherClientTest {
                   "wind_direction_10m":[180,190],
                   "wind_gusts_10m":[3.0,4.0],
                   "precipitation":[0.0,0.0],
-                  "weather_code":[1,2]}}
+                  "weather_code":[1,2],
+                  "temperature_2m":[10.0,11.0]}}
                 """);
         assertFailed(client.fetch(LOCATION, START, END), SourceProblem.MALFORMED_RESPONSE, null);
     }
@@ -366,7 +408,8 @@ class OpenMeteoWeatherClientTest {
                   "wind_direction_10m":[180],
                   "wind_gusts_10m":[3.0],
                   "precipitation":[0.0],
-                  "weather_code":[1]}}
+                  "weather_code":[1],
+                  "temperature_2m":[10.0]}}
                 """);
 
         assertFailed(client.fetch(LOCATION, START, END), SourceProblem.MALFORMED_RESPONSE, null);
@@ -401,7 +444,8 @@ class OpenMeteoWeatherClientTest {
                   "wind_direction_10m":[180],
                   "wind_gusts_10m":[3.0],
                   "precipitation":[0.0],
-                  "weather_code":[1]}}
+                  "weather_code":[1],
+                  "temperature_2m":[10.0]}}
                 """.formatted(time);
     }
 

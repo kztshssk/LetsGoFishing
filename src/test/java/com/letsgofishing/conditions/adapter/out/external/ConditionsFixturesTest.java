@@ -18,8 +18,13 @@ class ConditionsFixturesTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    private static final List<String> WEATHER_VARIABLES =
-            List.of("wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "precipitation", "weather_code");
+    private static final List<String> WEATHER_VARIABLES = List.of(
+            "wind_speed_10m",
+            "wind_direction_10m",
+            "wind_gusts_10m",
+            "precipitation",
+            "weather_code",
+            "temperature_2m");
 
     private static final List<String> MARINE_VARIABLES = List.of(
             "wave_height",
@@ -37,6 +42,7 @@ class ConditionsFixturesTest {
         assertThat(root.get("timezone").asString()).isEqualTo("Asia/Tokyo");
         assertHourlyArrays(root, WEATHER_VARIABLES);
         assertThat(root.get("hourly_units").get("wind_speed_10m").asString()).isEqualTo("m/s");
+        assertThat(root.get("hourly_units").get("temperature_2m").asString()).isEqualTo("°C");
     }
 
     @Test

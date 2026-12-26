@@ -118,7 +118,7 @@ class ForecastCacheAdapterTest {
     @Test
     void 同じキーに保存し直すと上書きされる() {
         WeatherSeries newer = new WeatherSeries(
-                List.of(new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 16, 0, 0), 1.0, 2.0, 3.0, 4.0, 5)));
+                List.of(new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 16, 0, 0), 1.0, 2.0, 3.0, 4.0, 5, 6.0)));
 
         adapter.saveWeather(KEY, SeriesJsonTest.weatherSeries(), WINDOW_START, FETCHED_AT);
         adapter.saveWeather(KEY, newer, WINDOW_START.plusDays(1), FETCHED_AT.plusDays(1));
@@ -216,6 +216,50 @@ class ForecastCacheAdapterTest {
         jdbcTemplate.update("UPDATE forecast_cache SET payload = 'broken' WHERE kind = 'MARINE'");
 
         assertThat(adapter.findMarine(KEY)).isEmpty();
+    }
+
+    @Test
+    void 気温を含む気象予報を保存して読み出すと気温が負の値と小数と値なしを含めて戻る() {
+        WeatherSeries series = SeriesJsonTest.weatherSeriesWithTemperatures();
+
+        adapter.saveWeather(KEY, series, WINDOW_START, FETCHED_AT);
+
+        assertThat(adapter.findWeather(KEY)).hasValueSatisfying(cached -> {
+            CachedForecast.Saved<WeatherSeries> saved = cached.saved();
+            assertThat(saved).isNotNull();
+            assertThat(saved.series().hours())
+                    .extracting(WeatherSeries.Hour::temperatureC)
+                    .containsExactly(-3.5, 0.0, 12.75, null);
+            assertThat(saved.series()).isEqualTo(series);
+        });
+    }
+
+    @Test
+    void 気温を持たない改訂前の形の気象予報の行は保存結果なしとして扱い海洋予報の行は読める() {
+        ZonedDateTime failedAt = FETCHED_AT.plusHours(1);
+        adapter.saveWeather(KEY, SeriesJsonTest.weatherSeries(), WINDOW_START, FETCHED_AT);
+        adapter.recordFailure(ForecastKind.WEATHER, KEY, failedAt, null);
+        adapter.saveMarine(KEY, SeriesJsonTest.marineSeries(), WINDOW_START, FETCHED_AT);
+        jdbcTemplate.update(
+                "UPDATE forecast_cache SET payload = ? WHERE kind = 'WEATHER'",
+                SeriesJsonTest.weatherJsonWithoutTemperature());
+
+        assertThat(adapter.findWeather(KEY)).contains(new CachedForecast<>(null, failedAt, null));
+        assertThat(adapter.findMarine(KEY))
+                .contains(new CachedForecast<>(
+                        new CachedForecast.Saved<>(SeriesJsonTest.marineSeries(), WINDOW_START, FETCHED_AT),
+                        null,
+                        null));
+    }
+
+    @Test
+    void 気温を持たない改訂前の形の気象予報だけの行は記録なしとして扱う() {
+        adapter.saveWeather(KEY, SeriesJsonTest.weatherSeries(), WINDOW_START, FETCHED_AT);
+        jdbcTemplate.update(
+                "UPDATE forecast_cache SET payload = ? WHERE kind = 'WEATHER'",
+                SeriesJsonTest.weatherJsonWithoutTemperature());
+
+        assertThat(adapter.findWeather(KEY)).isEmpty();
     }
 
     @Test

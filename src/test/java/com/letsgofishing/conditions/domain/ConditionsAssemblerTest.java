@@ -71,7 +71,7 @@ class ConditionsAssemblerTest {
         for (int i = 0; i < 96; i++) {
             LocalDateTime time = windowStart.atStartOfDay().plusHours(i);
             if (!skip.contains(time)) {
-                hours.add(new WeatherSeries.Hour(time, 1.0 + i, 90.0, 2.0 + i, 0.5, 3));
+                hours.add(new WeatherSeries.Hour(time, 1.0 + i, 90.0, 2.0 + i, 0.5, 3, 10.0));
             }
         }
         return new WeatherSeries(hours);
@@ -201,6 +201,7 @@ class ConditionsAssemblerTest {
         assertThat(six.windGustMs()).isEqualTo(32.0);
         assertThat(six.precipitationMm()).isEqualTo(0.5);
         assertThat(six.weatherCode()).isEqualTo(3);
+        assertThat(six.temperatureC()).isEqualTo(10.0);
         assertThat(six.waveHeightM()).isEqualTo(1.2);
         assertThat(six.waveDirectionDeg()).isEqualTo(180.0);
         assertThat(six.wavePeriodS()).isEqualTo(7.5);
@@ -214,20 +215,58 @@ class ConditionsAssemblerTest {
         assertThat(five.windGustMs()).isNull();
         assertThat(five.precipitationMm()).isNull();
         assertThat(five.weatherCode()).isNull();
+        assertThat(five.temperatureC()).isNull();
         // 波は系列にあるので値がある
         assertThat(five.waveHeightM()).isEqualTo(1.2);
     }
 
     @Test
     void 系列の値なしは値なしのまま() {
-        WeatherSeries withNull =
-                new WeatherSeries(List.of(new WeatherSeries.Hour(TODAY.atTime(0, 0), null, null, null, null, null)));
+        WeatherSeries withNull = new WeatherSeries(
+                List.of(new WeatherSeries.Hour(TODAY.atTime(0, 0), null, null, null, null, null, null)));
         MarineConditions result =
                 assembler.assemble(query(TODAY, TODAY), ok(withNull, WEATHER_OK), missing(), noStation());
 
         HourlyConditions zero = result.hourly().get(0);
         assertThat(zero.windSpeedMs()).isNull();
         assertThat(zero.weatherCode()).isNull();
+        assertThat(zero.temperatureC()).isNull();
+    }
+
+    @Test
+    void 気温は系列の値を換算も丸めもせず同じ時刻にそのまま写す() {
+        WeatherSeries series = new WeatherSeries(List.of(
+                new WeatherSeries.Hour(TODAY.atTime(0, 0), 1.0, 90.0, 2.0, 0.0, 0, -3.4),
+                new WeatherSeries.Hour(TODAY.atTime(1, 0), 1.0, 90.0, 2.0, 0.0, 0, 0.0),
+                new WeatherSeries.Hour(TODAY.atTime(2, 0), 1.0, 90.0, 2.0, 0.0, 0, 12.345),
+                new WeatherSeries.Hour(TODAY.atTime(3, 0), 1.0, 90.0, 2.0, 0.0, 0, null)));
+        MarineConditions result =
+                assembler.assemble(query(TODAY, TODAY), ok(series, WEATHER_OK), missing(), noStation());
+
+        assertThat(result.hourly().get(0).temperatureC()).isEqualTo(-3.4);
+        assertThat(result.hourly().get(1).temperatureC()).isEqualTo(0.0);
+        assertThat(result.hourly().get(2).temperatureC()).isEqualTo(12.345);
+        // 系列で値なしの時刻と、系列にない時刻は値なし
+        assertThat(result.hourly().get(3).temperatureC()).isNull();
+        assertThat(result.hourly().get(4).temperatureC()).isNull();
+    }
+
+    @Test
+    void 気象が欠損なら気温は値なし() {
+        MarineConditions result =
+                assembler.assemble(query(TODAY, TODAY), missing(), ok(marineNear(tideWave(3)), MARINE_OK), noStation());
+
+        assertThat(result.statuses().weather().state()).isEqualTo(SourceState.MISSING);
+        assertThat(result.hourly())
+                .hasSize(24)
+                .allSatisfy(hour -> assertThat(hour.temperatureC()).isNull());
+    }
+
+    @Test
+    void 結果の形式の版は2() {
+        MarineConditions result = assembler.assemble(query(TODAY, TODAY), missing(), missing(), noStation());
+
+        assertThat(result.schemaVersion()).isEqualTo("2");
     }
 
     @Test
