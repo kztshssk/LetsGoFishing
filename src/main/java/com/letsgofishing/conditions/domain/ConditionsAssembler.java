@@ -144,7 +144,7 @@ public final class ConditionsAssembler {
 
     private WaveForecastPoint waveForecastPoint(Coordinates location, @Nullable MarineSeries marineSeries) {
         if (marineSeries == null) {
-            return new WaveForecastPoint(null, null, false);
+            return WaveForecastPoint.noGridPoint();
         }
         Coordinates gridPoint = marineSeries.gridPoint();
         double distanceKm = GeoDistance.distanceKm(location, gridPoint);
@@ -188,7 +188,7 @@ public final class ConditionsAssembler {
         }
         return new Tide(
                 new TideInfo(TideSource.NONE, null, tide.station(), tide.selection(), reason),
-                new SourceStatus(SourceState.MISSING, null, false, reason),
+                SourceStatus.missing(reason),
                 Map.of(),
                 Map.of(),
                 Map.of(),
@@ -219,7 +219,7 @@ public final class ConditionsAssembler {
         return Optional.of(new Tide(
                 new TideInfo(
                         TideSource.JMA_TIDE_TABLE, TideDatum.TIDE_TABLE_DATUM, tide.station(), tide.selection(), null),
-                new SourceStatus(SourceState.OK, tide.fetchedAt(), false, null),
+                SourceStatus.ok(tide.fetchedAt()),
                 hourlyCm,
                 highs,
                 lows,
@@ -283,7 +283,7 @@ public final class ConditionsAssembler {
                         tide.station(),
                         tide.selection(),
                         reason),
-                new SourceStatus(SourceState.FALLBACK, marineStatus.fetchedAt(), marineStatus.stale(), reason),
+                SourceStatus.fallback(marineStatus, reason),
                 hourlyCm,
                 byDate(extrema.highs(), dates),
                 byDate(extrema.lows(), dates),

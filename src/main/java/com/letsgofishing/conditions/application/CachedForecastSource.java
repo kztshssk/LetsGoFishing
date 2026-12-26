@@ -1,7 +1,6 @@
 package com.letsgofishing.conditions.application;
 
 import com.letsgofishing.conditions.SourceProblem;
-import com.letsgofishing.conditions.SourceState;
 import com.letsgofishing.conditions.SourceStatus;
 import com.letsgofishing.conditions.domain.ForecastKey;
 import com.letsgofishing.conditions.domain.ForecastKind;
@@ -141,8 +140,7 @@ public final class CachedForecastSource<T> {
         if (saved != null
                 && isBeforeExpiry(saved, now)
                 && savedWindow(window, saved).covers(startDate, endDate)) {
-            return new SourcedSeries<>(
-                    saved.series(), new SourceStatus(SourceState.OK, saved.fetchedAt(), false, null));
+            return new SourcedSeries<>(saved.series(), SourceStatus.ok(saved.fetchedAt()));
         }
         if (cached.isPresent() && isBackingOff(cached.get(), now)) {
             return staleOrMissing(window, saved, startDate, endDate, now, SourceProblem.BACKING_OFF);
@@ -150,8 +148,7 @@ public final class CachedForecastSource<T> {
         return switch (fetcher.apply(window)) {
             case FetchResult.Fetched<T> fetched -> {
                 saver.save(key, fetched.value(), window.startDate(), fetched.fetchedAt());
-                yield new SourcedSeries<>(
-                        fetched.value(), new SourceStatus(SourceState.OK, fetched.fetchedAt(), false, null));
+                yield new SourcedSeries<>(fetched.value(), SourceStatus.ok(fetched.fetchedAt()));
             }
             case FetchResult.Failed<T> failed -> {
                 cache.recordFailure(kind, key, now, retryNotBefore(now, failed.retryAfter()));
@@ -193,10 +190,9 @@ public final class CachedForecastSource<T> {
         if (saved != null
                 && now.isBefore(saved.fetchedAt().plus(settings.staleAllowance()))
                 && overlaps(savedWindow(window, saved), startDate, endDate)) {
-            return new SourcedSeries<>(
-                    saved.series(), new SourceStatus(SourceState.OK, saved.fetchedAt(), true, problem));
+            return new SourcedSeries<>(saved.series(), SourceStatus.stale(saved.fetchedAt(), problem));
         }
-        return new SourcedSeries<>(null, new SourceStatus(SourceState.MISSING, null, false, problem));
+        return new SourcedSeries<>(null, SourceStatus.missing(problem));
     }
 
     private static <T> ForecastWindow savedWindow(ForecastWindow window, CachedForecast.Saved<T> saved) {

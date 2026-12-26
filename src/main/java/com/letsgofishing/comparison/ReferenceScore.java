@@ -30,6 +30,17 @@ public sealed interface ReferenceScore {
             bases = List.copyOf(bases);
         }
 
+        /// 算出した参考スコアを作る。`clamped` は `score` と `unclampedTotal` が違うかで決める。
+        ///
+        /// @param score 参考スコア。0〜100 に収めた値
+        /// @param baseScore 基準点
+        /// @param unclampedTotal 範囲に収める前の合計
+        /// @param partial 1 つ以上の採点項目がデータなしなら true
+        /// @param bases 根拠。採点項目の順
+        public static Scored of(int score, int baseScore, int unclampedTotal, boolean partial, List<ScoreBasis> bases) {
+            return new Scored(score, baseScore, unclampedTotal, score != unclampedTotal, partial, bases);
+        }
+
         /// 加点が最も大きい根拠。セルに項目名を出す（spot-comparison 要件 6.2）。
         ///
         /// @return 点数が正で最大の根拠。同点なら採点項目の順で先のもの。点数が正の項目がなければ空

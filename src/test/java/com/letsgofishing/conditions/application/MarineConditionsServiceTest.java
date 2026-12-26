@@ -131,10 +131,10 @@ class MarineConditionsServiceTest {
     }
 
     private static SourceStatus missing(SourceProblem problem) {
-        return new SourceStatus(SourceState.MISSING, null, false, problem);
+        return SourceStatus.missing(problem);
     }
 
-    private static final SourceStatus OK_NOW = new SourceStatus(SourceState.OK, NOW, false, null);
+    private static final SourceStatus OK_NOW = SourceStatus.ok(NOW);
 
     @Nested
     class すべてのソースを取得できる {

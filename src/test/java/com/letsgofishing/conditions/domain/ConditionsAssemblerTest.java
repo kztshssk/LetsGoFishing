@@ -46,10 +46,9 @@ class ConditionsAssemblerTest {
     private static final ZonedDateTime MARINE_FETCHED_AT = ZonedDateTime.of(2026, 12, 15, 8, 5, 0, 0, TOKYO);
     private static final ZonedDateTime TIDE_FETCHED_AT = ZonedDateTime.of(2026, 1, 3, 9, 0, 0, 0, TOKYO);
 
-    private static final SourceStatus WEATHER_OK = new SourceStatus(SourceState.OK, WEATHER_FETCHED_AT, false, null);
-    private static final SourceStatus MARINE_OK = new SourceStatus(SourceState.OK, MARINE_FETCHED_AT, false, null);
-    private static final SourceStatus MISSING_TIMEOUT =
-            new SourceStatus(SourceState.MISSING, null, false, SourceProblem.TIMEOUT);
+    private static final SourceStatus WEATHER_OK = SourceStatus.ok(WEATHER_FETCHED_AT);
+    private static final SourceStatus MARINE_OK = SourceStatus.ok(MARINE_FETCHED_AT);
+    private static final SourceStatus MISSING_TIMEOUT = SourceStatus.missing(SourceProblem.TIMEOUT);
 
     private static final TideStationRef MERA = new TideStationRef("MR", "布良", new Coordinates(34.917, 139.833), 0.4);
 
@@ -274,7 +273,7 @@ class ConditionsAssemblerTest {
         // 前日に保存した 4 日分（昨日〜2 日後）を、今日〜3 日後の要求に使う
         MarineConditions result = assembler.assemble(
                 query(TODAY, TODAY.plusDays(3)),
-                ok(weather(TODAY.minusDays(1)), new SourceStatus(SourceState.OK, WEATHER_FETCHED_AT, true, null)),
+                ok(weather(TODAY.minusDays(1)), SourceStatus.stale(WEATHER_FETCHED_AT, null)),
                 missing(),
                 noStation());
 
@@ -286,7 +285,7 @@ class ConditionsAssemblerTest {
 
     @Test
     void 気象と波の取得状態は受け取った状態をそのまま返す() {
-        SourceStatus stale = new SourceStatus(SourceState.OK, WEATHER_FETCHED_AT, true, SourceProblem.RATE_LIMITED);
+        SourceStatus stale = SourceStatus.stale(WEATHER_FETCHED_AT, SourceProblem.RATE_LIMITED);
         MarineConditions result =
                 assembler.assemble(query(TODAY, TODAY), ok(weather(TODAY), stale), missing(), noStation());
 
@@ -325,7 +324,7 @@ class ConditionsAssemblerTest {
     void 海洋予報がなければ格子点は値なしで警告しない() {
         MarineConditions result = assembler.assemble(query(TODAY, TODAY), missing(), missing(), noStation());
 
-        assertThat(result.waveForecastPoint()).isEqualTo(new WaveForecastPoint(null, null, false));
+        assertThat(result.waveForecastPoint()).isEqualTo(WaveForecastPoint.noGridPoint());
     }
 
     // ---- 潮汐: 気象庁
@@ -343,7 +342,7 @@ class ConditionsAssemblerTest {
         assertThat(result.tide().station()).isEqualTo(MERA);
         assertThat(result.tide().selection()).isEqualTo(StationSelection.NEAREST);
         assertThat(result.tide().fallbackReason()).isNull();
-        assertThat(result.statuses().tide()).isEqualTo(new SourceStatus(SourceState.OK, TIDE_FETCHED_AT, false, null));
+        assertThat(result.statuses().tide()).isEqualTo(SourceStatus.ok(TIDE_FETCHED_AT));
 
         assertThat(result.hourly().get(0).tideCm()).isEqualTo(100.0);
         assertThat(result.hourly().get(23).tideCm()).isEqualTo(123.0);
@@ -398,8 +397,7 @@ class ConditionsAssemblerTest {
         assertThat(result.tide().fallbackReason()).isEqualTo(SourceProblem.INCOMPLETE_TABLE);
         assertThat(result.tide().station()).isEqualTo(MERA);
         assertThat(result.statuses().tide())
-                .isEqualTo(new SourceStatus(
-                        SourceState.FALLBACK, MARINE_FETCHED_AT, false, SourceProblem.INCOMPLETE_TABLE));
+                .isEqualTo(SourceStatus.fallback(MARINE_OK, SourceProblem.INCOMPLETE_TABLE));
 
         // 潮位表がある今日の分も含め、すべての時刻が代替の潮位（±50 cm）
         assertThat(tideCm(result)).hasSize(48).allMatch(v -> v != null && Math.abs(v) <= 50.0);
@@ -470,7 +468,7 @@ class ConditionsAssemblerTest {
 
     @Test
     void 代替の取得状態は海洋予報の取得時刻と古さと代替の理由を持つ() {
-        SourceStatus staleMarine = new SourceStatus(SourceState.OK, MARINE_FETCHED_AT, true, SourceProblem.TIMEOUT);
+        SourceStatus staleMarine = SourceStatus.stale(MARINE_FETCHED_AT, SourceProblem.TIMEOUT);
         TideTableResult notPublished =
                 new TideTableResult(MERA, StationSelection.NEAREST, List.of(), SourceProblem.NOT_PUBLISHED, null);
 
@@ -479,8 +477,8 @@ class ConditionsAssemblerTest {
 
         assertThat(result.tide().fallbackReason()).isEqualTo(SourceProblem.NOT_PUBLISHED);
         assertThat(result.statuses().tide())
-                .isEqualTo(
-                        new SourceStatus(SourceState.FALLBACK, MARINE_FETCHED_AT, true, SourceProblem.NOT_PUBLISHED));
+                .extracting(SourceStatus::state, SourceStatus::fetchedAt, SourceStatus::stale, SourceStatus::problem)
+                .containsExactly(SourceState.FALLBACK, MARINE_FETCHED_AT, true, SourceProblem.NOT_PUBLISHED);
     }
 
     @Test
@@ -509,8 +507,7 @@ class ConditionsAssemblerTest {
         assertThat(result.tide().datum()).isNull();
         assertThat(result.tide().station()).isEqualTo(MERA);
         assertThat(result.tide().fallbackReason()).isEqualTo(SourceProblem.INCOMPLETE_TABLE);
-        assertThat(result.statuses().tide())
-                .isEqualTo(new SourceStatus(SourceState.MISSING, null, false, SourceProblem.INCOMPLETE_TABLE));
+        assertThat(result.statuses().tide()).isEqualTo(SourceStatus.missing(SourceProblem.INCOMPLETE_TABLE));
         assertThat(tideCm(result)).hasSize(48).containsOnlyNulls();
         assertThat(result.daily()).allSatisfy(day -> {
             assertThat(day.highTides()).isEmpty();
@@ -591,7 +588,7 @@ class ConditionsAssemblerTest {
     void 気象だけを古い保存結果で使ってもOpenMeteoの出典を含める() {
         MarineConditions result = assembler.assemble(
                 query(TODAY, TODAY),
-                ok(weather(TODAY), new SourceStatus(SourceState.OK, WEATHER_FETCHED_AT, true, SourceProblem.TIMEOUT)),
+                ok(weather(TODAY), SourceStatus.stale(WEATHER_FETCHED_AT, SourceProblem.TIMEOUT)),
                 missing(),
                 noStation());
 

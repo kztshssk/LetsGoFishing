@@ -87,7 +87,7 @@ class CachedForecastSourceTest {
 
             assertThat(weatherFetcher.calls()).isEmpty();
             assertThat(result.series()).isEqualTo(OLD_WEATHER);
-            assertThat(result.status()).isEqualTo(new SourceStatus(SourceState.OK, savedAt, false, null));
+            assertThat(result.status()).isEqualTo(SourceStatus.ok(savedAt));
         }
 
         @Test
@@ -99,7 +99,7 @@ class CachedForecastSourceTest {
                     weatherAt(savedAt.plusHours(1)).get(todayWindow(), TODAY, TODAY.plusDays(2));
 
             assertThat(weatherFetcher.calls()).isEmpty();
-            assertThat(result.status()).isEqualTo(new SourceStatus(SourceState.OK, savedAt, false, null));
+            assertThat(result.status()).isEqualTo(SourceStatus.ok(savedAt));
         }
 
         @Test
@@ -128,7 +128,7 @@ class CachedForecastSourceTest {
             assertThat(weatherFetcher.calls())
                     .containsExactly(new FakeForecastFetcher.Call(MERA, TODAY, TODAY.plusDays(3)));
             assertThat(result.series()).isEqualTo(NEW_WEATHER);
-            assertThat(result.status()).isEqualTo(new SourceStatus(SourceState.OK, NOW, false, null));
+            assertThat(result.status()).isEqualTo(SourceStatus.ok(NOW));
             assertThat(stored().saved()).isEqualTo(new CachedForecast.Saved<>(NEW_WEATHER, TODAY, NOW));
         }
 
@@ -142,7 +142,7 @@ class CachedForecastSourceTest {
 
             assertThat(weatherFetcher.calls()).hasSize(1);
             assertThat(result.series()).isEqualTo(NEW_WEATHER);
-            assertThat(result.status()).isEqualTo(new SourceStatus(SourceState.OK, fetchedAt, false, null));
+            assertThat(result.status()).isEqualTo(SourceStatus.ok(fetchedAt));
             assertThat(stored().saved()).isEqualTo(new CachedForecast.Saved<>(NEW_WEATHER, TODAY, fetchedAt));
         }
 
@@ -181,8 +181,7 @@ class CachedForecastSourceTest {
             SourcedSeries<WeatherSeries> result = getWholeWindow(NOW);
 
             assertThat(result.series()).isEqualTo(OLD_WEATHER);
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.OK, savedAt, true, SourceProblem.TIMEOUT));
+            assertThat(result.status()).isEqualTo(SourceStatus.stale(savedAt, SourceProblem.TIMEOUT));
             assertThat(stored().lastFailedAt()).isEqualTo(NOW);
             assertThat(stored().retryNotBefore()).isEqualTo(NOW.plusMinutes(5));
             assertThat(stored().saved()).isNotNull();
@@ -196,8 +195,7 @@ class CachedForecastSourceTest {
             SourcedSeries<WeatherSeries> result = getWholeWindow(NOW);
 
             assertThat(result.series()).isNull();
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.MISSING, null, false, SourceProblem.UPSTREAM_ERROR));
+            assertThat(result.status()).isEqualTo(SourceStatus.missing(SourceProblem.UPSTREAM_ERROR));
         }
 
         @Test
@@ -207,8 +205,7 @@ class CachedForecastSourceTest {
             SourcedSeries<WeatherSeries> result = getWholeWindow(NOW);
 
             assertThat(result.series()).isNull();
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.MISSING, null, false, SourceProblem.MALFORMED_RESPONSE));
+            assertThat(result.status()).isEqualTo(SourceStatus.missing(SourceProblem.MALFORMED_RESPONSE));
             assertThat(stored().lastFailedAt()).isEqualTo(NOW);
         }
 
@@ -222,8 +219,7 @@ class CachedForecastSourceTest {
 
             assertThat(weatherFetcher.calls()).hasSize(1);
             assertThat(result.series()).isEqualTo(OLD_WEATHER);
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.OK, savedAt, true, SourceProblem.TIMEOUT));
+            assertThat(result.status()).isEqualTo(SourceStatus.stale(savedAt, SourceProblem.TIMEOUT));
         }
 
         @Test
@@ -235,8 +231,7 @@ class CachedForecastSourceTest {
             SourcedSeries<WeatherSeries> result = getWholeWindow(NOW);
 
             assertThat(result.series()).isEqualTo(OLD_WEATHER);
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.OK, savedAt, true, SourceProblem.TIMEOUT));
+            assertThat(result.status()).isEqualTo(SourceStatus.stale(savedAt, SourceProblem.TIMEOUT));
         }
 
         @Test
@@ -248,8 +243,7 @@ class CachedForecastSourceTest {
                     weatherAt(NOW).get(todayWindow(), TODAY.plusDays(3), TODAY.plusDays(3));
 
             assertThat(result.series()).isNull();
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.MISSING, null, false, SourceProblem.TIMEOUT));
+            assertThat(result.status()).isEqualTo(SourceStatus.missing(SourceProblem.TIMEOUT));
         }
     }
 
@@ -267,8 +261,7 @@ class CachedForecastSourceTest {
 
             assertThat(weatherFetcher.calls()).hasSize(1);
             assertThat(result.series()).isEqualTo(OLD_WEATHER);
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.OK, savedAt, true, SourceProblem.BACKING_OFF));
+            assertThat(result.status()).isEqualTo(SourceStatus.stale(savedAt, SourceProblem.BACKING_OFF));
         }
 
         @Test
@@ -280,8 +273,7 @@ class CachedForecastSourceTest {
 
             assertThat(weatherFetcher.calls()).hasSize(1);
             assertThat(result.series()).isNull();
-            assertThat(result.status())
-                    .isEqualTo(new SourceStatus(SourceState.MISSING, null, false, SourceProblem.BACKING_OFF));
+            assertThat(result.status()).isEqualTo(SourceStatus.missing(SourceProblem.BACKING_OFF));
         }
 
         @Test
@@ -312,8 +304,7 @@ class CachedForecastSourceTest {
             SourcedSeries<WeatherSeries> first = getWholeWindow(NOW);
             SourcedSeries<WeatherSeries> during = getWholeWindow(NOW.plusMinutes(29));
 
-            assertThat(first.status())
-                    .isEqualTo(new SourceStatus(SourceState.MISSING, null, false, SourceProblem.RATE_LIMITED));
+            assertThat(first.status()).isEqualTo(SourceStatus.missing(SourceProblem.RATE_LIMITED));
             assertThat(stored().retryNotBefore()).isEqualTo(NOW.plusMinutes(30));
             assertThat(weatherFetcher.calls()).hasSize(1);
             assertThat(during.status().problem()).isEqualTo(SourceProblem.BACKING_OFF);
@@ -353,7 +344,7 @@ class CachedForecastSourceTest {
 
             assertThat(marineFetcher.calls()).hasSize(1);
             assertThat(first.series()).isEqualTo(MARINE);
-            assertThat(second.status()).isEqualTo(new SourceStatus(SourceState.OK, NOW, false, null));
+            assertThat(second.status()).isEqualTo(SourceStatus.ok(NOW));
             assertThat(cache.findMarine(KEY).orElseThrow().saved())
                     .isEqualTo(new CachedForecast.Saved<>(MARINE, TODAY, NOW));
             assertThat(cache.findWeather(KEY)).isEmpty();

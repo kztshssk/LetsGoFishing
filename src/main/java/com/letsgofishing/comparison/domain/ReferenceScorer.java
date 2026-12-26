@@ -93,8 +93,7 @@ public final class ReferenceScorer {
                 + bases.stream().mapToInt(ScoreBasis::points).sum();
         int score = Math.clamp(unclampedTotal, MIN_SCORE, MAX_SCORE);
         boolean partial = bases.stream().anyMatch(basis -> basis.judgement() instanceof Judgement.NoData);
-        return new ReferenceScore.Scored(
-                score, parameters.baseScore(), unclampedTotal, score != unclampedTotal, partial, bases);
+        return ReferenceScore.Scored.of(score, parameters.baseScore(), unclampedTotal, partial, bases);
     }
 
     /// 風速の項目。しきい値の段の点数にする（spot-comparison 要件 5.2）。風速が欠けていればデータなし。

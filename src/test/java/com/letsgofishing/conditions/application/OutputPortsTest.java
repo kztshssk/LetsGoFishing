@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.letsgofishing.conditions.SourceProblem;
-import com.letsgofishing.conditions.SourceState;
 import com.letsgofishing.conditions.SourceStatus;
 import com.letsgofishing.conditions.domain.ForecastKey;
 import com.letsgofishing.conditions.domain.ForecastKind;
@@ -297,10 +296,8 @@ class OutputPortsTest {
     private static <T> SourcedSeries<T> toSourced(FetchResult<T> result) {
         return switch (result) {
             case FetchResult.Fetched<T> fetched ->
-                new SourcedSeries<>(
-                        fetched.value(), new SourceStatus(SourceState.OK, fetched.fetchedAt(), false, null));
-            case FetchResult.Failed<T> failed ->
-                new SourcedSeries<>(null, new SourceStatus(SourceState.MISSING, null, false, failed.problem()));
+                new SourcedSeries<>(fetched.value(), SourceStatus.ok(fetched.fetchedAt()));
+            case FetchResult.Failed<T> failed -> new SourcedSeries<>(null, SourceStatus.missing(failed.problem()));
         };
     }
 

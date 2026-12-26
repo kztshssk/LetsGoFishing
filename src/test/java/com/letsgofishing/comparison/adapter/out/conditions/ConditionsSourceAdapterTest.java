@@ -92,16 +92,10 @@ class ConditionsSourceAdapterTest {
                                 13.3,
                                 com.letsgofishing.conditions.TidePhase.OOSHIO)),
                 new SourceStatuses(
-                        new SourceStatus(com.letsgofishing.conditions.SourceState.OK, T0.minusHours(1), false, null),
-                        new SourceStatus(
-                                com.letsgofishing.conditions.SourceState.OK,
-                                T0.minusHours(5),
-                                true,
-                                com.letsgofishing.conditions.SourceProblem.TIMEOUT),
-                        new SourceStatus(
-                                com.letsgofishing.conditions.SourceState.FALLBACK,
-                                T0.minusHours(2),
-                                false,
+                        SourceStatus.ok(T0.minusHours(1)),
+                        SourceStatus.stale(T0.minusHours(5), com.letsgofishing.conditions.SourceProblem.TIMEOUT),
+                        SourceStatus.fallback(
+                                SourceStatus.ok(T0.minusHours(2)),
                                 com.letsgofishing.conditions.SourceProblem.NOT_PUBLISHED)),
                 new WaveForecastPoint(new Coordinates(34.8, 139.8), 13.6, true),
                 new TideInfo(
@@ -166,7 +160,7 @@ class ConditionsSourceAdapterTest {
     void 値のない項目はnullのまま写す() {
         var upstream = conditions(
                 missing(),
-                new WaveForecastPoint(null, null, false),
+                WaveForecastPoint.noGridPoint(),
                 new TideInfo(TideSource.NONE, null, null, StationSelection.NONE, null));
         var adapter = new ConditionsSourceAdapter(new RecordingUseCase(query -> upstream));
 
@@ -196,7 +190,7 @@ class ConditionsSourceAdapterTest {
     void 上流の基準面は同じ名前の基準面に写る(com.letsgofishing.conditions.TideDatum upstream) {
         var upstreamConditions = conditions(
                 missing(),
-                new WaveForecastPoint(null, null, false),
+                WaveForecastPoint.noGridPoint(),
                 new TideInfo(TideSource.JMA_TIDE_TABLE, upstream, null, StationSelection.NEAREST, null));
         var adapter = new ConditionsSourceAdapter(new RecordingUseCase(query -> upstreamConditions));
 
@@ -207,10 +201,14 @@ class ConditionsSourceAdapterTest {
     @ParameterizedTest
     @EnumSource(com.letsgofishing.conditions.SourceState.class)
     void 上流の取得状態は同じ名前の取得状態に写る(com.letsgofishing.conditions.SourceState upstream) {
-        var status = new SourceStatus(upstream, null, false, null);
+        var status = switch (upstream) {
+            case OK -> SourceStatus.ok(null);
+            case MISSING -> SourceStatus.missing(null);
+            case FALLBACK -> SourceStatus.fallback(SourceStatus.ok(null), null);
+        };
         var upstreamConditions = conditions(
                 new SourceStatuses(status, status, status),
-                new WaveForecastPoint(null, null, false),
+                WaveForecastPoint.noGridPoint(),
                 new TideInfo(TideSource.NONE, null, null, StationSelection.NONE, null));
         var adapter = new ConditionsSourceAdapter(new RecordingUseCase(query -> upstreamConditions));
 
@@ -227,10 +225,10 @@ class ConditionsSourceAdapterTest {
     @ParameterizedTest
     @EnumSource(com.letsgofishing.conditions.SourceProblem.class)
     void 上流の理由は同じ名前の理由に写る(com.letsgofishing.conditions.SourceProblem upstream) {
-        var status = new SourceStatus(com.letsgofishing.conditions.SourceState.MISSING, null, false, upstream);
+        var status = SourceStatus.missing(upstream);
         var upstreamConditions = conditions(
                 new SourceStatuses(status, status, status),
-                new WaveForecastPoint(null, null, false),
+                WaveForecastPoint.noGridPoint(),
                 new TideInfo(TideSource.OPEN_METEO_SEA_LEVEL, null, null, StationSelection.NONE, upstream));
         var adapter = new ConditionsSourceAdapter(new RecordingUseCase(query -> upstreamConditions));
 
@@ -270,7 +268,7 @@ class ConditionsSourceAdapterTest {
     }
 
     private static SourceStatuses missing() {
-        var status = new SourceStatus(com.letsgofishing.conditions.SourceState.MISSING, null, false, null);
+        var status = SourceStatus.missing(null);
         return new SourceStatuses(status, status, status);
     }
 
@@ -278,7 +276,7 @@ class ConditionsSourceAdapterTest {
         return conditions(
                 daily,
                 missing(),
-                new WaveForecastPoint(null, null, false),
+                WaveForecastPoint.noGridPoint(),
                 new TideInfo(TideSource.NONE, null, null, StationSelection.NONE, null));
     }
 
