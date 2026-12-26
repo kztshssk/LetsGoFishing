@@ -1,6 +1,6 @@
 # ADR-0029: セキュリティの静的解析に CodeQL を使い、GitHub Actions で PR ごとに動かす
 
-- **ステータス**: 提案
+- **ステータス**: 採用
 - **日付**: 2026-12-26
 - **関係する steering**: `.kiro/steering/tech.md` の「コード品質」、`.kiro/steering/deployment.md` の「CI/CD の流れ」
 
