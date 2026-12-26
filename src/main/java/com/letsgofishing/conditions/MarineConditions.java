@@ -30,7 +30,7 @@ public record MarineConditions(
         List<Attribution> attributions) {
 
     /** 結果の形式の版。形・単位・値なしの表し方を変えるときに上げる。 */
-    public static final String SCHEMA_VERSION = "1";
+    public static final String SCHEMA_VERSION = "2";
 
     public MarineConditions {
         hourly = List.copyOf(hourly);

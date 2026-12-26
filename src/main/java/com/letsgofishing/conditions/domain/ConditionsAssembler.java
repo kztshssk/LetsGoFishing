@@ -27,10 +27,11 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 取得した系列・潮位表と、天文の算出値から、要求の期間の結果を組み立てる（要件 1.1、1.2、3.2、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3）。
+ * 取得した系列・潮位表と、天文の算出値から、要求の期間の結果を組み立てる（要件 1.1、1.2、2.1、2.5、3.2、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3）。
  *
  * <ul>
  *   <li>時刻の軸は期間内の各日の 0〜23 時（Asia/Tokyo）。系列にない時刻の値は値なし
+ *   <li>気温は気象の系列の値をそのまま写す。換算・丸め・体感温度などの導出をしない（要件 2.5）
  *   <li>潮汐は design の「潮汐の決め方」のとおり。期間内の全日が潮位表からそろうときだけ気象庁の潮位を使い、そうでなければ海洋予報の海面高度（代替）、どちらもなければ値なし。1
  *       つの結果の中でソースを混ぜない
  *   <li>代替の満干は、期間全体の毎時潮位を 1 回で {@link TideExtremaEstimator} に渡して推定する（日の境目の満干を落とさないため）
@@ -117,6 +118,7 @@ public final class ConditionsAssembler {
                 w == null ? null : w.windGustMs(),
                 w == null ? null : w.precipitationMm(),
                 w == null ? null : w.weatherCode(),
+                w == null ? null : w.temperatureC(),
                 m == null ? null : m.waveHeightM(),
                 m == null ? null : m.waveDirectionDeg(),
                 m == null ? null : m.wavePeriodS(),

@@ -13,6 +13,7 @@ import org.springframework.modulith.NamedInterface;
  * @param windGustMs 最大瞬間風速（m/s）
  * @param precipitationMm 降水量（mm）
  * @param weatherCode 天気（WMO 天気コード）
+ * @param temperatureC 気温（℃）。地上 2 m の気温で、体感温度などの導いた値ではない
  * @param waveHeightM 有義波高（m）
  * @param waveDirectionDeg 波向（度）
  * @param wavePeriodS 波の周期（秒）
@@ -29,6 +30,7 @@ public record HourlyConditions(
         @Nullable Double windGustMs,
         @Nullable Double precipitationMm,
         @Nullable Integer weatherCode,
+        @Nullable Double temperatureC,
         @Nullable Double waveHeightM,
         @Nullable Double waveDirectionDeg,
         @Nullable Double wavePeriodS,

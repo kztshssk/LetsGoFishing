@@ -286,6 +286,7 @@ class ComparisonE2ETest extends E2ETestBase {
                             4.0 + hour * 0.2,
                             0.0,
                             1,
+                            12.0,
                             0.8,
                             170.0,
                             7.0,

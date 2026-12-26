@@ -169,7 +169,7 @@
   - _Depends: 7.2_
   - _Requirements: 2.4, 7.1, 7.7_
 
-- [ ] 7.4 公開 API に気温を足し、結果の組み立て・形式の文書・用語集をそろえる
+- [x] 7.4 公開 API に気温を足し、結果の組み立て・形式の文書・用語集をそろえる
   - 公開 API の時間別の条件データに `temperatureC`（℃、値なしを許す）を気象の値の最後（天気コードの後）に足し、結果の形式の版を `"2"` に上げる
   - 結果の組み立てで、気象の系列の気温をその時刻の条件データにそのまま写す（換算・丸め・体感温度などの導出をしない）。気象が欠損のときは風・降水と同じく値なし
   - 公開 API の record を作る `ConditionsRecordsTest`（版の期待を `"2"` に変える）と、spot-comparison のテストの中でこの record を作る箇所（`ConditionsSourceAdapterTest`、`ComparisonE2ETest`）に引数を足す。spot-comparison の本体のコードと振る舞いは変えない

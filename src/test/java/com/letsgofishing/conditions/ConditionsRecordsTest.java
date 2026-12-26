@@ -20,8 +20,8 @@ class ConditionsRecordsTest {
     private static final ZonedDateTime MIDNIGHT = DAY.atStartOfDay(TOKYO);
 
     @Test
-    void 結果の形式の版は1である() {
-        assertThat(MarineConditions.SCHEMA_VERSION).isEqualTo("1");
+    void 結果の形式の版は2である() {
+        assertThat(MarineConditions.SCHEMA_VERSION).isEqualTo("2");
     }
 
     @Test
@@ -36,8 +36,8 @@ class ConditionsRecordsTest {
 
     @Test
     void 時間別の値はすべて値なしをnullで表せる() {
-        HourlyConditions hourly =
-                new HourlyConditions(MIDNIGHT, null, null, null, null, null, null, null, null, null, null, null, null);
+        HourlyConditions hourly = new HourlyConditions(
+                MIDNIGHT, null, null, null, null, null, null, null, null, null, null, null, null, null);
 
         assertThat(hourly.time()).isEqualTo(MIDNIGHT);
         assertThat(hourly.windSpeedMs()).isNull();
@@ -45,6 +45,7 @@ class ConditionsRecordsTest {
         assertThat(hourly.windGustMs()).isNull();
         assertThat(hourly.precipitationMm()).isNull();
         assertThat(hourly.weatherCode()).isNull();
+        assertThat(hourly.temperatureC()).isNull();
         assertThat(hourly.waveHeightM()).isNull();
         assertThat(hourly.waveDirectionDeg()).isNull();
         assertThat(hourly.wavePeriodS()).isNull();
@@ -94,7 +95,7 @@ class ConditionsRecordsTest {
                 attributions);
         attributions.clear();
 
-        assertThat(conditions.schemaVersion()).isEqualTo("1");
+        assertThat(conditions.schemaVersion()).isEqualTo("2");
         assertThat(conditions.query()).isEqualTo(query);
         assertThat(conditions.query().tideStationCode()).isEqualTo("QS");
         assertThat(conditions.statuses().waves().problem()).isEqualTo(SourceProblem.TIMEOUT);
@@ -103,7 +104,8 @@ class ConditionsRecordsTest {
         assertThatThrownBy(() -> conditions
                         .hourly()
                         .add(new HourlyConditions(
-                                MIDNIGHT, null, null, null, null, null, null, null, null, null, null, null, null)))
+                                MIDNIGHT, null, null, null, null, null, null, null, null, null, null, null, null,
+                                null)))
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> conditions.daily().clear()).isInstanceOf(UnsupportedOperationException.class);
     }

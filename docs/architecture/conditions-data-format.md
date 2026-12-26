@@ -7,9 +7,16 @@
 
 ## 形式の版
 
-- 結果の `schemaVersion` は形式の版で、今は `"1"`（定数 `MarineConditions.SCHEMA_VERSION`）
+- 結果の `schemaVersion` は形式の版で、今は `"2"`（定数 `MarineConditions.SCHEMA_VERSION`）
 - 版を上げるのは、形・単位・値なしの表し方を変えるとき。下流の採点と表示に影響するので、spot-comparison の spec も見直す
 - 結果は Java の不変の `record` と変更できない `List` で受け渡す。JSON などに直列化して外に出す形式は定めていない
+
+版ごとの変更:
+
+| 版 | 変更 |
+|---|---|
+| `"1"` | 最初の版 |
+| `"2"` | 時間別（`HourlyConditions`）に `temperatureC`（気温）を追加 |
 
 ## 共通の約束
 
@@ -22,6 +29,7 @@
 |---|---|---|
 | `Ms` | m/s | `windSpeedMs` |
 | `Deg` | 度 | `windDirectionDeg` |
+| `C` | ℃ | `temperatureC` |
 | `Mm` | mm | `precipitationMm` |
 | `M` | m | `waveHeightM` |
 | `S` | 秒 | `wavePeriodS` |
@@ -46,7 +54,7 @@
 
 | 項目 | 型 | 意味 |
 |---|---|---|
-| `schemaVersion` | `String` | 形式の版（`"1"`） |
+| `schemaVersion` | `String` | 形式の版（`"2"`） |
 | `query` | `ConditionsQuery` | 要求の内容 |
 | `hourly` | `List<HourlyConditions>` | 期間内の各日 0〜23 時の値。時刻の昇順 |
 | `daily` | `List<DailyConditions>` | 期間内の各日の値。日付の昇順 |
@@ -67,6 +75,7 @@
 | `windGustMs` | `Double` | m/s | 直前 1 時間の最大瞬間風速（地上 10 m） | 同上 |
 | `precipitationMm` | `Double` | mm | 直前 1 時間の降水量の合計（雨・にわか雨・雪を含む） | 同上 |
 | `weatherCode` | `Integer` | — | 天気（WMO 天気コード。降水の天気は直前 1 時間を表す） | 同上 |
+| `temperatureC` | `Double` | ℃ | 気温（地上 2 m）。体感温度などの導いた値ではない | Open-Meteo の気象予報 |
 | `waveHeightM` | `Double` | m | 有義波高 | Open-Meteo の海洋予報 |
 | `waveDirectionDeg` | `Double` | 度 | 平均波向（波が来る方位） | 同上 |
 | `wavePeriodS` | `Double` | 秒 | 波の周期 | 同上 |

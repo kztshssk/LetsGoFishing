@@ -18,7 +18,7 @@
 - **日本語が正**: 日本語の語は具体的に書く（「処理」「データ」「情報」のような抽象語で済ませない）。英語名は日本語の意味から決め、1 つのコンテキストで 1 つの日本語に 1 つの英語名だけを対応させる
 - **定着した英語を使う**: 業界で定着した英語（TTL、stale、backoff、window、timeout など）や外部の API の名前がある概念は、その英語を使う。英語を日本語から訳し直さない。日本語の側でその意味を具体的に書く
 - **期間と期限を分ける**: 期間（長さ、`kind: duration`）と期限（時点、`kind: instant`）は別の用語にする。期間は `Ttl`・`Timeout`・`Backoff`・`Allowance` など長さの語、期限は何の境目かで選ぶ（失効 = `expiresAt`、禁止の終わり = `notBefore`）。状態（`BACKING_OFF` など）もさらに別の用語にする。新しく付ける期間（長さ）の名前に `Period` を使わない。波の周期（`wavePeriodS`）は対象外。既存の `INVALID_PERIOD`・`conditions.invalid-period` は公開 API の値として残し、用語集の `legacyNames` に記録する
-- **単位を名前に入れる**: 数値の項目には単位の接尾辞を付ける（`Ms` = m/s だけ、`Millis` = ミリ秒（Java の `toMillis()` の慣習）、`S` = 秒、`M` = m、`Cm`、`Mm`、`Km`、`Deg` = 度。例: `windSpeedMs`、`elapsedMillis`、`seawardBearingDeg`）。`Duration` 型の値は型が単位を持つので接尾辞を付けない。数値で持つミリ秒は `Millis` を付ける。「X あたり」の書き方（`Per`）は、割合の単位が複数出てきたときに決める。度分の「度の部分・分の部分」は単位ではないので `degrees`・`minutes` と書く。`Min`/`Max` は最小・最大だけに使う
+- **単位を名前に入れる**: 数値の項目には単位の接尾辞を付ける（`Ms` = m/s だけ、`Millis` = ミリ秒（Java の `toMillis()` の慣習）、`S` = 秒、`M` = m、`Cm`、`Mm`、`Km`、`Deg` = 度、`C` = ℃。例: `windSpeedMs`、`elapsedMillis`、`seawardBearingDeg`）。`Duration` 型の値は型が単位を持つので接尾辞を付けない。数値で持つミリ秒は `Millis` を付ける。「X あたり」の書き方（`Per`）は、割合の単位が複数出てきたときに決める。度分の「度の部分・分の部分」は単位ではないので `degrees`・`minutes` と書く。`Min`/`Max` は最小・最大だけに使う
 - **略語**: 定着したもの（`id`、`url`、`http` など）だけ。`lat`・`lon` のような略は使わず `latitude`・`longitude` と書く
 - **型の中で型名を繰り返さない**: `TideStation.code`（`TideStation.stationCode` にしない）。対象はその型自身の属性だけで、別の型を指す名前（`SpotJpaEntity.spotType`、列 `spot.spot_type` など）は対象外。用語集の英語名どおりの名前は、代表の場所に 1 つあればよい
 - **列挙値**: Java は `UPPER_SNAKE_CASE`、DB に保存する値も同じ綴りにする（`NOT_PUBLISHED`）。エラーコードは `<モジュール>.<内容>` の kebab-case（`spots.not-found`）
