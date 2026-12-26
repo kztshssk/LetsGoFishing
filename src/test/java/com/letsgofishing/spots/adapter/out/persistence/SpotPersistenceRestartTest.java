@@ -9,6 +9,7 @@ import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.application.SpotRepository;
 import com.letsgofishing.spots.domain.Spot;
+import java.util.List;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,8 @@ class SpotPersistenceRestartTest {
     void アプリを起動し直しても保存した釣り場を読める() {
         Spot spot = Spot.register(
                 SpotId.generate(),
-                new SpotDraft("城ヶ島の堤防", new Coordinates(35.13, 139.61), SpotType.BREAKWATER, 180, "メモ", true, "AB"));
+                new SpotDraft(
+                        "城ヶ島の堤防", new Coordinates(35.13, 139.61), SpotType.BREAKWATER, List.of(180), "メモ", true, "AB"));
 
         try (ConfigurableApplicationContext first = startApplication()) {
             first.getBean(SpotRepository.class).save(spot);

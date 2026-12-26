@@ -32,7 +32,13 @@ class ManageSpotsServiceTest {
     private static SpotDraft draft(
             String name, @Nullable String memo, boolean comparisonTarget, @Nullable String tideStationCode) {
         return new SpotDraft(
-                name, new Coordinates(35, 139), SpotType.BREAKWATER, 90, memo, comparisonTarget, tideStationCode);
+                name,
+                new Coordinates(35, 139),
+                SpotType.BREAKWATER,
+                List.of(90),
+                memo,
+                comparisonTarget,
+                tideStationCode);
     }
 
     private static Spot spot(String name) {
@@ -237,7 +243,15 @@ class ManageSpotsServiceTest {
     void 長すぎる名前でも例外にせず使われているかだけを判定する() {
         String tooLong = "あ".repeat(51);
         repository.with(Spot.restore(
-                SpotId.generate().value(), tooLong, 35, 139, SpotType.BREAKWATER.name(), 90, null, false, null));
+                SpotId.generate().value(),
+                tooLong,
+                35,
+                139,
+                SpotType.BREAKWATER.name(),
+                List.of(90),
+                null,
+                false,
+                null));
 
         assertThat(service.isNameAvailable(tooLong, null)).isFalse();
         assertThat(service.isNameAvailable("い".repeat(51), null)).isTrue();

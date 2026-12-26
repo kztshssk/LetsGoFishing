@@ -11,7 +11,9 @@ import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.domain.Spot;
 import com.letsgofishing.spots.domain.SpotName;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +28,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 釣り場の永続化アダプタを、Flyway で作った PostgreSQL 17 に対して確かめる（要件 2.2、4.6、8.5）。
+ * 釣り場の永続化アダプタを、Flyway で作った PostgreSQL 17 に対して確かめる（要件 2.2、3.16、3.17、4.6、7.1、8.5、8.6）。
+ *
+ * <p>コンテキストが起動すること自体が、配列の列を含めて {@code ddl-auto=validate} が通ることの確認になる。
  *
  * <p>本番と同じく、アダプタの呼び出しごとに別のトランザクション（と永続化コンテキスト）で動かすため、テストのトランザクションは使わない。
  */
@@ -86,11 +90,67 @@ class SpotPersistenceAdapterTest {
         adapter.save(original);
 
         Spot revised = original.revise(
-                new SpotDraft("城ヶ島の磯", new Coordinates(34.5, 135.25), SpotType.ROCKY, 359, null, false, null));
+                new SpotDraft("城ヶ島の磯", new Coordinates(34.5, 135.25), SpotType.ROCKY, List.of(359), null, false, null));
         adapter.save(revised);
 
         assertThat(adapter.findById(original.id())).contains(revised);
         assertThat(adapter.findAll()).hasSize(1);
+    }
+
+    @Test
+    void 方位を4つ持つ釣り場を保存すると値の小さい順に読み出せ古い列には最も小さい方位が入る() {
+        Spot spot = spot("城ヶ島の堤防", List.of(270, 0, 135, 90));
+
+        adapter.save(spot);
+
+        Spot loaded = adapter.findById(spot.id()).orElseThrow();
+        assertThat(loaded).isEqualTo(spot);
+        assertThat(loaded.seawardBearings().degrees()).containsExactly(0, 90, 135, 270);
+        assertThat(storedBearings(spot.id())).containsExactly(0, 90, 135, 270);
+        assertThat(storedOldBearing(spot.id())).isZero();
+    }
+
+    @Test
+    void 上書きで方位の数を変えられる() {
+        Spot original = spot("城ヶ島の堤防", List.of(45, 90, 180, 315));
+        adapter.save(original);
+
+        Spot fewer = original.revise(draft("城ヶ島の堤防", List.of(200)));
+        adapter.save(fewer);
+        assertThat(adapter.findById(original.id())).contains(fewer);
+        assertThat(storedBearings(original.id())).containsExactly(200);
+        assertThat(storedOldBearing(original.id())).isEqualTo(200);
+
+        Spot more = fewer.revise(draft("城ヶ島の堤防", List.of(350, 10)));
+        adapter.save(more);
+        assertThat(adapter.findById(original.id())
+                        .orElseThrow()
+                        .seawardBearings()
+                        .degrees())
+                .containsExactly(10, 350);
+        assertThat(storedBearings(original.id())).containsExactly(10, 350);
+        assertThat(storedOldBearing(original.id())).isEqualTo(10);
+    }
+
+    @Test
+    void 方位は新しい列だけから読み古い列の値は使わない() {
+        UUID id = UUID.randomUUID();
+        // 両方の列を書く INSERT ではトリガーが新しい列を上書きしない（V5）
+        jdbcTemplate.update(
+                "INSERT INTO spot (id, name, latitude, longitude, spot_type, seaward_bearing_deg,"
+                        + " seaward_bearings_deg, comparison_target) VALUES (?, ?, ?, ?, ?, ?, ?::smallint[], ?)",
+                id,
+                "城ヶ島の磯",
+                35.1,
+                139.6,
+                "ROCKY",
+                5,
+                "{90,270}",
+                true);
+
+        Spot loaded = adapter.findById(new SpotId(id)).orElseThrow();
+
+        assertThat(loaded.seawardBearings().degrees()).containsExactly(90, 270);
     }
 
     @Test
@@ -167,7 +227,7 @@ class SpotPersistenceAdapterTest {
 
         assertThat(loaded.location()).isEqualTo(new Coordinates(21.3, -157.8));
         assertThat(loaded.type()).isEqualTo(SpotType.SURF);
-        assertThat(loaded.seawardBearing().valueDeg()).isZero();
+        assertThat(loaded.seawardBearings().degrees()).containsExactly(0);
         assertThat(loaded.memo()).isEqualTo(longMemo);
         assertThat(loaded.comparisonTarget()).isFalse();
         assertThat(loaded.tideStationCode()).isNotNull();
@@ -191,6 +251,35 @@ class SpotPersistenceAdapterTest {
         assertThat(adapter.findAll()).isEmpty();
     }
 
+    private List<Integer> storedBearings(SpotId id) {
+        Short[] degrees = jdbcTemplate.queryForObject(
+                "SELECT seaward_bearings_deg FROM spot WHERE id = ?",
+                (rs, rowNum) -> (Short[]) rs.getArray(1).getArray(),
+                id.value());
+        assertThat(degrees).isNotNull();
+        return Stream.of(degrees).map(Short::intValue).toList();
+    }
+
+    private @Nullable Integer storedOldBearing(SpotId id) {
+        return jdbcTemplate.queryForObject(
+                "SELECT seaward_bearing_deg FROM spot WHERE id = ?", Integer.class, id.value());
+    }
+
+    private static Spot spot(String name, List<Integer> seawardBearingsDeg) {
+        return Spot.register(SpotId.generate(), draft(name, seawardBearingsDeg));
+    }
+
+    private static SpotDraft draft(String name, List<Integer> seawardBearingsDeg) {
+        return new SpotDraft(
+                name,
+                new Coordinates(35.1234567, 139.6123456),
+                SpotType.BREAKWATER,
+                seawardBearingsDeg,
+                null,
+                true,
+                null);
+    }
+
     private static Spot spot(
             String name, @Nullable String memo, boolean comparisonTarget, @Nullable String tideStationCode) {
         return Spot.register(
@@ -199,7 +288,7 @@ class SpotPersistenceAdapterTest {
                         name,
                         new Coordinates(35.1234567, 139.6123456),
                         SpotType.BREAKWATER,
-                        180,
+                        List.of(180),
                         memo,
                         comparisonTarget,
                         tideStationCode));

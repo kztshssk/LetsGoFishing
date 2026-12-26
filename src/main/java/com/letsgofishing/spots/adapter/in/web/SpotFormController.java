@@ -3,14 +3,18 @@ package com.letsgofishing.spots.adapter.in.web;
 import com.letsgofishing.spots.DuplicateSpotNameException;
 import com.letsgofishing.spots.FindSpotsUseCase;
 import com.letsgofishing.spots.ManageSpotsUseCase;
+import com.letsgofishing.spots.SpotConstraints;
 import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotNotFoundException;
 import com.letsgofishing.spots.SpotStorageException;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.SpotView;
-import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Validator;
 import java.beans.PropertyEditorSupport;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.DataBinder;
+import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
@@ -51,14 +57,19 @@ class SpotFormController {
 
     private static final String LIST_PATH = "/spots";
 
+    /** 添字付きの方位の欄の名前（{@code seawardBearingsDeg[i]}）。添字は int に収まる桁数（9 桁）まで。 */
+    private static final Pattern BEARING_FIELD = Pattern.compile("seawardBearingsDeg\\[(\\d{1,9})]");
+
     private static final Logger log = LoggerFactory.getLogger(SpotFormController.class);
 
     private final FindSpotsUseCase findSpots;
     private final ManageSpotsUseCase manageSpots;
+    private final SpringValidatorAdapter validator;
 
-    SpotFormController(FindSpotsUseCase findSpots, ManageSpotsUseCase manageSpots) {
+    SpotFormController(FindSpotsUseCase findSpots, ManageSpotsUseCase manageSpots, Validator validator) {
         this.findSpots = findSpots;
         this.manageSpots = manageSpots;
+        this.validator = new SpringValidatorAdapter(validator);
     }
 
     /**
@@ -66,11 +77,41 @@ class SpotFormController {
      *
      * <p>{@code StringTrimmerEditor} は {@link String#trim()} で除くため全角スペースが残る。ドメインの {@code SpotName}・{@code
      * TideStationCode} と同じ空白の定義にそろえる（research.md「前後の空白は String.strip() で除く」）。メモは入力のまま受け取る。
+     *
+     * <p>方位の欄の添字が数でないか、データバインドがリストを伸ばせる上限（256）以上の要求（{@code seawardBearingsDeg[x]} など）は画面から送れない形なので、
+     * データバインドの前に {@link MalformedBearingFieldException} にし、{@link SpotWebExceptionHandler} が 400 にする（データバインドに任せると
+     * {@link NumberFormatException} や {@code InvalidPropertyException} になり、共通のハンドラで 500 になる）。
      */
     @InitBinder(FORM_ATTRIBUTE)
-    void initBinder(WebDataBinder binder) {
+    void initBinder(WebDataBinder binder, HttpServletRequest request) {
+        rejectMalformedBearingFields(request);
         binder.registerCustomEditor(String.class, "name", new StrippingEditor());
         binder.registerCustomEditor(String.class, "tideStationCode", new StrippingEditor());
+    }
+
+    private static void rejectMalformedBearingFields(HttpServletRequest request) {
+        for (String name : request.getParameterMap().keySet()) {
+            if (!name.startsWith("seawardBearingsDeg[")) {
+                continue;
+            }
+            Matcher matcher = BEARING_FIELD.matcher(name);
+            if (!matcher.matches()
+                    || Integer.parseInt(matcher.group(1)) >= DataBinder.DEFAULT_AUTO_GROW_COLLECTION_LIMIT) {
+                throw new MalformedBearingFieldException(name);
+            }
+        }
+    }
+
+    /** 方位の欄を足すときの既定値。画面が方位のまとまりの data-* に書く（要件 3.7、3.8）。 */
+    @ModelAttribute("defaultBearingDeg")
+    int defaultBearingDeg() {
+        return SpotConstraints.DEFAULT_BEARING_DEG;
+    }
+
+    /** 方位の欄の上限の数。画面が方位のまとまりの data-* に書く（要件 3.9）。 */
+    @ModelAttribute("maxBearingCount")
+    int maxBearingCount() {
+        return SpotConstraints.BEARINGS_MAX_COUNT;
     }
 
     /** 種別の選択肢。表示は日本語の表記、送る値は列挙の名前にする（要件 1.4）。 */
@@ -94,7 +135,7 @@ class SpotFormController {
     }
 
     @PostMapping("/spots")
-    ModelAndView register(@Valid @ModelAttribute(FORM_ATTRIBUTE) SpotForm form, BindingResult bindingResult) {
+    ModelAndView register(@ModelAttribute(FORM_ATTRIBUTE) SpotForm form, BindingResult bindingResult) {
         if (hasInputErrors(form, bindingResult, null)) {
             return rejectInput();
         }
@@ -111,7 +152,7 @@ class SpotFormController {
     @PostMapping("/spots/{id}")
     ModelAndView revise(
             @PathVariable UUID id,
-            @Valid @ModelAttribute(FORM_ATTRIBUTE) SpotForm form,
+            @ModelAttribute(FORM_ATTRIBUTE) SpotForm form,
             BindingResult bindingResult,
             Model model) {
         SpotId spotId = new SpotId(id);
@@ -135,11 +176,17 @@ class SpotFormController {
     }
 
     /**
-     * 入力の誤りがあれば、名前の重複も問い合わせて名前欄のエラーに加え、true を返す。
+     * フォームを検証し、入力の誤りがあれば、名前の重複も問い合わせて名前欄のエラーに加え、true を返す。
+     *
+     * <p>Bean Validation は {@code @Valid} に任せず、方位のリストの末尾を埋めてからここで行う。埋める前に検証すると、唯一の方位が整数でないとき
+     * （{@code ["abc"]}）にリストが空のまま検証され、その欄のエラーに加えて「方位を1つ以上」のエラーも出てしまう（要件 2.11）。型の不一致で埋めた
+     * {@code null} の欄には、要素の {@code @NotNull} のエラーを重ねない（データバインドのエラーがある欄は検証のエラーを加えない）。
      *
      * <p>入力の誤りがないときの重複は、保存のときにユースケースが {@code DuplicateSpotNameException} で知らせる（design.md「登録と編集の保存」）。
      */
     private boolean hasInputErrors(SpotForm form, BindingResult bindingResult, @Nullable SpotId excluding) {
+        padBearingsToErrorFields(form, bindingResult);
+        validator.validate(form, bindingResult);
         if (!bindingResult.hasErrors()) {
             return false;
         }
@@ -148,6 +195,22 @@ class SpotFormController {
             bindingResult.rejectValue("name", "spots.name.duplicate");
         }
         return true;
+    }
+
+    /**
+     * 方位の欄の型の不一致の最大の添字まで、方位のリストの末尾を null で埋める（要件 2.6、2.9）。
+     *
+     * <p>データバインドは添字付きの欄の値を型に変換してからリストを伸ばすので、末尾の欄の型の不一致（例: {@code [90, "abc"]}）ではリストが伸びず、
+     * 再表示でその欄が消える。埋めた欄は {@code th:field} がエラーの拒否値（入力した値）で描く。添字はデータバインドの上限（256）の内側にある。
+     */
+    private static void padBearingsToErrorFields(SpotForm form, BindingResult bindingResult) {
+        int size = bindingResult.getFieldErrors().stream()
+                .map(error -> BEARING_FIELD.matcher(error.getField()))
+                .filter(Matcher::matches)
+                .mapToInt(matcher -> Integer.parseInt(matcher.group(1)) + 1)
+                .max()
+                .orElse(0);
+        form.padSeawardBearingsDeg(size);
     }
 
     private static ModelAndView rejectInput() {

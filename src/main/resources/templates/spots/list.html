@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--/*
   釣り場の一覧と地図（要件 4.1、4.4、4.5、6.1〜6.3）。
+  - 方位の列は、釣り場が持つすべての方位を値の小さい順に「・」でつなぐ（例: 90°・270°）
   - 地図の要素の data-spots に、マーカーの情報（SpotMapMarker の JSON）を入れる。th:data-spots で HTML のエスケープを効かせる
   - 比較対象の欄は spots/fragments/comparison-toggle の部品で、切り替えの応答（部分 HTML）がその欄だけを置き換える（要件 4.5）
   - 各行に削除の操作（spots/fragments/delete-button）を置く。確認ダイアログで同意したときだけ送る（要件 6.1〜6.3）
@@ -37,7 +38,8 @@
         <tr th:each="spot : ${spots}">
             <td><a th:href="@{/spots/{id}/edit(id=${spot.id().value()})}" th:text="${spot.name()}">釣り場の名前</a></td>
             <td th:text="${spot.type().label()}">堤防</td>
-            <td th:text="#{spots.list.bearing(${spot.seawardBearingDeg()})}">180°</td>
+            <!--/* 方位は値の小さい順のすべてを {0}° の文言で出し、「・」でつなぐ（例: 90°・270°。要件 4.1） */-->
+            <td><th:block th:each="deg, stat : ${spot.seawardBearingsDeg()}"><th:block th:unless="${stat.first}">・</th:block><th:block th:text="#{spots.list.bearing(${deg})}">180°</th:block></th:block></td>
             <td><div th:replace="~{spots/fragments/comparison-toggle :: toggle}"></div></td>
             <td class="tide-station-code" th:text="${spot.tideStationCode()}"></td>
             <td><button th:replace="~{spots/fragments/delete-button :: delete-button(spotId=${spot.id().value()}, spotName=${spot.name()})}"></button></td>

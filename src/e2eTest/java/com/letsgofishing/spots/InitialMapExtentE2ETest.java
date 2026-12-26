@@ -103,7 +103,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         String name = "E2E の堤防 現在地なし";
         page.locator("#name").fill(name);
         page.locator("#type").selectOption("BREAKWATER");
-        page.locator("#seawardBearingDeg").fill("90");
+        page.locator("#seawardBearingsDeg0").fill("90");
         page.locator("#spot-form button[type=submit]").click();
         page.waitForURL(Pattern.compile(".*/spots$"));
         PlaywrightAssertions.assertThat(
@@ -183,8 +183,8 @@ class InitialMapExtentE2ETest extends E2ETestBase {
 
     @Test
     void 釣り場が1件以上の一覧と編集の画面では現在地を求めず状態の属性も付かない() {
-        SpotId id = manageSpots.register(
-                new SpotDraft("E2E の磯 初期範囲", new Coordinates(33.6, 130.4), SpotType.ROCKY, 270, null, true, null));
+        SpotId id = manageSpots.register(new SpotDraft(
+                "E2E の磯 初期範囲", new Coordinates(33.6, 130.4), SpotType.ROCKY, List.of(270), null, true, null));
         holdGeolocation();
         preparePage();
 

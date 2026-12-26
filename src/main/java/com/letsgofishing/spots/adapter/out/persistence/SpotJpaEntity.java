@@ -5,6 +5,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,9 +35,17 @@ class SpotJpaEntity {
     @Column(name = "spot_type", nullable = false, length = 20)
     private String spotType;
 
-    /** 列が smallint なので short で持つ（ddl-auto=validate で型を照合する）。 */
+    /**
+     * 改訂前の方位の列。読み出しには使わず、旧バージョンのタスクが読めるように最も小さい方位を書く（V5__add_spot_seaward_bearings.sql）。
+     * 列が smallint なので short で持つ（ddl-auto=validate で型を照合する）。
+     */
     @Column(name = "seaward_bearing_deg", nullable = false)
     private short seawardBearingDeg;
+
+    /** 方位の並び（値の小さい順）。列が smallint[] なので short[] で持つ（V5__add_spot_seaward_bearings.sql）。 */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "seaward_bearings_deg", nullable = false)
+    private short[] seawardBearingsDeg;
 
     @Column(name = "memo", length = 1000)
     private @Nullable String memo;
@@ -56,6 +66,7 @@ class SpotJpaEntity {
             double longitude,
             String spotType,
             short seawardBearingDeg,
+            short[] seawardBearingsDeg,
             @Nullable String memo,
             boolean comparisonTarget,
             @Nullable String tideStationCode) {
@@ -65,6 +76,7 @@ class SpotJpaEntity {
         this.longitude = longitude;
         this.spotType = spotType;
         this.seawardBearingDeg = seawardBearingDeg;
+        this.seawardBearingsDeg = seawardBearingsDeg.clone();
         this.memo = memo;
         this.comparisonTarget = comparisonTarget;
         this.tideStationCode = tideStationCode;
@@ -92,6 +104,10 @@ class SpotJpaEntity {
 
     short getSeawardBearingDeg() {
         return seawardBearingDeg;
+    }
+
+    short[] getSeawardBearingsDeg() {
+        return seawardBearingsDeg.clone();
     }
 
     @Nullable

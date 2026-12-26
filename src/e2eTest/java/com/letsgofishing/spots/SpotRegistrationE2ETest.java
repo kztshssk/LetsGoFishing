@@ -75,35 +75,37 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "false");
         pickButton.click();
         PlaywrightAssertions.assertThat(page.locator("#bearing-pick-guidance")).isVisible();
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "false");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "");
         PlaywrightAssertions.assertThat(bearing).hasValue("45");
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", "");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "");
 
         // 位置を指定すると、案内が消え、入力済みの方位の矢印が描かれる
         map.click();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "true");
         PlaywrightAssertions.assertThat(page.locator("#bearing-pick-guidance")).isHidden();
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", "45");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "45");
 
         // 数値の入力で矢印の角度が変わり、0〜359 の整数でなければ矢印は消える（要件 3.3）
         bearing.fill("90");
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", "90");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "90");
         bearing.fill("400");
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", "");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "");
 
         String placedLatitude = latitude.inputValue();
         String placedLongitude = longitude.inputValue();
 
         // 方位指定のモードで、位置の真南の地点をクリックすると 180 前後が入り、モードを抜ける（要件 3.4）
         pickButton.click();
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "true");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "0");
+        PlaywrightAssertions.assertThat(pickButton).hasAttribute("aria-pressed", "true");
         Position marker = markerPositionInMap();
         map.click(new Locator.ClickOptions().setPosition(marker.x, marker.y + 150));
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "false");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "");
+        PlaywrightAssertions.assertThat(pickButton).hasAttribute("aria-pressed", "false");
         PlaywrightAssertions.assertThat(bearing).not().hasValue("400");
         int picked = Integer.parseInt(bearing.inputValue());
         assertThat(picked).isBetween(175, 185);
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", String.valueOf(picked));
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", String.valueOf(picked));
 
         // 方位の指定では位置は動かない
         PlaywrightAssertions.assertThat(latitude).hasValue(placedLatitude);
@@ -120,7 +122,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         map.click();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "true");
         bearing.fill("135");
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", "135");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "135");
         double enteredLatitude = Double.parseDouble(latitude.inputValue());
         double enteredLongitude = Double.parseDouble(longitude.inputValue());
 
@@ -135,7 +137,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         assertThat(page.url()).endsWith("/spots");
         waitForFormMap();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "true");
-        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-deg", "135");
+        PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "135");
         PlaywrightAssertions.assertThat(markerIcon()).isVisible();
         PlaywrightAssertions.assertThat(bearing).hasValue("135");
         assertThat(Double.parseDouble(latitude.inputValue())).isEqualTo(enteredLatitude);
@@ -151,13 +153,13 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(page.locator("#bearing-pick-guidance")).isHidden();
     }
 
-    /** フォームの地図の初期化が終わるのを待つ。方位指定のボタンは初期化の最後に表示される。 */
+    /** フォームの地図の初期化が終わるのを待つ。方位 1 の地図での指定のボタンは、スクリプトが動くと表示される。 */
     private void waitForFormMap() {
         map = page.locator("#spot-form-map[data-map-ready=\"true\"]");
         latitude = page.locator("#latitude");
         longitude = page.locator("#longitude");
-        bearing = page.locator("#seawardBearingDeg");
-        pickButton = page.locator("#bearing-pick");
+        bearing = page.locator("#seawardBearingsDeg0");
+        pickButton = page.locator("[data-bearing-pick][aria-label=\"方位 1 を地図で指定\"]");
         PlaywrightAssertions.assertThat(pickButton).isVisible();
         map.scrollIntoViewIfNeeded();
     }

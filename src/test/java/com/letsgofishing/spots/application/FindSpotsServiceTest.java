@@ -21,7 +21,14 @@ class FindSpotsServiceTest {
     private static Spot spot(String name, boolean comparisonTarget) {
         return Spot.register(
                 SpotId.generate(),
-                new SpotDraft(name, new Coordinates(35, 139), SpotType.BREAKWATER, 90, null, comparisonTarget, null));
+                new SpotDraft(
+                        name,
+                        new Coordinates(35, 139),
+                        SpotType.BREAKWATER,
+                        List.of(90),
+                        null,
+                        comparisonTarget,
+                        null));
     }
 
     private static List<String> namesOf(List<SpotView> views) {

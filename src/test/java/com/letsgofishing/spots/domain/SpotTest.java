@@ -2,12 +2,14 @@ package com.letsgofishing.spots.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.letsgofishing.core.Coordinates;
 import com.letsgofishing.spots.SpotDraft;
 import com.letsgofishing.spots.SpotId;
 import com.letsgofishing.spots.SpotType;
 import com.letsgofishing.spots.SpotView;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +23,8 @@ class SpotTest {
 
     private static SpotDraft draft(
             String name, double latitude, double longitude, @Nullable String memo, @Nullable String tideCode) {
-        return new SpotDraft(name, new Coordinates(latitude, longitude), SpotType.BREAKWATER, 90, memo, true, tideCode);
+        return new SpotDraft(
+                name, new Coordinates(latitude, longitude), SpotType.BREAKWATER, List.of(90), memo, true, tideCode);
     }
 
     private static SpotDraft validDraft() {
@@ -36,7 +39,7 @@ class SpotTest {
         assertThat(spot.name().value()).isEqualTo("城ヶ島");
         assertThat(spot.location()).isEqualTo(new Coordinates(35.13, 139.61));
         assertThat(spot.type()).isEqualTo(SpotType.BREAKWATER);
-        assertThat(spot.seawardBearing().valueDeg()).isEqualTo(90);
+        assertThat(spot.seawardBearings().degrees()).containsExactly(90);
         assertThat(spot.memo()).isEqualTo("足場が良い");
         assertThat(spot.comparisonTarget()).isTrue();
         assertThat(spot.tideStationCode()).isEqualTo(TideStationCode.of("AB"));
@@ -102,7 +105,7 @@ class SpotTest {
 
     @Test
     void 登録では範囲外の方位を拒否する() {
-        SpotDraft draft = new SpotDraft("釣り場", new Coordinates(35, 139), SpotType.SURF, 360, null, true, null);
+        SpotDraft draft = new SpotDraft("釣り場", new Coordinates(35, 139), SpotType.SURF, List.of(360), null, true, null);
 
         assertThatIllegalArgumentException().isThrownBy(() -> Spot.register(ID, draft));
     }
@@ -111,7 +114,7 @@ class SpotTest {
     void 編集では識別子を保ち内容を置き換える() {
         Spot spot = Spot.register(ID, validDraft());
         SpotDraft changed =
-                new SpotDraft("剱崎 ", new Coordinates(35.14, 139.68), SpotType.ROCKY, 200, null, false, null);
+                new SpotDraft("剱崎 ", new Coordinates(35.14, 139.68), SpotType.ROCKY, List.of(200), null, false, null);
 
         Spot revised = spot.revise(changed);
 
@@ -119,7 +122,7 @@ class SpotTest {
         assertThat(revised.name().value()).isEqualTo("剱崎");
         assertThat(revised.location()).isEqualTo(new Coordinates(35.14, 139.68));
         assertThat(revised.type()).isEqualTo(SpotType.ROCKY);
-        assertThat(revised.seawardBearing().valueDeg()).isEqualTo(200);
+        assertThat(revised.seawardBearings().degrees()).containsExactly(200);
         assertThat(revised.memo()).isNull();
         assertThat(revised.comparisonTarget()).isFalse();
         assertThat(revised.tideStationCode()).isNull();
@@ -138,7 +141,7 @@ class SpotTest {
     void 復元では日本周辺の範囲外と1001文字のメモも読める() {
         String memo = "あ".repeat(1001);
 
-        Spot spot = Spot.restore(ID.value(), "ハワイ", 21.3, -157.8, "SURF", 270, memo, false, null);
+        Spot spot = Spot.restore(ID.value(), "ハワイ", 21.3, -157.8, "SURF", List.of(270), memo, false, null);
 
         assertThat(spot.location()).isEqualTo(new Coordinates(21.3, -157.8));
         assertThat(spot.memo()).isEqualTo(memo);
@@ -149,12 +152,12 @@ class SpotTest {
 
     @Test
     void 復元では保存された値をそのまま使う() {
-        Spot spot = Spot.restore(ID.value(), "城ヶ島", 35.13, 139.61, "ROCKY", 0, null, true, "TK");
+        Spot spot = Spot.restore(ID.value(), "城ヶ島", 35.13, 139.61, "ROCKY", List.of(0), null, true, "TK");
 
         assertThat(spot.id()).isEqualTo(ID);
         assertThat(spot.name().value()).isEqualTo("城ヶ島");
         assertThat(spot.type()).isEqualTo(SpotType.ROCKY);
-        assertThat(spot.seawardBearing().valueDeg()).isZero();
+        assertThat(spot.seawardBearings().degrees()).containsExactly(0);
         assertThat(spot.memo()).isNull();
         assertThat(spot.tideStationCode()).isEqualTo(TideStationCode.restore("TK"));
     }
@@ -162,20 +165,20 @@ class SpotTest {
     @Test
     void 復元でも構造上の制約は検査する() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> Spot.restore(ID.value(), " ", 35, 139, "ROCKY", 0, null, true, null));
+                .isThrownBy(() -> Spot.restore(ID.value(), " ", 35, 139, "ROCKY", List.of(0), null, true, null));
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 91, 139, "ROCKY", 0, null, true, null));
+                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 91, 139, "ROCKY", List.of(0), null, true, null));
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "ROCKY", 360, null, true, null));
+                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "ROCKY", List.of(360), null, true, null));
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "ROCKY", 0, null, true, "tk"));
+                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "ROCKY", List.of(0), null, true, "tk"));
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "UNKNOWN", 0, null, true, null));
+                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "UNKNOWN", List.of(0), null, true, null));
     }
 
     @Test
     void 比較対象の切り替えは業務ルールを再検査しない() {
-        Spot outOfJapan = Spot.restore(ID.value(), "ハワイ", 21.3, -157.8, "SURF", 270, null, true, null);
+        Spot outOfJapan = Spot.restore(ID.value(), "ハワイ", 21.3, -157.8, "SURF", List.of(270), null, true, null);
 
         Spot toggled = outOfJapan.withComparisonTarget(false);
 
@@ -185,7 +188,7 @@ class SpotTest {
                         outOfJapan.name(),
                         outOfJapan.location(),
                         outOfJapan.type(),
-                        outOfJapan.seawardBearing(),
+                        outOfJapan.seawardBearings(),
                         outOfJapan.memo(),
                         false,
                         outOfJapan.tideStationCode()));
@@ -199,7 +202,14 @@ class SpotTest {
 
         assertThat(view)
                 .isEqualTo(new SpotView(
-                        ID, "城ヶ島", new Coordinates(35.13, 139.61), SpotType.BREAKWATER, 90, "足場が良い", true, "AB"));
+                        ID,
+                        "城ヶ島",
+                        new Coordinates(35.13, 139.61),
+                        SpotType.BREAKWATER,
+                        List.of(90),
+                        "足場が良い",
+                        true,
+                        "AB"));
     }
 
     @Test
@@ -208,5 +218,63 @@ class SpotTest {
 
         assertThat(view.tideStationCode()).isNull();
         assertThat(view.memo()).isNull();
+    }
+
+    @Test
+    void 登録では方位の並びを値の小さい順にして受け取る() {
+        SpotDraft draft = new SpotDraft(
+                "釣り場", new Coordinates(35, 139), SpotType.BREAKWATER, List.of(270, 90, 180), null, true, null);
+
+        Spot spot = Spot.register(ID, draft);
+
+        assertThat(spot.seawardBearings().degrees()).containsExactly(90, 180, 270);
+    }
+
+    @Test
+    void 登録では方位の数と重複の制約に違反する並びを拒否する() {
+        assertThatIllegalArgumentException().isThrownBy(() -> Spot.register(ID, bearingsDraft(List.of())));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Spot.register(ID, bearingsDraft(List.of(0, 90, 180, 270, 300))));
+        assertThatIllegalArgumentException().isThrownBy(() -> Spot.register(ID, bearingsDraft(List.of(90, 90))));
+    }
+
+    @Test
+    void 編集では方位の並びを置き換える() {
+        Spot spot = Spot.register(ID, bearingsDraft(List.of(90, 270)));
+
+        Spot revised = spot.revise(bearingsDraft(List.of(315, 45, 135, 225)));
+
+        assertThat(revised.seawardBearings().degrees()).containsExactly(45, 135, 225, 315);
+    }
+
+    @Test
+    void 復元では方位の並びを値の小さい順にして受け取る() {
+        Spot spot = Spot.restore(ID.value(), "城ヶ島", 35.13, 139.61, "ROCKY", List.of(270, 90), null, true, null);
+
+        assertThat(spot.seawardBearings().degrees()).containsExactly(90, 270);
+    }
+
+    @Test
+    void 復元でも方位の数と重複の制約は検査する() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "ROCKY", List.of(), null, true, null));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Spot.restore(
+                        ID.value(), "釣り場", 35, 139, "ROCKY", List.of(0, 90, 180, 270, 300), null, true, null));
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Spot.restore(ID.value(), "釣り場", 35, 139, "ROCKY", List.of(90, 90), null, true, null));
+    }
+
+    @Test
+    void 読み取り結果の方位は値の小さい順の並びで変更できない() {
+        SpotView view = Spot.register(ID, bearingsDraft(List.of(270, 85, 95))).toView();
+
+        assertThat(view.seawardBearingsDeg()).containsExactly(85, 95, 270);
+        assertThatThrownBy(() -> view.seawardBearingsDeg().add(0)).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    private static SpotDraft bearingsDraft(List<Integer> seawardBearingsDeg) {
+        return new SpotDraft(
+                "釣り場", new Coordinates(35, 139), SpotType.BREAKWATER, seawardBearingsDeg, null, true, null);
     }
 }

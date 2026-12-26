@@ -40,12 +40,12 @@ class SpotListE2ETest extends E2ETestBase {
 
     @BeforeEach
     void registerSpots() {
-        hokkaidoId = manageSpots.register(
-                new SpotDraft(HOKKAIDO, new Coordinates(43.0, 141.3), SpotType.BREAKWATER, 0, null, true, null));
+        hokkaidoId = manageSpots.register(new SpotDraft(
+                HOKKAIDO, new Coordinates(43.0, 141.3), SpotType.BREAKWATER, List.of(0), null, true, null));
         kantoId = manageSpots.register(
-                new SpotDraft(KANTO, new Coordinates(35.3, 139.6), SpotType.SURF, 180, null, true, null));
+                new SpotDraft(KANTO, new Coordinates(35.3, 139.6), SpotType.SURF, List.of(180), null, true, null));
         manageSpots.register(
-                new SpotDraft(KYUSHU, new Coordinates(33.6, 130.4), SpotType.ROCKY, 270, null, false, null));
+                new SpotDraft(KYUSHU, new Coordinates(33.6, 130.4), SpotType.ROCKY, List.of(270), null, false, null));
     }
 
     @Test
