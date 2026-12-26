@@ -8,6 +8,8 @@
 
 **影響**: `conditions` モジュールと、その保存領域（予報のキャッシュ、潮位表のキャッシュ、観測地点マスタの 3 つの表）を新しく作る。spot-registry が用意した `core` の共有の値（`Coordinates`、`BusinessException`、`AppTime`、`Clock`）を使い、`core` と `spots` は変更しない。画面は持たない。
 
+**改訂（2026-12-25、気温の追加）**: 各時刻の気温（℃）を、気象予報の同じ呼び出しで取って返す（要件 2.1、2.4、2.5）。公開 API の `HourlyConditions` に `temperatureC` を足し、形式の版を `"2"` に上げる。体感温度は求めない（spot-comparison が求める）。変える場所は「ファイル構成の計画」の「気温の追加で変えるファイル」にまとめる。
+
 ### 目標
 - 要件 1〜10 のとおりに、条件データを 1 つの結果として返す
 - 外部ソースの障害時も、要求全体を失敗させずに取得状態を返す（要件 8）
@@ -35,6 +37,7 @@
 - 出典フッターの描画（spot-registry の共通レイアウトが常に出す）。本機能は出典の情報を結果に含めるだけ
 - 条件データの表示と採点（spot-comparison）
 - `core` と `spots` の変更
+- spot-comparison のコードの変更。ただし気温の追加では、公開 API の `HourlyConditions` の引数が増えるので、spot-comparison のテストの中でこの record を作る箇所だけは引数を足す（振る舞いは変えない。気温の使い方は spot-comparison の改訂が決める）
 
 ### 許可する依存
 - `conditions` → `core`（`@ApplicationModule(allowedDependencies = "core")`）。`spots` には依存しない
@@ -43,7 +46,7 @@
 - 外部: Open-Meteo の気象予報（`api.open-meteo.com`）、海洋予報（`marine-api.open-meteo.com`）、気象庁の潮位表（`www.data.jma.go.jp`）
 
 ### 再検証が必要になる変更
-- `MarineConditions` とそれを構成する型の形、`schemaVersion`、単位、値なしの表し方を変えるとき — spot-comparison（結果形式の版を上げる。下流がまだ使っていない型の改名では上げない。research.md の #22 の判断）
+- `MarineConditions` とそれを構成する型の形、`schemaVersion`、単位、値なしの表し方を変えるとき — spot-comparison（結果形式の版を上げる。下流がまだ使っていない型の改名では上げない。research.md の #22 の判断）。気温の追加（版 `"2"`）はこれに当たり、spot-comparison の改訂（roadmap の Existing Spec Updates）で受ける
 - `SourceStatus`・`SourceProblem`・`TideSource`・`TideDatum` の値を増減するとき — spot-comparison の表示
 - 出典の情報（`Attribution`）を変えるとき — spot-comparison と、spot-registry の共通フッターの文言
 - 潮回りの対応表を変えるとき — `docs/architecture/conditions-data-format.md` と spot-comparison の採点
@@ -235,6 +238,37 @@ docs/operations/tide-stations.md             # 人向け: 観測地点マスタ�
 - `docs/architecture/generated/` — `./gradlew architectureDocs` で生成し直す（ADR-0018）
 - `.kiro/steering/tech.md` — 天文計算のライブラリ（commons-suncalc）を記す
 
+### 気温の追加で変えるファイル（2026-12-25 の改訂）
+
+新しいファイルは作らない。気温は風・降水と同じ気象のソースの値なので、気象予報の取得・保存・欠損・取得状態の仕組みをそのまま通す（要件 2.4）。
+
+| ファイル | 変えること | 要件 |
+|---|---|---|
+| `conditions/HourlyConditions.java` | `@Nullable Double temperatureC` を `weatherCode` の後（気象の値の最後）に足す | 2.1、2.3 |
+| `conditions/MarineConditions.java` | `SCHEMA_VERSION` を `"2"` にする | 10.1 |
+| `conditions/domain/WeatherSeries.java` | `Hour` に `@Nullable Double temperatureC` を `weatherCode` の後に足す | 2.1、2.3 |
+| `conditions/domain/ConditionsAssembler.java` | 気象の系列の `temperatureC` を、その時刻の `HourlyConditions` にそのまま写す（換算・丸め・導出をしない） | 2.1、2.5 |
+| `conditions/adapter/out/external/OpenMeteoWeatherClient.java` | `hourly` に `temperature_2m` を足し、ほかの変数と同じく必須・同じ長さとして読む | 2.1、2.2、8.5 |
+| `conditions/adapter/out/external/OpenMeteoResponses.java` | `WeatherHourly` に `@JsonProperty("temperature_2m")` の配列を足す | 2.1 |
+| `src/test/resources/conditions/open-meteo-forecast.json`、同じ場所の `README.md` | 見本を `temperature_2m` を含む URL で取り直す（下の「見本の取り直し」） | 10.4 |
+| 公開 API の `HourlyConditions` を作るテスト（`ConditionsRecordsTest`、spot-comparison の `ConditionsSourceAdapterTest`、`ComparisonE2ETest`） | 引数を 1 つ足す（値は `null` か任意の値。振る舞いは変えない） | – |
+| `docs/architecture/conditions-data-format.md` | 版を `"2"` にし、時間別の表に `temperatureC` を足す。版ごとの変更の記録を足す | 10.1、10.2 |
+| `docs/glossary/conditions.yaml`（と生成する `conditions.md`、`README.md`） | 用語「気温」を足す（下の表）。コードを作るタスクで書く（用語集の検査がコード上の場所の実在を確かめるため） | – |
+| `.kiro/steering/naming.md` | 単位の接尾辞に `C` = ℃ を足す | – |
+
+**用語集に足す用語**
+
+| ja | en | definition | kind | exposure | code |
+|---|---|---|---|---|---|
+| 気温 | `temperatureC` | 1 時間ごとの地上 2 m の気温（℃） | concept | internal | `java:com.letsgofishing.conditions.HourlyConditions#temperatureC`、`java:com.letsgofishing.conditions.domain.WeatherSeries.Hour#temperatureC` |
+
+- 体感温度の用語は spot-comparison のコンテキストに置く（本機能は求めない、要件 2.5）
+
+**見本の取り直し**
+- 見本（`open-meteo-forecast.json`）は手で書き換えない約束なので、`temperature_2m` を足した URL で取り直す。地点（`34.92, 139.83`）と期間（`start_date=2026-12-15`、`end_date=2026-12-18`）は今の見本と同じにし、見本の日付に合わせて時計を固定しているテストを変えずに済むようにする
+- Forecast API は過去の日付の `start_date` を受け付ける（`past_days` と同じく過去 3 か月程度）が、値は最初に取ったときと変わりうる。見本の値そのものを期待しているテストがあれば、取り直した値に合わせる。過去の日付を受け付けなかったときは、取り直した日の 4 日分で見本を作り、テストの時計をその日に合わせる
+- 取り直した日時と、過去の日付で問い合わせたことを `README.md` に書く
+
 ## システムの流れ
 
 ### 条件データの要求
@@ -321,9 +355,11 @@ flowchart TB
 | 1.5 | 日本周辺の範囲外を拒否 | ConditionsQueryRule | `conditions.out-of-area` | 条件データの要求 |
 | 1.6 | 地点コードの形式 | ConditionsQueryRule | `conditions.invalid-station-code` | 条件データの要求 |
 | 1.7 | 釣り場を参照しない | ConditionsQuery、許可する依存 | `spots` への依存なし（Modulith） | – |
-| 2.1 | 風・降水・天気の各時刻の値 | OpenMeteoWeatherClient、HourlyConditions | `windSpeedMs` など | – |
-| 2.2 | 1 回の呼び出しにまとめる | OpenMeteoWeatherClient | `hourly` に全変数を指定 | – |
+| 2.1 | 風・降水・天気・気温の各時刻の値 | OpenMeteoWeatherClient、HourlyConditions | `windSpeedMs`、`temperatureC` など | – |
+| 2.2 | 1 回の呼び出しにまとめる | OpenMeteoWeatherClient | `hourly` に全変数（`temperature_2m` を含む）を指定 | – |
 | 2.3 | 値なしを 0 や番兵値で代用しない | WeatherSeries、HourlyConditions | `@Nullable Double` | – |
+| 2.4 | 気温を気象のソースの値として扱う | OpenMeteoWeatherClient、WeatherSeries、CachedForecastSource | 気象予報の系列の 1 項目。取得状態は `statuses.weather` | 予報の取得の方針 |
+| 2.5 | 気温から導く値を求めない | ConditionsAssembler | `temperatureC` をそのまま写す | – |
 | 3.1 | 波・うねりの各時刻の値 | OpenMeteoMarineClient、HourlyConditions | `waveHeightM` など | – |
 | 3.2 | 波の予報地点（格子点の座標と距離） | OpenMeteoMarineClient、GeoDistance、WaveForecastPoint | `WaveForecastPoint.gridPoint`、`distanceKm` | – |
 | 3.3 | 遠方の予報地点の警告 | ConditionsAssembler、ConditionsSettings | `WaveForecastPoint.farFromLocation` | – |
@@ -361,7 +397,7 @@ flowchart TB
 | 9.2 | Open-Meteo の出典 | SourceAttributions | – | – |
 | 9.3 | 気象庁の出典 | SourceAttributions | – | – |
 | 9.4 | すべての出典の一覧 | MarineConditionsUseCase | `attributions()` | – |
-| 10.1 | 形式の文書化と版 | MarineConditions、conditions-data-format.md | `schemaVersion = "1"` | – |
+| 10.1 | 形式の文書化と版 | MarineConditions、conditions-data-format.md | `schemaVersion = "2"`（気温の追加で `"1"` から上げた） | – |
 | 10.2 | 単位を含む項目名と値なし | 公開 API の record | `windSpeedMs`、`tideCm` など | – |
 | 10.3 | 要求の内容を含める | MarineConditions | `query` | – |
 | 10.4 | 外部ソースの差し替え | 出力 port、ConditionsProperties | 接続先 URL の設定、テストのフェイク | – |
@@ -372,13 +408,13 @@ flowchart TB
 |---|---|---|---|---|---|
 | MarineConditionsUseCase / MarineConditionsService | 公開 API / application | 要求の受け付け、並行取得、組み立て | 1.1〜1.7、8.2、8.4、9.4 | 出力 port (P0)、Clock (P0) | Service |
 | ConditionsQueryRule | domain | 要求の検証 | 1.3〜1.6 | – | Service |
-| CachedForecastSource | application | 予報の保存と再利用、控える、古い結果 | 7.1〜7.3、7.6、8.1 | ForecastCache (P0)、各 Fetcher (P0) | Service |
+| CachedForecastSource | application | 予報の保存と再利用、控える、古い結果 | 2.4、7.1〜7.3、7.6、8.1 | ForecastCache (P0)、各 Fetcher (P0) | Service |
 | TideTableSource | application | 潮位表の取得と保存、掲載なしの記録 | 4.1〜4.4、7.4、7.5 | TideTableCache (P0)、TideTableFetcher (P0)、TideStationRepository (P0) | Service |
-| 外部 API のクライアント | adapter/out/external | 取得と変換、失敗の分類 | 2.1〜2.3、3.1、3.2、8.3、8.5 | Open-Meteo (P1)、気象庁 (P1) | Service |
+| 外部 API のクライアント | adapter/out/external | 取得と変換、失敗の分類 | 2.1〜2.4、3.1、3.2、8.3、8.5 | Open-Meteo (P1)、気象庁 (P1) | Service |
 | 永続化アダプタ | adapter/out/persistence | キャッシュと観測地点マスタ | 4.7、7.4、7.5、7.7 | PostgreSQL (P0) | Service、Batch |
 | TideTableParser / TideExtremaEstimator | domain | 潮位表の解析、満干の推定 | 4.4、4.6、5.4 | – | Service |
 | SunMoonCalculator / TidePhaseTable | domain | 日の出入り、月齢、潮回り | 6.1〜6.5 | commons-suncalc (P1) | Service |
-| ConditionsAssembler | domain | 結果の組み立て、潮汐の決定、出典 | 1.1、1.2、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3 | – | Service |
+| ConditionsAssembler | domain | 結果の組み立て、潮汐の決定、出典 | 1.1、1.2、2.5、3.3、5.1〜5.5、8.1、8.4、9.1〜9.3 | – | Service |
 
 ### conditions の公開 API
 
@@ -416,7 +452,7 @@ public record ConditionsQuery(
 {}
 
 public record MarineConditions(
-        String schemaVersion,              // "1"
+        String schemaVersion,              // "2"（"1" に temperatureC を足した版）
         ConditionsQuery query,             // 要求の内容（要件 10.3）
         List<HourlyConditions> hourly,     // 期間内の各日 0〜23 時、時刻の昇順
         List<DailyConditions> daily,       // 期間内の各日、日付の昇順
@@ -433,6 +469,7 @@ public record HourlyConditions(
         @Nullable Double windGustMs,
         @Nullable Double precipitationMm,
         @Nullable Integer weatherCode,     // WMO 天気コード
+        @Nullable Double temperatureC,     // 地上 2 m の気温（℃）。体感温度などの導いた値ではない
         @Nullable Double waveHeightM,      // 有義波高
         @Nullable Double waveDirectionDeg,
         @Nullable Double wavePeriodS,
@@ -562,6 +599,7 @@ public final class InvalidConditionsQueryException extends BusinessException {
 - `new ConditionsAssembler(waveForecastPointWarningDistanceKm)`、`assemble(ConditionsQuery, SourcedSeries<WeatherSeries>, SourcedSeries<MarineSeries>, TideTableResult) → MarineConditions`
 - 時刻の軸は、期間内の各日の 0〜23 時（Asia/Tokyo）。系列にない時刻の値は `null`
 - 日の出・日の入り、月齢、潮回りは `SunMoonCalculator` と `TidePhaseTable` でここで求める（Service は求めない）
+- 気温は気象の系列の値をそのまま写す。換算・丸め・体感温度などの導出をしない（2.5）。気象の系列がない（`MISSING`）ときは、風・降水と同じく `null`
 - 潮汐の決定は「潮汐の決め方」のとおり。代替の潮位は `sea_level_height_msl`（m）× 100 を cm にし、0.1 cm に丸める。代替の満干の推定には、系列にあれば期間の前後 1 日も含めて渡し、期間内の日だけに振り分ける
 - 代替（`FALLBACK`）のときの取得時刻と `stale` は海洋予報の取得状態から取り、問題の欄は潮位表を使えなかった理由にする。理由がなければ、地点がないときは `NO_STATION_NEARBY`、地点があるのに全日そろわないときは `INCOMPLETE_TABLE`
 - 出典: 気象か波が `OK` なら Open-Meteo、潮汐が `FALLBACK` でも Open-Meteo、潮汐が気象庁なら気象庁を含める
@@ -695,11 +733,11 @@ public interface TideStationRepository {
 | 項目 | 内容 |
 |---|---|
 | 役割 | 外部 API を呼び、応答をドメインの系列に変える。失敗は例外にせず理由に変える |
-| 要件 | 2.1、2.2、2.3、3.1、3.2、3.4、8.3、8.5 |
+| 要件 | 2.1、2.2、2.3、2.4、3.1、3.2、3.4、8.3、8.5 |
 
 | クライアント | 要求 | 取り出すもの |
 |---|---|---|
-| OpenMeteoWeatherClient | `GET {weather-base-url}/v1/forecast?latitude&longitude&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code&wind_speed_unit=ms&timezone=Asia/Tokyo&start_date&end_date` | 時刻ごとの値（`null` はそのまま値なし） |
+| OpenMeteoWeatherClient | `GET {weather-base-url}/v1/forecast?latitude&longitude&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,weather_code,temperature_2m&wind_speed_unit=ms&timezone=Asia/Tokyo&start_date&end_date` | 時刻ごとの値（`null` はそのまま値なし）。`temperature_2m` は `temperature_unit` の既定（℃）のまま受け取り、指定しない |
 | OpenMeteoMarineClient | `GET {marine-base-url}/v1/marine?latitude&longitude&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,sea_level_height_msl&timezone=Asia/Tokyo&start_date&end_date` | 時刻ごとの値と、応答の `latitude`・`longitude`（格子点） |
 | JmaTideTableClient | `GET {jma-base-url}/kaiyou/data/db/tide/suisan/txt/{year}/{code}.txt` | テキスト（200）、掲載なし（404） |
 
@@ -720,6 +758,7 @@ public interface TideStationRepository {
 
 - 予報の系列は `SeriesJson`（Jackson 3）で JSON の文字列にして保存する。読めない JSON（形の変更など）は「保存結果なし」として扱い、WARN を 1 回出して取り直す
 - `SeriesJson` は未知の項目・欠けた項目を読めないものにする（外部が返さなかった値なしと区別するため）。そのため系列の record に項目を足すと、デプロイの後に保存済みの予報は一度すべて取り直しになり、その間は古いデータでの代用もできない
+- **気温の追加（2026-12-25）での保存済みの予報**: `WeatherSeries.Hour` に項目が増えるので、デプロイの前に保存した気象予報の行は読めなくなる。読めない行は「保存結果なし」として 1 回ずつ取り直す（地点ごとに 1 回、Open-Meteo の上限に対して十分小さい）。その間に気象予報の取得が失敗すると、古いデータでの代用ができずに気象が `MISSING` になる。キャッシュなので受け入れ、保存の形の版や移行は作らない（research.md）。海洋予報の行は読める
 - 書き込みは PostgreSQL の upsert（`INSERT … ON CONFLICT DO UPDATE`）で主キーごとに上書きする（同じ地点を同時に取得したときは後勝ち）。予報は保存結果の 3 列と失敗の記録の 2 列を別々に上書きし、互いに消さない。潮位表は状態・時刻・本文の 3 列をまとめて上書きする
 - `TideStationAdapter` は表を毎回読む（2026 年版で 239 件。運用者の更新がすぐ反映される）
 - **DB の失敗で要求全体を失敗させない**: キャッシュは作り直せるデータなので、キャッシュと観測地点マスタのアダプタは `DataAccessException` と `TransactionException`（接続できないときの `CannotCreateTransactionException`）を捕まえて WARN を1回出し、出力 port の約束に変える（読み出し → 「なし」、書き込み → 何もしない）。ログには例外の型の名前だけを出す。出力 port の Javadoc にこの約束を書く（要件 8.2、8.4 の趣旨）
@@ -823,16 +862,16 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - `SunMoonCalculator`: 東京の既知の日の出・日の入り（国立天文台の暦との差が 2 分以内）、既知の朔の日の月齢が 0〜1（6.1、6.2）。白夜にならない日本の範囲でも、算出できない場合に `null` を返す経路（6.4）
 - `TidePhaseTable`: 月齢 0〜29.9 の全区間が文書の表と一致する（6.3）
 - `GeoDistance`・`NearestStationSelector`: 既知の 2 点の距離、上限 50 km の境界（4.2、4.3）
-- `ConditionsAssembler`: 時刻の軸が期間 × 24、値なしは `null`（1.1、1.2、2.3、3.4）。一部の日だけ潮位表がそろうと代替になり混ざらない（5.3）。代替の満干に推定の印（5.4）。潮位がどちらもないと `MISSING`（5.5）。出典が使ったソースだけになる（9.1〜9.3）。波の予報地点までの距離で警告（3.3）
+- `ConditionsAssembler`: 時刻の軸が期間 × 24、値なしは `null`（1.1、1.2、2.3、3.4）。気象の系列の気温（負の値、小数を含む）が同じ時刻の `temperatureC` にそのまま入り、系列で `null` の時刻と気象が `MISSING` のときは `null`（2.1、2.3、2.5）。一部の日だけ潮位表がそろうと代替になり混ざらない（5.3）。代替の満干に推定の印（5.4）。潮位がどちらもないと `MISSING`（5.5）。出典が使ったソースだけになる（9.1〜9.3）。波の予報地点までの距離で警告（3.3）
 - `CachedForecastSource`（フェイクのキャッシュと取得）: 保存期間内は取得しない（7.1）、期間切れで取り直す（7.3）、失敗で許容期間内なら古い結果（7.6）、控える期間内は取得しない、`Retry-After` の反映
 - `TideTableSource`: 年ごとに 1 回（7.4）、掲載なしの記録の 24 時間（7.5）、年をまたぐ期間で 2 年分
 - `MarineConditionsService`: すべてのソースが失敗しても算出値と全 `MISSING` の結果（8.4）、1 つの失敗で他は返る（8.2）、検証の失敗で例外
 
 ### 結合テスト
-- 外部 API のクライアント（`MockRestServiceServer`、実データのフィクスチャ）: 要求の URL とパラメータ（`wind_speed_unit=ms`、`timezone`、1 回の呼び出しに全変数、2.2）、正常な変換、`null` の保持、5xx・429（`Retry-After`）・時間切れ・壊れた JSON・配列の長さの不一致をそれぞれの `SourceProblem` に変える（8.3、8.5）、潮位表の 404 を掲載なしにする
-- 永続化アダプタ（Testcontainers）: マイグレーションが通る。予報と潮位表の保存・読み出し・上書き・失敗の記録。アプリのコンテキストを起動し直しても保存結果を読める（7.7）。観測地点マスタの初期データの件数が一覧表の地点数と一致し、全地点の地点記号が 2 文字で重複しない。度・分から度への換算（例: 45°24′ → 45.4）と、数件の地点（稚内 WN など）の座標が一覧表と一致する（4.7）
+- 外部 API のクライアント（`MockRestServiceServer`、実データのフィクスチャ）: 要求の URL とパラメータ（`wind_speed_unit=ms`、`timezone`、1 回の呼び出しに `temperature_2m` を含む全変数、`temperature_unit` を付けない、2.2、2.4）、`temperature_2m` がない・配列の長さが合わない応答を `MALFORMED_RESPONSE` にする（8.5）、`temperature_2m` の `null` を値なしのまま保つ（2.3）、正常な変換、`null` の保持、5xx・429（`Retry-After`）・時間切れ・壊れた JSON・配列の長さの不一致をそれぞれの `SourceProblem` に変える（8.3、8.5）、潮位表の 404 を掲載なしにする
+- 永続化アダプタ（Testcontainers）: マイグレーションが通る。予報と潮位表の保存・読み出し・上書き・失敗の記録。気温を含む気象予報を保存して読み出すと気温が戻る。気温を持たない形（改訂前）の気象予報の JSON は読めないもの（保存結果なし）になる。アプリのコンテキストを起動し直しても保存結果を読める（7.7）。観測地点マスタの初期データの件数が一覧表の地点数と一致し、全地点の地点記号が 2 文字で重複しない。度・分から度への換算（例: 45°24′ → 45.4）と、数件の地点（稚内 WN など）の座標が一覧表と一致する（4.7）
 - 規約の検査: `ModularityTest`（`conditions` が `allowedDependencies` を明示し `spots` に依存しない、1.7）、`HexagonalArchitectureTest`
-- 全体の起動（`ConditionsApplicationIntegrationTest`）: `MarineConditionsUseCase` の Bean ができ、外部 API の接続先をテスト内のループバックの HTTP サーバーに向けた状態で（本番と同じ時間切れ付きの `conditionsRestClient` を通すため）、`get` が結果を返す、外部の失敗が欠損になる、2 回目は外部に問い合わせない
+- 全体の起動（`ConditionsApplicationIntegrationTest`）: `MarineConditionsUseCase` の Bean ができ、外部 API の接続先をテスト内のループバックの HTTP サーバーに向けた状態で（本番と同じ時間切れ付きの `conditionsRestClient` を通すため）、`get` が結果を返す（取り直した見本の気温が `temperatureC` に入る）、外部の失敗が欠損になる、2 回目は外部に問い合わせない
 - 文書: `ConditionsDataFormatDocumentTest`（公開 API の型・項目・列挙値が形式の文書に現れる）、`TidePhaseTableTest`（文書の潮回りの表と一致）。Gradle の `test` は docs を入力に宣言していないので、文書だけを変えたときは `--rerun` で流す
 
 ### E2E テスト
@@ -855,4 +894,5 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 
 - `docs/architecture/conditions-data-format.md` を新しく作る: 結果の形式（版 1）、項目ごとの単位、値なしの表し方、取得状態の意味、潮位の基準面の違い、月齢と潮回りの対応表（要件 6.3、10.1）
 - `docs/architecture/data-model.md` に conditions の 3 つの表を足す
+- 気温の追加（2026-12-25）: `docs/architecture/conditions-data-format.md` の版を `"2"` にし、時間別の表に `temperatureC`（`Double`、℃、地上 2 m の気温、Open-Meteo の気象予報）を足す。「形式の版」に版ごとの変更（`"2"`: `temperatureC` を追加）を記す。`ConditionsDataFormatDocumentTest` が新しい項目の記載を確かめる
 - `docs/operations/tide-stations.md` を新しく作る: 初期データの出典（2026 年版の掲載地点一覧表）、一覧表から INSERT 文を作る手順、翌年の版への更新（地点の追加・削除と `source_year` の更新）の SQL の例

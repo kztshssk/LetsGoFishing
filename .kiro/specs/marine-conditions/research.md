@@ -160,6 +160,27 @@
   - 保存済みの予報（`SeriesJson`）の形は変わらない: 保存するのは `MarineSeries`（`gridPoint` を持つ）で、`WaveForecastPoint` は結果を組み立てるときに作るだけ。改名の後も保存済みの予報を取り直さずに読める
 - **参照したもの**: steering の naming.md（改名の規則）、用語集 `docs/glossary/conditions.yaml`、kiro-spec-design の design-review-gate。外部の調査は不要（名前だけの変更）
 
+### 判断: 気温は気象予報の同じ呼び出しに `temperature_2m` を足して取り、`temperatureC` として返す（2026-12-25 の改訂）
+- **背景**: spot-comparison が体感温度を表示するため、各時刻の気温（℃）を条件データに足す（要件 2.1、2.4、2.5。roadmap の Existing Spec Updates）。discovery は既存の仕組みへの追加なので light で行った
+- **調べたこと**:
+  - Open-Meteo の Forecast API（Context7 の `/open-meteo/open-meteo`）: 時間別の変数 `temperature_2m` は地上 2 m の気温。`temperature_unit` の既定は `celsius` なので、パラメータを足さずに ℃ で受け取れる。ほかの変数と同じ `hourly` の配列で返るので、1 回の呼び出しのまま取れる（要件 2.2）
+  - 既存のコード: 気象の値は `OpenMeteoWeatherClient` → `WeatherSeries.Hour` → `SeriesJson`（保存）→ `ConditionsAssembler` → `HourlyConditions` の 1 本の流れを通る。取得状態・保存・古いデータの代用は系列の単位で扱うので、`Hour` に項目を 1 つ足せば気温も同じ扱いになる（要件 2.4）。新しい部品は要らない
+  - 公開 API の `HourlyConditions` を作っているのは `ConditionsAssembler` と、テストの 3 か所（`ConditionsRecordsTest`、spot-comparison の `ConditionsSourceAdapterTest`、`ComparisonE2ETest`）
+  - テストの見本 `open-meteo-forecast.json` は `temperature_2m` を含まない。結合テスト（conditions と comparison の 2 つ）がこの見本を返すので、気温を必須にすると見本の取り直しが要る
+- **採用した案**:
+  - 項目名は `temperatureC`（naming.md の単位の接尾辞に `C` = ℃ を足す。`S` = 秒、`M` = m と同じ 1 文字の書き方）。位置は `HourlyConditions`・`WeatherSeries.Hour` とも `weatherCode` の後（気象の値の最後）
+  - `temperature_2m` はほかの気象の変数と同じく必須・同じ長さとして読む。ないか長さが合わなければ `MALFORMED_RESPONSE`（要件 8.5）
+  - 形式の版を `"2"` に上げる。#22 では「下流がまだ使っていない型の改名」なので上げなかったが、今回は項目が増え、下流（spot-comparison）がこの項目を使う。docs の「版を上げるのは形を変えるとき」に当たる
+  - 保存済みの気象予報（気温を持たない JSON）は読めないものとして取り直す。保存の形の版や移行は作らない
+  - 見本は同じ地点・同じ期間（2026-12-15〜18）で取り直し、テストの時計を変えずに済ませる
+- **比較した案**:
+  - `temperatureCelsius` — 接尾辞の書き方が既存の 1〜2 文字の接尾辞（`Ms`、`Cm`、`Deg`）とそろわない
+  - 気温を任意（なくても欠損にしない）にする — 気象の 1 項目だけ扱いを変えることになり、要件 2.4（風・降水と同じ扱い）に反する。見本を取り直さずに済む利点はあるが採らない
+  - 保存済みの予報を読めるよう `SeriesJson` で欠けた項目を `null` にする — 「外部が返さなかった値なし」と「保存したときに項目がなかった」を区別できなくなる（既存の判断）。取り直しは地点ごとに 1 回で済むので採らない
+- **トレードオフ**: デプロイの直後、地点ごとの最初の要求は気象予報を取り直す。その取得が失敗すると、古いデータでの代用ができずに気象が `MISSING` になる（キャッシュなので受け入れる）
+- **参照したもの**: Context7 の `/open-meteo/open-meteo`（クエリのパラメータの表）、steering の naming.md（単位の接尾辞、用語集の育て方）、用語集 `docs/glossary/conditions.yaml`、kiro-spec-design の design-discovery-light・design-synthesis・design-review-gate
+- **統合（design-synthesis）**: 一般化 — 気温は気象の系列の 1 項目として既存の流れに載せ、気温だけの取得・保存の部品を作らない。作るか使うか — 新しい依存はない。単純化 — 保存の形の版、移行、気温の任意扱いは作らない
+
 ## 設計の統合（design-synthesis）
 
 ### 一般化
