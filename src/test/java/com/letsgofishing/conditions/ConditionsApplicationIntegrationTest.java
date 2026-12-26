@@ -17,7 +17,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -33,9 +35,11 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.convention.TestBean;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * conditions をアプリ全体として組み立てて確かめる（要件 1.1、1.7、7.1、7.7、8.2、8.4、10.4）。
+ * conditions をアプリ全体として組み立てて確かめる（要件 1.1、1.7、2.1、2.4、7.1、7.7、8.2、8.4、10.1、10.4）。
  *
  * <p>Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動する。3 つの外部 API の接続先は設定値でループバックの HTTP サーバーに
  * 向け（要件 10.4）、実データの見本（{@code src/test/resources/conditions/}）を返す。設定の時間切れを付けた本番と同じ {@code RestClient}
@@ -96,7 +100,7 @@ class ConditionsApplicationIntegrationTest {
         UPSTREAM.reset();
     }
 
-    // --- 取得と組み立て（1.1、10.4） ---
+    // --- 取得と組み立て（1.1、2.1、2.4、10.1、10.4） ---
 
     @Test
     void 外部APIから取得した気象と波と潮位を時間別と日別に並べて返す() {
@@ -124,6 +128,20 @@ class ConditionsApplicationIntegrationTest {
         });
         assertThat(result.attributions()).isNotEmpty();
         assertThat(UPSTREAM.counts()).containsExactlyInAnyOrderEntriesOf(requests(1, 1, 1));
+    }
+
+    @Test
+    void 取り直した見本の気温を時刻ごとに結果の気温に入れる() {
+        Map<LocalDateTime, Double> fixtureTemperatures = fixtureTemperatures();
+
+        MarineConditions result = conditions.get(query());
+
+        assertThat(result.hourly())
+                .hasSize(24)
+                .allSatisfy(hour -> assertThat(hour.temperatureC())
+                        .as("temperatureC at %s", hour.time())
+                        .isNotNull()
+                        .isEqualTo(fixtureTemperatures.get(hour.time().toLocalDateTime())));
     }
 
     // --- 外部の失敗（8.2、8.4） ---
@@ -205,6 +223,23 @@ class ConditionsApplicationIntegrationTest {
 
     private static Map<String, Integer> requests(int weather, int marine, int tide) {
         return Map.of(WEATHER_PATH, weather, MARINE_PATH, marine, TIDE_PATH, tide);
+    }
+
+    /** 気象予報の見本の気温（{@code hourly.temperature_2m}）を、現地時刻（{@code hourly.time}）ごとに読む。 */
+    private static Map<LocalDateTime, Double> fixtureTemperatures() {
+        JsonNode hourly = JsonMapper.builder()
+                .build()
+                .readTree(FakeUpstream.fixture("open-meteo-forecast.json"))
+                .get("hourly");
+        JsonNode times = hourly.get("time");
+        JsonNode temperatures = hourly.get("temperature_2m");
+        Map<LocalDateTime, Double> byTime = new HashMap<>();
+        for (int i = 0; i < times.size(); i++) {
+            byTime.put(
+                    LocalDateTime.parse(times.get(i).asString()),
+                    temperatures.get(i).asDouble());
+        }
+        return byTime;
     }
 
     /** テストの中で進められる時計。 */
