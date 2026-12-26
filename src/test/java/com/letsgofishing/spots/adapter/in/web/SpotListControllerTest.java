@@ -162,7 +162,9 @@ class SpotListControllerTest {
                 .contains("bindPopup(")
                 .contains("textContent")
                 .contains("editPath")
-                .contains("spot.seawardBearingDeg")
+                // 方位はすべてを「・」でつなぐ（要件 4.3）
+                .contains("spot.seawardBearingsDeg")
+                .contains("join(\"・\")")
                 .contains("編集する")
                 // E2E テストのための地図の状態
                 .contains("dataset.markerCount")
@@ -184,8 +186,21 @@ class SpotListControllerTest {
                         + "&quot;latitude&quot;:35.3,"
                         + "&quot;longitude&quot;:139.5,"
                         + "&quot;typeLabel&quot;:&quot;堤防&quot;,"
-                        + "&quot;seawardBearingDeg&quot;:180,"
+                        + "&quot;seawardBearingsDeg&quot;:[180],"
                         + "&quot;editPath&quot;:&quot;/spots/" + ID_A + "/edit&quot;}]\"");
+    }
+
+    @Test
+    void 方位を複数持つ釣り場は表に小さい順のすべての方位を出し地図の属性に方位の並びを入れる() {
+        given(findSpots.findAll())
+                .willReturn(List.of(spot(ID_A, "相模湾の堤防", SpotType.BREAKWATER, List.of(90, 270), true, null)));
+
+        String html = render("/spots");
+
+        assertThat(html)
+                .contains("<td>90°・270°</td>")
+                .contains("&quot;seawardBearingsDeg&quot;:[90,270],")
+                .doesNotContain("seawardBearingDeg&quot;");
     }
 
     @Test
@@ -458,12 +473,22 @@ class SpotListControllerTest {
 
     private static SpotView spot(
             UUID id, String name, SpotType type, int bearing, boolean comparisonTarget, String tideStationCode) {
+        return spot(id, name, type, List.of(bearing), comparisonTarget, tideStationCode);
+    }
+
+    private static SpotView spot(
+            UUID id,
+            String name,
+            SpotType type,
+            List<Integer> bearings,
+            boolean comparisonTarget,
+            String tideStationCode) {
         return new SpotView(
                 new SpotId(id),
                 name,
                 new Coordinates(35.3, 139.5),
                 type,
-                List.of(bearing),
+                bearings,
                 null,
                 comparisonTarget,
                 tideStationCode);

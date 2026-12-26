@@ -2,7 +2,7 @@
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図の要素の data-spots に、サーバーが SpotMapMarker の JSON（id、name、latitude、longitude、typeLabel、
-// seawardBearingDeg、editPath）の配列を入れておく。各釣り場にマーカーを置き、表示の範囲を決める:
+// seawardBearingsDeg、editPath）の配列を入れておく。各釣り場にマーカーを置き、表示の範囲を決める:
 // - 0件: 地図の初期範囲（日本全体で表示してから現在地を求め、都道府県の区域へ移す）
 // - 1件: その地点をズーム 12
 // - 2件以上: 全マーカーが収まる範囲
@@ -35,7 +35,9 @@ function popupContent(spot) {
 
     const bearing = document.createElement("div");
     bearing.className = "spot-popup-bearing";
-    bearing.textContent = `海側の方位 ${spot.seawardBearingDeg}°`;
+    // 方位の並び（値の小さい順）をすべて「・」でつなぐ（例: 海側の方位 90°・270°。要件 4.3）
+    const bearings = spot.seawardBearingsDeg.map((deg) => `${deg}°`).join("・");
+    bearing.textContent = `海側の方位 ${bearings}`;
 
     const edit = document.createElement("a");
     edit.className = "spot-popup-edit";

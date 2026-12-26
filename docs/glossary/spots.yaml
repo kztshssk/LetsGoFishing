@@ -234,7 +234,6 @@ terms:
       - "java:com.letsgofishing.spots.SpotConstraints#BEARING_MIN_DEG"
       - "java:com.letsgofishing.spots.SpotConstraints#BEARING_MAX_DEG"
       - "java:com.letsgofishing.spots.SpotView#seawardBearingDeg"
-      - "java:com.letsgofishing.spots.adapter.in.web.SpotMapMarker#seawardBearingDeg"
       - "db:spot.seaward_bearing_deg"
     avoid:
       - word: "bearingDeg"
@@ -251,6 +250,7 @@ terms:
       - "java:com.letsgofishing.spots.SpotView#seawardBearingsDeg"
       - "java:com.letsgofishing.spots.SpotDraft#seawardBearingsDeg"
       - "java:com.letsgofishing.spots.domain.SeawardBearings"
+      - "java:com.letsgofishing.spots.adapter.in.web.SpotMapMarker#seawardBearingsDeg"
       - "java:com.letsgofishing.spots.SpotConstraints#BEARINGS_MAX_COUNT"
       - "db:spot.seaward_bearings_deg"
     avoid: []
