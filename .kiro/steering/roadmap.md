@@ -42,8 +42,8 @@
 
 <!-- 既存 spec の更新。見出しと "Dependencies:" は /kiro-spec-batch が参照するため英語のまま残す。詳細は各 spec の brief.md の追記を参照 -->
 ## Existing Spec Updates
-- [ ] spot-registry -- 海側の方位を 1 つ以上持てるようにする（桟橋・突堤）。既存の方位を引き継ぐデータ移行を含む（2026-12-25）。Dependencies: none
-- [ ] spot-registry -- 方位の入力欄に ▲▼（±5°）・▲▲▼▼（±45°）の調整ボタンを置き、0〜359° で一周させる（2026-12-25）。Dependencies: none
+- [x] spot-registry -- 海側の方位を 1 つ以上持てるようにする（桟橋・突堤）。既存の方位を引き継ぐデータ移行を含む（2026-12-25）。Dependencies: none
+- [x] spot-registry -- 方位の入力欄に ▲▼（±5°）・▲▲▼▼（±45°）の調整ボタンを置き、0〜359° で一周させる（2026-12-25）。Dependencies: none
 - [ ] marine-conditions -- 各時刻の気温を条件データに追加する（体感温度の表示のため）（2026-12-25）。Dependencies: none
 - [ ] spot-comparison -- 風速の危険度 5 段階・突風による引き上げ・強い追い風の減点・体感温度の表示と、複数の方位からもっとも良い側を選ぶ採点（2026-12-25）。Dependencies: spot-registry, marine-conditions
 
