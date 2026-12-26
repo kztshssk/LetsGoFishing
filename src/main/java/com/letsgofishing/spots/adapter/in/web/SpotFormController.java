@@ -18,11 +18,11 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.InvalidPropertyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.validation.DataBinder;
 import org.springframework.validation.beanvalidation.SpringValidatorAdapter;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -78,9 +78,9 @@ class SpotFormController {
      * <p>{@code StringTrimmerEditor} は {@link String#trim()} で除くため全角スペースが残る。ドメインの {@code SpotName}・{@code
      * TideStationCode} と同じ空白の定義にそろえる（research.md「前後の空白は String.strip() で除く」）。メモは入力のまま受け取る。
      *
-     * <p>方位の欄の添字が数でないか桁が多すぎる要求（{@code seawardBearingsDeg[x]} など）は画面から送れない形なので、データバインドの前に
-     * {@link InvalidPropertyException} にする（データバインドに任せると添字を読めずに {@link NumberFormatException} になる）。
-     * 添字が大きすぎる要求はデータバインドが同じ例外にする。どちらも {@link SpotWebExceptionHandler} が 400 にする。
+     * <p>方位の欄の添字が数でないか、データバインドがリストを伸ばせる上限（256）以上の要求（{@code seawardBearingsDeg[x]} など）は画面から送れない形なので、
+     * データバインドの前に {@link MalformedBearingFieldException} にし、{@link SpotWebExceptionHandler} が 400 にする（データバインドに任せると
+     * {@link NumberFormatException} や {@code InvalidPropertyException} になり、共通のハンドラで 500 になる）。
      */
     @InitBinder(FORM_ATTRIBUTE)
     void initBinder(WebDataBinder binder, HttpServletRequest request) {
@@ -91,14 +91,18 @@ class SpotFormController {
 
     private static void rejectMalformedBearingFields(HttpServletRequest request) {
         for (String name : request.getParameterMap().keySet()) {
-            if (name.startsWith("seawardBearingsDeg[")
-                    && !BEARING_FIELD.matcher(name).matches()) {
-                throw new InvalidPropertyException(SpotForm.class, name, "Invalid list index in property path");
+            if (!name.startsWith("seawardBearingsDeg[")) {
+                continue;
+            }
+            Matcher matcher = BEARING_FIELD.matcher(name);
+            if (!matcher.matches()
+                    || Integer.parseInt(matcher.group(1)) >= DataBinder.DEFAULT_AUTO_GROW_COLLECTION_LIMIT) {
+                throw new MalformedBearingFieldException(name);
             }
         }
     }
 
-    /** 方位の欄を足すときの既定値。画面が地図の要素と方位のまとまりの data-* に書く（要件 3.7、3.8）。 */
+    /** 方位の欄を足すときの既定値。画面が方位のまとまりの data-* に書く（要件 3.7、3.8）。 */
     @ModelAttribute("defaultBearingDeg")
     int defaultBearingDeg() {
         return SpotConstraints.DEFAULT_BEARING_DEG;

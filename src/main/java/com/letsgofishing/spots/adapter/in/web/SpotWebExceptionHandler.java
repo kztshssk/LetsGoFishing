@@ -6,7 +6,6 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.InvalidPropertyException;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
@@ -24,7 +23,7 @@ import org.springframework.web.servlet.ModelAndView;
  * htmx の要求には比較対象の欄と同じ形の「見つかりません」の部分 HTML を、それ以外には共通レイアウトの中の {@code spots/not-found} を返す。
  * 業務例外なのでログは DEBUG だけにする。
  *
- * <p>あわせて、画面から送れない形のフォームの要求（方位の欄の添字が 256 以上か数でない）で起きる {@link InvalidPropertyException} を、
+ * <p>あわせて、画面から送れない形のフォームの要求（方位の欄の添字が 256 以上か数でない。{@link MalformedBearingFieldException}）を、
  * 入力の誤りとして共通レイアウトの 400（{@code error/4xx}）にする（design.md「エラー処理」）。core の共通のハンドラに任せると想定外の失敗の 500 になる。
  *
  * <p>core の {@code GlobalExceptionHandler}（最も低い優先度）より先に働くよう、最も高い優先度にする。対象のコントローラーは
@@ -70,18 +69,12 @@ class SpotWebExceptionHandler {
         return notFound(request);
     }
 
-    /**
-     * 画面から送れない形の方位の欄（添字が 256 以上など）を、入力の誤りとして 400 にする。ERROR のログは出さない。
-     * 方位の欄でないものはプログラムの誤りなので、隠さずに投げ直す。
-     */
-    @ExceptionHandler(InvalidPropertyException.class)
-    ModelAndView handleInvalidProperty(InvalidPropertyException exception, HttpServletRequest request) {
-        if (!exception.getPropertyName().startsWith("seawardBearingsDeg[")) {
-            throw exception;
-        }
+    /** 画面から送れない形の方位の欄（添字が 256 以上など）を、入力の誤りとして 400 にする。ERROR のログは出さない。 */
+    @ExceptionHandler(MalformedBearingFieldException.class)
+    ModelAndView handleMalformedBearingField(MalformedBearingFieldException exception, HttpServletRequest request) {
         log.debug(
                 "Malformed form property '{}' while handling {} {}",
-                exception.getPropertyName(),
+                exception.fieldName(),
                 request.getMethod(),
                 request.getRequestURI());
         return new ModelAndView(BAD_REQUEST_VIEW, HttpStatus.BAD_REQUEST);

@@ -351,7 +351,9 @@ src/main/java/com/letsgofishing/spots/
 ├── adapter/in/web/
 │   ├── SpotForm.java              # （変更）seawardBearingsDeg（List<Integer>）と件数・重複・要素の検証
 │   ├── DistinctElements.java      # （新規）リストの要素に重複がないことの制約注釈と検証器（null の要素は数えない）
-│   ├── SpotFormController.java    # （変更）既定の方位と上限の件数をモデルに入れる
+│   ├── SpotFormController.java    # （変更）既定の方位と上限の件数をモデルに入れる。画面から送れない方位の欄を例外にする
+│   ├── MalformedBearingFieldException.java # （新規）画面から送れない形の方位の欄（添字が数でない、256 以上）
+│   ├── SpotWebExceptionHandler.java # （変更）MalformedBearingFieldException を 400 にする
 │   └── SpotMapMarker.java         # （変更）seawardBearingsDeg（List<Integer>）
 └── adapter/out/persistence/
     ├── SpotJpaEntity.java         # （変更）seaward_bearings_deg（short[]）を足す。古い列 seaward_bearing_deg も書く
@@ -461,6 +463,7 @@ stateDiagram-v2
 - 方位指定のモードの間は、地図のクリックで位置を動かさない
 - 方位の入力欄の値が 0〜359 の整数のときだけ矢印を描き、それ以外のときは矢印を消す（3.3）
 - （方位）方位指定のモードは、どの方位の欄を指定するか（行）を持つ。地図のクリックはその欄にだけ書く（3.4）。別の行の「地図で方位を指定」を押すと、対象をその行に移す。指定中の行を削除すると、モードを抜ける。矢印は欄ごとに描き、値が正しくない欄の矢印だけを消す
+- （方位）方位指定のモードは Esc では取り消さない。取り消しは同じ行のボタンをもう一度押す（案内の文にもそう書く）
 
 ### 方位の欄の操作（方位、ブラウザの中）
 
@@ -479,6 +482,7 @@ stateDiagram-v2
 - 増減のボタン（▼▼ −45、▼ −5、▲ +5、▲▲ +45）は、欄の値が 0〜359 の整数ならそれを、そうでなければ 180 を起点に増減し、0〜359 で一周させる（3.13、3.14）。欄の値を書き換えたら矢印を描き直す
 - 追加・削除のたびに、入力欄の名前を `seawardBearingsDeg[0]` から連続した添字に振り直す（送る値の順は画面の並び順）。数値の直接入力と地図での指定は今までどおり使える（3.15）
 - JavaScript が動かないときも、サーバーが描いた欄（新規なら 180 の 1 つ）で保存できる。追加・削除・増減のボタンは JavaScript が有効にする（初期は `hidden`）
+- 押したボタンが消えてフォーカスを失わないよう、追加の後は新しい欄に、削除の後は同じ位置の欄（末尾を消したときは新しい末尾の欄）にフォーカスを移す
 
 ### 移行の段階（方位、DB とデプロイ）
 
@@ -946,7 +950,7 @@ public interface SpotRepository {
 - （方位）`SpotForm.forNew()` は方位を `[DEFAULT_BEARING_DEG]` にする（3.7）。`SpotForm.from(spot)` は値の小さい順のすべての方位を入れる（5.1）。検証エラーの再表示では、送られた順と値（拒否値を含む）のまま欄を描く（2.9）
 - （方位）Spring のデータバインドは、添字付きの欄の値を型に変換してからリストを伸ばす。そのため、末尾の欄の型の不一致（例: `[90, "abc"]`）ではリストが伸びず、その欄が描かれない。422 で再表示する前に、`SpotFormController` は `BindingResult` にある `seawardBearingsDeg[i]` のエラーの最大の添字 + 1 まで、リストの末尾を `null` で埋める。エラーのある欄は `th:field` が拒否値を出すので、入力した値も残る（2.6、2.9）
 - （方位）そのため `SpotFormController` は `@Valid` を使わず、データバインドの後にリストを埋めてから Bean Validation を呼ぶ（`SpringValidatorAdapter`）。`@Valid` だと埋める前のリストを検証するので、唯一の欄が "abc" のときに型の不一致に加えて「方位がない」（2.11）のエラーも出てしまう。型の不一致のある欄は、埋めた `null` に `@NotNull` のエラーを重ねない
-- （方位）`SpotFormController` は `defaultBearingDeg`（180）と `maxBearingCount`（4）をモデルに入れ、`form.html` が地図の要素と方位のまとまりの `data-*` に書く
+- （方位）`SpotFormController` は `defaultBearingDeg`（180）と `maxBearingCount`（4）をモデルに入れ、`form.html` が方位のまとまりの `data-*` に書く
 - （方位）`DistinctElements`: `List<?>` に付ける制約注釈。`null` の要素を除いて、等しい値が 2 つ以上あれば違反（要素の `@NotNull` と二重に出さない）。`MaxCodePoints` と同じく `adapter/in/web` に置く
 
 #### SpotListController
@@ -1225,7 +1229,7 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 | 初期範囲の要求の値の誤り | 入力の誤り | 400（コントローラーが `BindingResult` で受けて返す。型の不一致も含む）。ブラウザは日本全体のまま | DEBUG（現在地の値は出さない） |
 | 境界データが読めない・形が違う | 想定外の失敗 | 起動を失敗させる | ERROR（起動時） |
 | （方位）方位が 0 個・5 つ以上・同じ値がある（2.11〜2.13） | 入力の誤り | 422、方位のまとまりの先頭にエラー、ほかの項目のエラーとまとめて再表示 | なし |
-| （方位）方位の欄の添字が 256 以上など、画面から送れない形の要求 | 入力の誤り | 400、共通レイアウトの `error/4xx`（`InvalidPropertyException`。core の共通のハンドラでは 500 になるため `SpotWebExceptionHandler` で扱う。数字でない添字は `@InitBinder` で `InvalidPropertyException` にする） | DEBUG |
+| （方位）方位の欄の添字が 256 以上など、画面から送れない形の要求 | 入力の誤り | 400、共通レイアウトの `error/4xx`（`SpotFormController` の `@InitBinder` が、数字でない添字と 256 以上の添字をデータバインドの前に `MalformedBearingFieldException` にし、`SpotWebExceptionHandler` が扱う。Spring の `InvalidPropertyException` は扱わず、方位の欄でない原因は core の共通のハンドラの 500 に任せる） | DEBUG |
 
 - 名前の重複は error-handling.md の表では 409 だが、フォームの再表示をほかの入力の誤りと同じ扱いにするため 422 にする（1つの応答に複数の項目のエラーをまとめて出す、2.9）
 - 保存の失敗だけは共通のハンドラに任せず、フォームを再表示する（要件 1.8。research.md の判断を参照）
@@ -1334,3 +1338,4 @@ steering の error-handling.md に従う。この機能に固有の点だけを�
 - 2026-12-26（方位、設計レビュー）: 後片付けをチケット #64 にし、本番へのデプロイを spot-comparison の改訂と合わせることを「移行の段階」に書いた。行の中のボタンに方位の番号付きの `aria-label` を付けることを足した
 - 2026-12-26（方位、設計レビュー 2 回目）: 末尾の方位の欄の型の不一致で欄が消えないよう、422 の再表示の前に方位のリストをエラーの最大の添字まで `null` で埋めることを「SpotFormController と SpotForm」に足した
 - 2026-12-26（方位、実装 9.7）: 方位のリストを埋めてから検証するため `@Valid` をやめて検証を明示的に呼ぶこと、画面から送れない添字の 400 を `SpotWebExceptionHandler` で返すことを、実装に合わせて直した
+- 2026-12-26（方位、実装の検証の後）: 追加・削除の後のフォーカスの移動と、方位指定を Esc で取り消さないことを「方位の欄の操作」「地図による方位の指定」に書いた。地図の要素の使われない `data-default-bearing-deg` をやめた。画面から送れない方位の欄は専用の例外 `MalformedBearingFieldException` で 400 にし、方位の欄でない `InvalidPropertyException` を 400 で隠さないようにした
