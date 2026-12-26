@@ -1,0 +1,51 @@
+# CodeQL でセキュリティの静的解析（汚染の追跡）を動かし、結果を Code Scanning に上げる（ADR-0029）。
+# PR、master への push、週 1 回の定期実行で動かす。定期実行は、CodeQL のクエリが増えたときに既にあるコードを検査し直すため。
+# ビルドとテストの結果を待たずに並行して動かすため、build.yml とは別のワークフローにする。
+# アクションはコミットの SHA で固定する（deployment.md「再現性」）
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  schedule:
+    # 毎週月曜 03:00（JST）
+    - cron: "0 18 * * 0"
+
+permissions:
+  contents: read
+
+# 同じ PR・ブランチで新しい push があれば、古い実行を止める
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # 結果を Code Scanning に上げる
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # actions は .github/workflows のワークフローを検査する
+        language: [java-kotlin, actions]
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Java もビルドせずにソースから解析する。コード生成が無く、依存はすべて Maven Central から取れるため。
+      # クエリは指定せず、default のスイートを使う（security-extended は誤検知が増えるので入れない）
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"

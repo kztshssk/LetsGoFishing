@@ -1,8 +1,10 @@
 import net.ltgt.gradle.errorprone.CheckSeverity
 import net.ltgt.gradle.errorprone.errorprone
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 
 plugins {
     java
+    jacoco
     id("org.springframework.boot") version "4.1.3"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
@@ -159,6 +161,28 @@ tasks.test {
     // 用語集だけを変えても、検査（形式・生成物との一致・コードとの照合）が流れるようにする
     // ファイルの木として渡す（ディレクトリがまだ無いときも誤りにしない）
     inputs.files(fileTree(glossaryDir)).withPropertyName("glossary").withPathSensitivity(PathSensitivity.RELATIVE)
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+// ---- テストのカバレッジ（ADR-0028）----
+// test のカバレッジを測り、レポート（HTML と XML）を build/reports/jacoco/test/ に作る。閾値でビルドは落とさない
+jacoco {
+    toolVersion = "0.8.16"
+}
+
+// 測るのは test だけ。E2E テストと、図・用語集を生成する Test のタスクには JaCoCo のエージェントを付けない
+tasks.withType<Test>().configureEach {
+    if (name != "test") {
+        extensions.configure<JacocoTaskExtension> { isEnabled = false }
+    }
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        xml.required = true
+        html.required = true
+    }
 }
 
 // 条件に合う行が続く区間ごとに、その区間の中だけを昇順に並べる。ほかの行の位置は変えない

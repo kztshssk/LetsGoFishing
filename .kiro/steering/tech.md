@@ -44,10 +44,12 @@
 - Spotless でフォーマットを統一する。palantir-java-format、使っていない import の削除、ワイルドカード import の禁止、行末の空白の削除、ファイル末尾の改行（`*.gradle.kts` にも適用）
 - コンパイルで doclint（`-Xdoclint:all,-missing`、`-Werror`）を動かし、書いた Javadoc の誤りでビルドを落とす。規約は `coding-style.md`
 - コンパイルで Error Prone（全コード）、NullAway（本番のコードだけ）、`-Xlint:all`（`serial` と `classfile` を除く）を動かし、指摘でビルドを落とす。NullAway は `com.letsgofishing` の注釈の無い型を null にならないとみなす（ADR-0024）
+- セキュリティの静的解析（汚染の追跡）は CodeQL で CI だけで動かす。対象は Java とワークフロー、クエリは `default` のスイート。誤検知は Code Scanning の画面で理由を付けて却下し、ソースに抑止の注釈は書かない（ADR-0029）
 - スコア計算、潮回りの算出、固定長のパースなどのドメインロジックは、Spring に依存しない純粋なクラス・メソッドにし、I/O から分ける
 
 ### テスト
 - JUnit 5 + AssertJ を使う
+- `test` のカバレッジを JaCoCo で測り、レポート（HTML と XML）を `build/reports/jacoco/test/` に作る。閾値でビルドは落とさない。E2E テストは測らない（ADR-0028）
 - DB を使うテストは Testcontainers の PostgreSQL で行う。H2 などの代替 DB は使わない
 - 外部 API は必ずモックし、テストからネットワークに出ない
 - 気象庁潮位表の固定長パースや潮回りの算出は、実データの断片をフィクスチャにして検証する
@@ -70,6 +72,7 @@
 # テスト:         ./gradlew test
 # E2E テスト:     ./gradlew e2eTest（初回は playwrightInstall で Chromium を取得する）
 # 構成図の生成:   ./gradlew architectureDocs
+# カバレッジ:     ./gradlew test の後に build/reports/jacoco/test/html/index.html を開く
 # フォーマット確認: ./gradlew spotlessCheck
 # ビルド:         ./gradlew build
 ```
