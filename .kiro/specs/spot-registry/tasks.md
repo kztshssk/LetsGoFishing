@@ -310,7 +310,7 @@
   - _Depends: 9.4, 9.5_
   - _Requirements: 2.6, 2.9, 2.11, 2.12, 2.13, 2.14, 3.7, 5.1, 5.2_
 
-- [ ] 9.8 方位の欄の操作のボタンと行のひな形を画面に置く
+- [x] 9.8 方位の欄の操作のボタンと行のひな形を画面に置く
   - 方位の欄ごとに、増減のボタン（▼▼ −45、▼ −5、▲ +5、▲▲ +45。`data-bearing-step` を持つ）、地図で方位を指定するボタン、削除のボタンを置き、まとまりに追加のボタンと、値を空けた行のひな形（`<template>`）を置く。操作のボタンは JavaScript が有効にするまで隠す
   - 全体で1つの今の「地図で方位を指定」のボタンと地図の要素の参照は、9.10 で行ごとのボタンに切り替えるまで残し、今の動きを保つ
   - 方位の数字付きの見出し（方位 1 など）と、行の中のボタンごとの方位の番号付きの `aria-label`（例:「方位 2 を 5° 減らす」）をつける。文言はメッセージの資源に置き、JavaScript が番号を振り直せるよう、まとまりの要素の `data-*` に文言と既定値・上限の数を書く
@@ -381,3 +381,4 @@
 - 8.8: E2E の地図の範囲は、テスト側の addInitScript で window.L の代入を捕まえ L.Map.addInitHook で地図を取って読む（本番に口はない）。現在地は E2ETestBase の grantGeolocation / denyGeolocation（すぐ code 1）/ holdGeolocation + deliverGeolocation。Clock は install(setTime) の後に pauseAt で止めないと実時間でも進む
 - 9.3: comparison のテスト（ComparisonApplicationIntegrationTest、ComparisonE2ETest）が方位 1 つの `SpotDraft` を作るため、`SpotDraft` にも移行用の構築子を残した（design に反映。#64 の後片付けの対象）。用語集の `SpotMapMarker#seawardBearingsDeg` は 9.6 で足す
 - 9.7: フォームは `@Valid` を使わず、方位のリストを型の不一致の最大の添字まで埋めてから `SpringValidatorAdapter` で検証する。画面から送れない方位の添字は `@InitBinder` と `SpotWebExceptionHandler`（`seawardBearingsDeg[` の欄だけ）で 400。欄ごとの見出しと `aria-label` は 9.8 で足す
+- 9.8: 方位のまとまりの文言は `data-row-label` / `data-decrease-label` / `data-increase-label` / `data-pick-label` / `data-remove-label`（{0}=番号、{1}=角度の絶対値）。行は `[data-bearing-rows] > [data-bearing-row]`、見出しは `.bearing-row-label`、ひな形 `template[data-bearing-row-template]` のボタンには hidden も aria-label もなく、写すときに name・id・for・値・aria-label を付ける。サーバーが描く削除のボタンは件数で無効にしていない（JS が決める）

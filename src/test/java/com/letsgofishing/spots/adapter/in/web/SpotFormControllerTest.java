@@ -207,7 +207,7 @@ class SpotFormControllerTest {
                 .doesNotContain("innerHTML")
                 .doesNotContain("bindPopup");
 
-        assertThat(staticText("/css/app.css")).contains(".bearing-arrow");
+        assertThat(staticText("/css/app.css")).contains(".bearing-arrow").contains(".bearing-row-controls");
     }
 
     private void assertFormMapWired(String html) {
@@ -479,6 +479,87 @@ class SpotFormControllerTest {
                 .containsPattern(bearingInput(0, "90"))
                 .containsPattern(bearingInput(1, "180"))
                 .containsPattern(bearingInput(2, "270"));
+    }
+
+    @Test
+    void 方位の欄ごとに番号付きの見出しと操作のボタンを隠して置く() {
+        given(findSpots.findById(new SpotId(ID_A)))
+                .willReturn(Optional.of(new SpotView(
+                        new SpotId(ID_A),
+                        "城ヶ島の磯",
+                        new Coordinates(35.1, 139.6),
+                        SpotType.ROCKY,
+                        List.of(90, 270),
+                        null,
+                        true,
+                        null)));
+
+        String html = body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange());
+
+        // 欄ごとに、見出し（入力欄の名前）、増減の4つ（入力欄の両側）、地図での指定、削除のボタン（要件 3.12、3.15）
+        for (int i = 0; i < 2; i++) {
+            int n = i + 1;
+            assertThat(html)
+                    .containsSubsequence(
+                            "<label class=\"bearing-row-label\" for=\"seawardBearingsDeg" + i + "\">方位 " + n
+                                    + "</label>",
+                            stepButton(-45, "方位 " + n + " を 45° 減らす", "▼▼"),
+                            stepButton(-5, "方位 " + n + " を 5° 減らす", "▼"),
+                            "id=\"seawardBearingsDeg" + i + "\"",
+                            stepButton(5, "方位 " + n + " を 5° 増やす", "▲"),
+                            stepButton(45, "方位 " + n + " を 45° 増やす", "▲▲"),
+                            "<button type=\"button\" class=\"bearing-row-pick\" data-bearing-pick aria-pressed=\"false\""
+                                    + " aria-label=\"方位 " + n + " を地図で指定\" hidden>地図で指定</button>",
+                            "<button type=\"button\" class=\"bearing-row-remove\" data-bearing-remove"
+                                    + " aria-label=\"方位 " + n + " を削除\" hidden>削除</button>");
+        }
+        // 行のひな形（template）より前の、サーバーが描いた行だけを数える
+        String rows = html.substring(0, html.indexOf("<template data-bearing-row-template>"));
+        assertThat(countOccurrences(rows, "data-bearing-step=\"")).isEqualTo(8);
+        assertThat(countOccurrences(rows, "data-bearing-pick ")).isEqualTo(2);
+        assertThat(countOccurrences(rows, "data-bearing-remove ")).isEqualTo(2);
+    }
+
+    @Test
+    void 方位のまとまりに追加のボタンと値を空けた行のひな形と番号を振り直すための文言を置く() {
+        String html = body(mvc.get().uri("/spots/new").exchange());
+
+        // 追加の値（180）と上限（4）、見出しと aria-label の文言（{0} は方位の番号、{1} は増減の角度）をまとまりに書く（要件 3.8、3.9）
+        assertThat(html)
+                .containsSubsequence(
+                        "id=\"seaward-bearings\"",
+                        "data-default-bearing-deg=\"180\"",
+                        "data-max-count=\"4\"",
+                        "data-row-label=\"方位 {0}\"",
+                        "data-decrease-label=\"方位 {0} を {1}° 減らす\"",
+                        "data-increase-label=\"方位 {0} を {1}° 増やす\"",
+                        "data-pick-label=\"方位 {0} を地図で指定\"",
+                        "data-remove-label=\"方位 {0} を削除\"",
+                        "<div class=\"bearing-rows\" data-bearing-rows>",
+                        "name=\"seawardBearingsDeg[0]\"",
+                        "<button type=\"button\" class=\"bearing-add\" data-bearing-add hidden>方位を追加</button>",
+                        "<template data-bearing-row-template>",
+                        "</template>",
+                        "</fieldset>");
+        String template =
+                html.substring(html.indexOf("<template data-bearing-row-template>"), html.indexOf("</template>"));
+        // ひな形の行は値も名前も空け、追加するときにスクリプトが既定値と添字と番号を入れる
+        assertThat(template)
+                .contains("<label class=\"bearing-row-label\"></label>")
+                .contains("<input type=\"text\" inputmode=\"numeric\" aria-describedby=\"seawardBearingsDeg-help\">")
+                .doesNotContain("name=")
+                .doesNotContain("value=")
+                .contains("data-bearing-pick")
+                .contains("data-bearing-remove");
+        assertThat(countOccurrences(template, "data-bearing-step=\"")).isEqualTo(4);
+        // ひな形の中の欄は送られないので、新規の画面の送る欄は1つのまま
+        assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(1);
+    }
+
+    /** 方位の増減のボタン。記号は見た目だけで、読み上げは番号付きの aria-label で伝える。 */
+    private static String stepButton(int step, String label, String symbol) {
+        return "<button type=\"button\" class=\"bearing-row-step\" data-bearing-step=\"" + step + "\" aria-label=\""
+                + label + "\" hidden>" + symbol + "</button>";
     }
 
     @Test

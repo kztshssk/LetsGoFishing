@@ -18,6 +18,15 @@
   - 方位のまとまり（#seaward-bearings）は、方位の欄を seawardBearingsDeg[i]（id は seawardBearingsDeg{i}）の名前で並べる。
     新規は 180 の1つ、編集は値の小さい順のすべて、再表示は送られた順と値（拒否値を含む）のまま（要件 2.9、3.7、5.1）。
     欄ごとのエラーはその欄の直後に、件数と重複のエラーはまとまりの先頭（#seaward-bearings-errors）に出す（要件 2.6、2.11〜2.13）
+  - 方位の行（data-bearing-row）は、見出し「方位 N」（欄の label）、増減のボタン（▼▼ −45、▼ −5、欄、▲ +5、▲▲ +45。
+    data-bearing-step に角度）、地図での指定（data-bearing-pick）と削除（data-bearing-remove）のボタンを持つ。
+    記号は見た目だけなので、行の中のボタンには方位の番号付きの aria-label を付ける（要件 3.12、3.15）。
+    まとまりの末尾に追加のボタン（data-bearing-add）と、値・名前・番号を空けた行のひな形（template data-bearing-row-template）を置く（要件 3.8）
+  - 行の追加・削除・増減と番号の振り直しは spots/bearing-inputs.js が行う。そのため、まとまりの要素に既定値（data-default-bearing-deg）、
+    上限の数（data-max-count）と、見出しと aria-label の文言（data-row-label、data-decrease-label、data-increase-label、
+    data-pick-label、data-remove-label。{0} は方位の番号、{1} は増減の角度）を書く（要件 3.8、3.9、3.11）
+  - 操作のボタンはスクリプトが動くまで hidden にしておく。スクリプトがないときは、サーバーが描いた欄だけで保存できる。
+    ひな形の行はスクリプトだけが写すので、ボタンを隠さず、aria-label は写すときにスクリプトが付ける
   - 地図の要素の data-bearing-input は1つ目の方位の欄を指す（行ごとの指定は spot-form-map.js の改訂で行う）
   - 「地図で方位を指定」のボタンと案内は、スクリプトが動くまで hidden にしておく（スクリプトがないと使えない操作を出さない）
   - Leaflet と地図のスクリプトは、この画面の scripts だけで読み込む
@@ -78,17 +87,51 @@
         </div>
 
         <fieldset id="seaward-bearings" class="form-field bearings"
-                  th:data-default-bearing-deg="${defaultBearingDeg}" th:data-max-count="${maxBearingCount}">
+                  th:data-default-bearing-deg="${defaultBearingDeg}" th:data-max-count="${maxBearingCount}"
+                  th:data-row-label="#{spots.form.bearing.row('{0}')}"
+                  th:data-decrease-label="#{spots.form.bearing.decrease('{0}', '{1}')}"
+                  th:data-increase-label="#{spots.form.bearing.increase('{0}', '{1}')}"
+                  th:data-pick-label="#{spots.form.bearing.row.pick.aria-label('{0}')}"
+                  th:data-remove-label="#{spots.form.bearing.remove.aria-label('{0}')}">
             <legend th:text="#{spots.form.bearing}">海側の方位（°）</legend>
             <div id="seaward-bearings-errors" th:if="${#fields.hasErrors('seawardBearingsDeg')}" role="alert">
                 <p th:each="err : ${#fields.errors('seawardBearingsDeg')}" class="field-error" th:text="${err}">海側の方位を1つ以上指定してください</p>
             </div>
             <p id="seawardBearingsDeg-help" class="field-help" th:text="#{spots.form.bearing.help}">岸から海へ向かう方向です。北を0°とし、時計回りに数えます（例: 南に開けた海岸は180°）</p>
-            <div th:each="bearing, row : *{seawardBearingsDeg}" class="bearing-row">
-                <input type="text" inputmode="numeric" th:field="*{seawardBearingsDeg[__${row.index}__]}"
-                       aria-describedby="seawardBearingsDeg-help" th:errorclass="field-invalid">
-                <p th:each="err : ${#fields.errors('seawardBearingsDeg[__${row.index}__]')}" class="field-error" th:text="${err}">海側の方位は0〜359の整数で入力してください</p>
+            <div class="bearing-rows" data-bearing-rows>
+                <div th:each="bearing, row : *{seawardBearingsDeg}" class="bearing-row" data-bearing-row>
+                    <label class="bearing-row-label" th:for="|seawardBearingsDeg${row.index}|"
+                           th:text="#{spots.form.bearing.row(${row.count})}">方位 1</label>
+                    <div class="bearing-row-controls">
+                        <button type="button" class="bearing-row-step" data-bearing-step="-45" th:aria-label="#{spots.form.bearing.decrease(${row.count}, 45)}" hidden>▼▼</button>
+                        <button type="button" class="bearing-row-step" data-bearing-step="-5" th:aria-label="#{spots.form.bearing.decrease(${row.count}, 5)}" hidden>▼</button>
+                        <input type="text" inputmode="numeric" th:field="*{seawardBearingsDeg[__${row.index}__]}"
+                               aria-describedby="seawardBearingsDeg-help" th:errorclass="field-invalid">
+                        <button type="button" class="bearing-row-step" data-bearing-step="5" th:aria-label="#{spots.form.bearing.increase(${row.count}, 5)}" hidden>▲</button>
+                        <button type="button" class="bearing-row-step" data-bearing-step="45" th:aria-label="#{spots.form.bearing.increase(${row.count}, 45)}" hidden>▲▲</button>
+                        <button type="button" class="bearing-row-pick" data-bearing-pick aria-pressed="false" th:aria-label="#{spots.form.bearing.row.pick.aria-label(${row.count})}" hidden th:text="#{spots.form.bearing.row.pick}">地図で指定</button>
+                        <button type="button" class="bearing-row-remove" data-bearing-remove th:aria-label="#{spots.form.bearing.remove.aria-label(${row.count})}" hidden th:text="#{spots.form.bearing.remove}">削除</button>
+                    </div>
+                    <p th:each="err : ${#fields.errors('seawardBearingsDeg[__${row.index}__]')}" class="field-error" th:text="${err}">海側の方位は0〜359の整数で入力してください</p>
+                </div>
             </div>
+            <button type="button" class="bearing-add" data-bearing-add hidden th:text="#{spots.form.bearing.add}">方位を追加</button>
+            <template data-bearing-row-template>
+                <div class="bearing-row" data-bearing-row>
+                    <label class="bearing-row-label"></label>
+                    <div class="bearing-row-controls">
+                        <button type="button" class="bearing-row-step" data-bearing-step="-45">▼▼</button>
+                        <button type="button" class="bearing-row-step" data-bearing-step="-5">▼</button>
+                        <input type="text" inputmode="numeric" aria-describedby="seawardBearingsDeg-help">
+                        <button type="button" class="bearing-row-step" data-bearing-step="5">▲</button>
+                        <button type="button" class="bearing-row-step" data-bearing-step="45">▲▲</button>
+                        <button type="button" class="bearing-row-pick" data-bearing-pick aria-pressed="false"
+                                th:text="#{spots.form.bearing.row.pick}">地図で指定</button>
+                        <button type="button" class="bearing-row-remove" data-bearing-remove
+                                th:text="#{spots.form.bearing.remove}">削除</button>
+                    </div>
+                </div>
+            </template>
         </fieldset>
 
         <div class="form-field">

@@ -185,6 +185,47 @@ main {
     border-bottom: 14px solid #1565c0;
 }
 
+/* 方位の行（templates/spots/form.html、spots/bearing-inputs.js）。見出しの下に、増減のボタンと欄を横に並べる。
+   ボタンは hidden で隠すので、ボタン自体には display を指定しない（hidden を打ち消さない） */
+.bearing-row {
+    margin: 0.5rem 0;
+}
+
+.bearing-row-label {
+    display: block;
+}
+
+.bearing-row-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.bearing-row-controls input {
+    width: 5em;
+    text-align: right;
+}
+
+/* 記号だけのボタンも指で押せる大きさにする */
+.bearing-row-step {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font: inherit;
+}
+
+.bearing-row-pick,
+.bearing-row-remove {
+    min-height: 2.75rem;
+    margin-left: 0.5rem;
+    font: inherit;
+}
+
+.bearing-add {
+    min-height: 2.75rem;
+    font: inherit;
+}
+
 /* 比較画面（templates/comparison）。一覧、行の警告、セル、スコアの色の区分、最も高い時間帯の強調 */
 
 #comparison .notice {
