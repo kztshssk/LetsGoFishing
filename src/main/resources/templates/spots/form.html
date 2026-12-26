@@ -12,7 +12,7 @@
   - 各項目は th:field で値とエラーの拒否値を戻す。エラーは項目の直後に出す
   - 緯度・経度のエラーは地図の直後（#location-errors）に1か所にまとめる。同じ文言は1回だけ出す（要件 2.3、2.4）
   - 地図（#spot-form-map）の操作と矢印の描画は spots/spot-form-map.js が、緯度・経度・方位の入力欄を読み書きして行う
-    （要件 1.1、1.2、2.9、3.3〜3.5、5.1）。入力欄と操作の要素は、地図の要素の data-* 属性に id で渡す
+    （要件 1.1、1.2、2.9、3.3〜3.5、5.1）。入力欄と方位のまとまりと案内の要素は、地図の要素の data-* 属性に id で渡す
   - 地図の要素の data-locate-current は新規の画面だけ "true"。位置が未指定ならスクリプトが地図の初期範囲で開く。
     編集の画面は "false" で、現在地を求めない（要件 9.1、9.8）
   - 方位のまとまり（#seaward-bearings）は、方位の欄を seawardBearingsDeg[i]（id は seawardBearingsDeg{i}）の名前で並べる。
@@ -27,8 +27,9 @@
     data-pick-label、data-remove-label。{0} は方位の番号、{1} は増減の角度）を書く（要件 3.8、3.9、3.11）
   - 操作のボタンはスクリプトが動くまで hidden にしておく。スクリプトがないときは、サーバーが描いた欄だけで保存できる。
     ひな形の行はスクリプトだけが写すので、ボタンを隠さず、aria-label は写すときにスクリプトが付ける
-  - 地図の要素の data-bearing-input は1つ目の方位の欄を指す（行ごとの指定は spot-form-map.js の改訂で行う）
-  - 「地図で方位を指定」のボタンと案内は、スクリプトが動くまで hidden にしておく（スクリプトがないと使えない操作を出さない）
+  - 地図の要素の data-bearing-group は方位のまとまりを指す。spot-form-map.js が bearing-inputs.js を初期化し、
+    行ごとの欄の矢印を描き、行ごとの地図での指定のボタン（data-bearing-pick）で方位指定のモードに入る（要件 3.3、3.4、3.10、3.15）
+  - 方位指定の案内（位置が未指定のとき、指定中）は、スクリプトが表示するまで hidden にしておく
   - Leaflet と地図のスクリプトは、この画面の scripts だけで読み込む
   - 編集では削除の操作（spots/fragments/delete-button）を置く（要件 6.1）
 */-->
@@ -56,12 +57,11 @@
             <legend th:text="#{spots.form.location}">位置</legend>
             <p class="field-help" th:text="#{spots.form.location.help}">地図をクリックして位置を指定します。</p>
             <div id="spot-form-map" class="map"
-                 data-latitude-input="latitude" data-longitude-input="longitude" data-bearing-input="seawardBearingsDeg0"
-                 data-pick-button="bearing-pick" data-pick-guidance="bearing-pick-guidance" data-picking-hint="bearing-picking-hint"
+                 data-latitude-input="latitude" data-longitude-input="longitude" data-bearing-group="seaward-bearings"
+                 data-pick-guidance="bearing-pick-guidance" data-picking-hint="bearing-picking-hint"
                  th:data-locate-current="${spotId == null}" th:data-default-bearing-deg="${defaultBearingDeg}"
                  th:aria-label="#{spots.form.map.aria-label}"></div>
             <div class="map-tools">
-                <button type="button" id="bearing-pick" aria-pressed="false" hidden th:text="#{spots.form.bearing.pick}">地図で方位を指定</button>
                 <p id="bearing-pick-guidance" class="map-guidance" role="status" hidden
                    th:text="#{spots.form.bearing.pick.needs-position}">先に地図で位置を指定してください</p>
                 <p id="bearing-picking-hint" class="map-guidance" role="status" hidden

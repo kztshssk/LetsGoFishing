@@ -134,7 +134,7 @@ main {
     margin: -0.5rem 0 1rem;
 }
 
-.map-tools button[aria-pressed="true"] {
+.bearing-row-pick[aria-pressed="true"] {
     font-weight: bold;
 }
 

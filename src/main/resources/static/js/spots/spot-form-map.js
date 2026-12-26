@@ -1,22 +1,26 @@
-// 登録・編集フォームの地図（要件 1.1、1.2、2.9、3.3〜3.5、5.1、9.1、9.8）。
+// 登録・編集フォームの地図（要件 1.1、1.2、2.9、3.3〜3.5、3.10、3.15、5.1、9.1、9.8）。
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図の状態は、緯度・経度・方位の入力欄の値から作る。新規、編集、検証エラーの再表示のどれでも、
-// 欄に値があればマーカーと矢印を元の位置と向きで描く。地図の操作は、逆に入力欄へ書き戻す。
+// 欄に値があればマーカーと方位の欄ごとの矢印を元の位置と向きで描く。地図の操作は、逆に入力欄へ書き戻す。
+// 方位の欄の追加・削除・増減は spots/bearing-inputs.js に任せ、その通知で矢印を描き直す（要件 3.3、3.10、3.15）。
 // 位置が未指定で、地図の要素に data-locate-current="true" があるとき（新規の画面）だけ地図の初期範囲で開く。
 // それ以外（編集の画面で位置が空のときを含む）は日本全体で開く（要件 9.1、9.8）。
 //
 // 状態（design.md「地図による方位の指定（ブラウザの中）」）:
 // - 位置なし: 地図のクリックでマーカーを置く。方位指定を選ぶと位置の指定を案内し、方位は変えない
 // - 位置あり: クリックかドラッグで位置を移す
-// - 方位指定のモード: 地図のクリックで位置を動かさず、位置からクリックした地点への方位を欄に入れてモードを抜ける。
-//   ボタンをもう一度押すと取り消す
+// - 方位指定のモード: 対象の行（方位の欄）を持つ。地図のクリックで位置を動かさず、位置からクリックした地点への方位を
+//   その行の欄にだけ入れてモードを抜ける。同じ行のボタンをもう一度押すと取り消し、別の行のボタンを押すと対象をその行に移す。
+//   指定中の行が削除されたらモードを抜ける
 //
 // E2E テストのために、地図の要素へ状態を data-* 属性で出す:
-// data-has-marker（"true"/"false"）、data-arrow-deg（矢印の角度。矢印がなければ ""）、data-picking（"true"/"false"）。
+// data-has-marker（"true"/"false"）、data-arrow-degs（正しい値の欄の角度を画面の並び順にカンマでつなぐ。なければ ""）、
+// data-picking（指定中の行の番号。0 から。なければ ""）。行ごとの地図での指定のボタンは aria-pressed で指定中かを表す。
 // 案内の要素は hidden 属性の有無で表示を表す。
 
 import { createBaseMap, showJapan } from "/js/core/base-map.js";
+import { initBearingInputs } from "/js/spots/bearing-inputs.js";
 import { initialBearingDeg } from "/js/spots/geo.js";
 import { applyInitialMapExtent } from "/js/spots/initial-map-extent.js";
 
@@ -46,7 +50,7 @@ function readPosition(latitudeInput, longitudeInput) {
     return { lat, lng };
 }
 
-/** 方位の欄から 0〜359 の整数を読む。それ以外は null（矢印を消す。要件 3.3）。 */
+/** 方位の欄から 0〜359 の整数を読む。それ以外は null（その欄の矢印を消す。要件 3.3）。 */
 function readBearing(bearingInput) {
     const trimmed = bearingInput.value.trim();
     if (!/^\d{1,3}$/.test(trimmed)) {
@@ -75,8 +79,8 @@ function arrowIcon(deg) {
 }
 
 /**
- * フォームの地図を作る。地図の要素の data-* 属性で、読み書きする入力欄と操作の要素の id を受け取る:
- * data-latitude-input、data-longitude-input、data-bearing-input、data-pick-button、data-pick-guidance、data-picking-hint。
+ * フォームの地図を作る。地図の要素の data-* 属性で、読み書きする入力欄と方位のまとまりと案内の要素の id を受け取る:
+ * data-latitude-input、data-longitude-input、data-bearing-group、data-pick-guidance、data-picking-hint。
  * あわせて data-locate-current（"true" なら、位置が未指定のときに地図の初期範囲で開く）を読む。
  *
  * @param {HTMLElement} element 地図を置く要素
@@ -86,22 +90,25 @@ export function initSpotFormMap(element) {
     const byId = (name) => document.getElementById(element.dataset[name]);
     const latitudeInput = byId("latitudeInput");
     const longitudeInput = byId("longitudeInput");
-    const bearingInput = byId("bearingInput");
-    const pickButton = byId("pickButton");
+    const bearingGroup = byId("bearingGroup");
     const pickGuidance = byId("pickGuidance");
     const pickingHint = byId("pickingHint");
 
     const map = createBaseMap(element);
     let marker = null;
-    let arrow = null;
-    let picking = false;
+    /** 描いている矢印。正しい値の欄の、画面の並び順。 */
+    const arrows = [];
+    /** 方位指定のモードの対象の行の欄。モードでなければ null。 */
+    let pickingInput = null;
+    /** 方位の欄の部品。地図ができてから下で初期化する。 */
+    let bearings = null;
 
     function showMarkerAt(position) {
         if (marker === null) {
             marker = L.marker(position, { draggable: true });
             marker.on("dragend", () => {
                 writePosition(marker.getLatLng());
-                redrawArrow();
+                redrawArrows();
             });
             marker.addTo(map);
         } else {
@@ -127,37 +134,61 @@ export function initSpotFormMap(element) {
         pickGuidance.hidden = true;
     }
 
-    /** 方位の欄の値が 0〜359 の整数で位置もあるときだけ矢印を描き、それ以外は消す（要件 3.3）。 */
-    function redrawArrow() {
-        const deg = readBearing(bearingInput);
-        if (marker === null || deg === null) {
-            if (arrow !== null) {
-                arrow.remove();
-                arrow = null;
+    /**
+     * 位置があるとき、方位の欄ごとに、値が 0〜359 の整数なら矢印を描く。値が正しくない欄の矢印だけを消す（要件 3.3）。
+     * 矢印は正しい値の欄の並び順に使い回し、余った分を取り除く。
+     */
+    function redrawArrows() {
+        const degs =
+            marker === null
+                ? []
+                : bearings
+                      .rows()
+                      .map(({ input }) => readBearing(input))
+                      .filter((deg) => deg !== null);
+        degs.forEach((deg, index) => {
+            if (index < arrows.length) {
+                arrows[index].setLatLng(marker.getLatLng());
+                arrows[index].setIcon(arrowIcon(deg));
+            } else {
+                arrows.push(
+                    L.marker(marker.getLatLng(), {
+                        icon: arrowIcon(deg),
+                        interactive: false,
+                        keyboard: false,
+                        zIndexOffset: -1000,
+                    }).addTo(map),
+                );
             }
-            element.dataset.arrowDeg = "";
-            return;
+        });
+        for (const arrow of arrows.splice(degs.length)) {
+            arrow.remove();
         }
-        if (arrow === null) {
-            arrow = L.marker(marker.getLatLng(), {
-                icon: arrowIcon(deg),
-                interactive: false,
-                keyboard: false,
-                zIndexOffset: -1000,
-            }).addTo(map);
-        } else {
-            arrow.setLatLng(marker.getLatLng());
-            arrow.setIcon(arrowIcon(deg));
-        }
-        element.dataset.arrowDeg = String(deg);
+        element.dataset.arrowDegs = degs.join(",");
     }
 
-    function setPicking(next) {
-        picking = next;
-        element.dataset.picking = String(next);
-        element.classList.toggle("map-picking", next);
-        pickButton.setAttribute("aria-pressed", String(next));
-        pickingHint.hidden = !next;
+    /**
+     * 方位指定のモードの対象を input の行にする。null か、その行がもう画面にないときはモードを抜ける。
+     * 地図の要素の data-picking に対象の行の番号を、行ごとの指定のボタンの aria-pressed に指定中かを出す。
+     */
+    function setPicking(input) {
+        const rows = bearings.rows();
+        const index = input === null ? -1 : rows.findIndex((row) => row.input === input);
+        pickingInput = index < 0 ? null : input;
+        const active = pickingInput !== null;
+        element.dataset.picking = active ? String(index) : "";
+        element.classList.toggle("map-picking", active);
+        rows.forEach((row, i) => row.pickButton.setAttribute("aria-pressed", String(i === index)));
+        pickingHint.hidden = !active;
+    }
+
+    /**
+     * 方位の欄の値の変化（直接の入力、増減、追加、削除）の通知。行の番号が変わっていれば指定中の番号を合わせ、
+     * 指定中の行が削除されていればモードを抜けて、矢印を描き直す（要件 3.3、3.10）。
+     */
+    function onBearingsChange() {
+        setPicking(pickingInput);
+        redrawArrows();
     }
 
     /** 緯度・経度の欄を直接変えたときも、値が正しければマーカーを動かし、なければ消す。 */
@@ -165,34 +196,46 @@ export function initSpotFormMap(element) {
         const position = readPosition(latitudeInput, longitudeInput);
         if (position === null) {
             removeMarker();
-            if (picking) {
-                setPicking(false);
+            if (pickingInput !== null) {
+                setPicking(null);
             }
         } else {
             showMarkerAt(position);
             pickGuidance.hidden = true;
         }
-        redrawArrow();
+        redrawArrows();
         return position;
     }
 
     map.on("click", (event) => {
-        if (picking) {
-            // 方位指定のモードでは位置を動かさず、位置からクリックした地点への方位を欄に入れる（要件 3.4）
+        if (pickingInput !== null) {
+            // 方位指定のモードでは位置を動かさず、位置からクリックした地点への方位を対象の行の欄にだけ入れる（要件 3.4）
+            const input = pickingInput;
+            setPicking(null);
             if (marker !== null) {
-                bearingInput.value = String(initialBearingDeg(marker.getLatLng(), event.latlng.wrap()));
+                input.value = String(initialBearingDeg(marker.getLatLng(), event.latlng.wrap()));
+                // 直接の入力と同じ通知の経路で矢印を描き直す
+                input.dispatchEvent(new Event("input", { bubbles: true }));
             }
-            setPicking(false);
-            redrawArrow();
             return;
         }
         writePosition(event.latlng);
-        redrawArrow();
+        redrawArrows();
     });
 
-    pickButton.addEventListener("click", () => {
-        if (picking) {
-            setPicking(false);
+    // 行ごとの地図での指定のボタン。行の追加で増えるボタンも受けられるよう、まとまりで受ける
+    bearingGroup.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-bearing-pick]");
+        if (button === null || !bearingGroup.contains(button)) {
+            return;
+        }
+        const row = bearings.rows().find((candidate) => candidate.pickButton === button);
+        if (row === undefined) {
+            return;
+        }
+        if (pickingInput === row.input) {
+            // 同じ行のボタンをもう一度押すと取り消す
+            setPicking(null);
             return;
         }
         if (marker === null) {
@@ -200,8 +243,9 @@ export function initSpotFormMap(element) {
             pickGuidance.hidden = false;
             return;
         }
+        // モードに入る。別の行で指定中なら、対象をこの行に移す
         pickGuidance.hidden = true;
-        setPicking(true);
+        setPicking(row.input);
     });
 
     for (const input of [latitudeInput, longitudeInput]) {
@@ -212,7 +256,6 @@ export function initSpotFormMap(element) {
             }
         });
     }
-    bearingInput.addEventListener("input", redrawArrow);
 
     // 入力欄の値から初期の状態を作る（新規、編集、検証エラーの再表示。要件 2.9、5.1）
     const initial = readPosition(latitudeInput, longitudeInput);
@@ -225,8 +268,9 @@ export function initSpotFormMap(element) {
     } else {
         map.setView(initial, SPOT_ZOOM);
     }
-    setPicking(false);
+    // 方位の欄の部品は操作のボタンを表示するので、地図ができてから初期化する（初期化では通知しない）
+    bearings = initBearingInputs(bearingGroup, { onChange: onBearingsChange });
+    setPicking(null);
     syncPositionFromInputs();
-    pickButton.hidden = false;
     return map;
 }

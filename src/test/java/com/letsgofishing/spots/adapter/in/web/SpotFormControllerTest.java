@@ -189,6 +189,9 @@ class SpotFormControllerTest {
                 .contains("export function initSpotFormMap(")
                 .contains("from \"/js/core/base-map.js\"")
                 .contains("import { initialBearingDeg } from \"/js/spots/geo.js\"")
+                // 方位の欄の管理は部品に任せ、その通知で欄ごとの矢印を描き直す（要件 3.3、3.10、3.15）
+                .contains("import { initBearingInputs } from \"/js/spots/bearing-inputs.js\"")
+                .contains("initBearingInputs(")
                 // クリックで置き、ドラッグで動かす（要件 1.1、1.2）
                 .contains("draggable: true")
                 .contains("\"dragend\"")
@@ -198,8 +201,9 @@ class SpotFormControllerTest {
                 .contains("rotate(")
                 // E2E テストのための地図の状態
                 .contains("dataset.hasMarker")
-                .contains("dataset.arrowDeg")
+                .contains("dataset.arrowDegs")
                 .contains("dataset.picking")
+                .doesNotContain("dataset.arrowDeg =")
                 // 位置が未指定で印があるときだけ地図の初期範囲で開く（要件 9.1、9.8）
                 .contains("import { applyInitialMapExtent } from \"/js/spots/initial-map-extent.js\"")
                 .contains("dataset.locateCurrent === \"true\"")
@@ -250,15 +254,10 @@ class SpotFormControllerTest {
         assertThat(html)
                 .containsSubsequence(
                         "id=\"spot-form-map\"",
-                        // 9.10 で行ごとの指定に替えるまで、地図のスクリプトは1つ目の方位の欄を読み書きする
-                        "data-bearing-input=\"seawardBearingsDeg0\"",
-                        "data-pick-button=\"bearing-pick\"",
+                        // 地図のスクリプトは方位のまとまりの行ごとの欄と地図での指定のボタンを使う（要件 3.4、3.15）
+                        "data-bearing-group=\"seaward-bearings\"",
                         "data-pick-guidance=\"bearing-pick-guidance\"",
                         "data-picking-hint=\"bearing-picking-hint\"",
-                        "<button type=\"button\" id=\"bearing-pick\"",
-                        "aria-pressed=\"false\"",
-                        "hidden",
-                        ">地図で方位を指定</button>",
                         "id=\"bearing-pick-guidance\"",
                         "hidden",
                         ">先に地図で位置を指定してください</p>",
@@ -275,6 +274,12 @@ class SpotFormControllerTest {
                         "initSpotFormMap(document.getElementById(\"spot-form-map\"));",
                         "</script>",
                         "</body>");
+        // 全体で1つの「地図で方位を指定」のボタンと、1つの方位の欄への参照は置かない（行ごとのボタンに替えた）
+        assertThat(html)
+                .doesNotContain("id=\"bearing-pick\"")
+                .doesNotContain("data-pick-button=")
+                .doesNotContain("data-bearing-input=")
+                .doesNotContain(">地図で方位を指定</button>");
     }
 
     private String staticText(String uri) {

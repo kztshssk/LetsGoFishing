@@ -324,7 +324,7 @@
   - 部品が、359 で +5 → 4、2 で −45 → 317、空欄で +5 → 185、"abc" で −5 → 175 を返す計算と、追加・削除・増減・振り直し・ボタンの有効と無効・変化の通知を行う ES モジュールとしてできている（画面での動作の確認は 9.10 の `bootRun` と 9.11 の E2E で行う）
   - _Requirements: 3.8, 3.9, 3.10, 3.11, 3.13, 3.14_
 
-- [ ] 9.10 フォームの地図を方位ごとの矢印と方位ごとの地図での指定にする
+- [x] 9.10 フォームの地図を方位ごとの矢印と方位ごとの地図での指定にする
   - フォームの地図のスクリプトで方位の欄の部品（9.9）を初期化し、その通知で欄ごとの矢印を描き直す。値が正しくない欄の矢印だけを消す
   - 方位指定のモードが対象の行を持ち、地図のクリックをその行の欄にだけ書く。別の行の指定のボタンで対象を移し、指定中の行を削除したらモードを抜ける。位置が未指定なら今までどおり案内を出して方位を変えない
   - 全体で1つの今の「地図で方位を指定」のボタンと、地図の要素のそのボタンと1つの方位の欄への参照を消す
@@ -383,3 +383,4 @@
 - 9.7: フォームは `@Valid` を使わず、方位のリストを型の不一致の最大の添字まで埋めてから `SpringValidatorAdapter` で検証する。画面から送れない方位の添字は `@InitBinder` と `SpotWebExceptionHandler`（`seawardBearingsDeg[` の欄だけ）で 400。欄ごとの見出しと `aria-label` は 9.8 で足す
 - 9.8: 方位のまとまりの文言は `data-row-label` / `data-decrease-label` / `data-increase-label` / `data-pick-label` / `data-remove-label`（{0}=番号、{1}=角度の絶対値）。行は `[data-bearing-rows] > [data-bearing-row]`、見出しは `.bearing-row-label`、ひな形 `template[data-bearing-row-template]` のボタンには hidden も aria-label もなく、写すときに name・id・for・値・aria-label を付ける。サーバーが描く削除のボタンは件数で無効にしていない（JS が決める）
 - 9.9: bearing-inputs.js は `initBearingInputs(group, { onChange })` で `{ rows() }`（行ごとの `{ input, pickButton }`）を返す。`onChange` は初期化では呼ばない。追加・削除の後にフォーカスを新しい欄・同じ位置の欄へ移す（design にない a11y の配慮）。JS のテストの仕組みはないので、動きは 9.10 の bootRun と 9.11 の E2E で押さえる
+- 9.10: 6.2 の `data-arrow-deg` と全体の方位指定のボタンはなくなった。フォームの地図の要素は `data-bearing-group="seaward-bearings"` で方位のまとまりを指し、状態は `data-arrow-degs`（正しい値の角度を画面の並び順にカンマでつなぐ）と `data-picking`（指定中の行の番号か ""）。行ごとの `[data-bearing-pick]` が `aria-pressed` を持ち、押された見た目は `.bearing-row-pick[aria-pressed="true"]`。Esc での取り消しはない（design にない）。bootRun（ヘッドレスの Chromium を CDP で操作）で追加・削除・増減・直接入力・行ごとの指定・2 つの方位の保存と編集を確認済み。全国表示で中心から離れた点をクリックすると、真東でも 86° のように大円の向きでずれる
