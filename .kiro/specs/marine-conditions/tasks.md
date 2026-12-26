@@ -144,6 +144,48 @@
   - 文書の項目名と公開 API の record の項目名が一致し、生成し直した図に `conditions` と `core` への依存が描かれている
   - _Requirements: 6.3, 10.1, 10.2_
 
+- [ ] 7. 改訂: 各時刻の気温を条件データに加える（2026-12-25）
+- [ ] 7.1 気象予報の見本を、気温を含む問い合わせで取り直す
+  - design の「見本の取り直し」のとおり、地点（`34.92, 139.83`）と期間（2026-12-15〜2026-12-18）を変えずに、`hourly` に `temperature_2m` を足した URL で気象予報の見本を取り直す。手で書き換えない
+  - 過去の日付を受け付けなかったときは、取り直した日の 4 日分で見本を作り、見本の日付に合わせて時計を固定している全テスト（結合テストと spot-comparison の E2E テストを含む）をその日に合わせる
+  - 見本の README に、取り直した日時、問い合わせの URL、過去の日付で問い合わせたかどうかを書く
+  - 見本の値そのものを期待している既存のテストを、取り直した値に合わせる（応答の未知の項目は読み飛ばすので、この時点では気温は使われない）
+  - 見本に `temperature_2m` の配列が他の変数と同じ長さで入っており、`./gradlew test` が改訂前と同じく通る
+  - _Boundary: テスト用の見本（src/test/resources/conditions）_
+  - _Requirements: 10.4_
+
+- [ ] 7.2 気象の系列と気象予報のクライアントで気温を取る
+  - 気象の系列の各時刻に、気温（℃、値なしを許す）を天気コードの後に足す
+  - 気象予報の 1 回の呼び出しの `hourly` に `temperature_2m` を足し、単位の指定（`temperature_unit`）は付けずに既定の ℃ で受け取る。他の変数と同じく必須・同じ長さとして読み、時刻ごとの `null` は値なしのまま保つ
+  - 系列の時刻を作る既存のテスト（`WeatherSeriesTest`、`OpenMeteoWeatherClientTest`、`CachedForecastSourceTest`、`MarineConditionsServiceTest`、`ConditionsAssemblerTest`、`SeriesJsonTest`、`ForecastCacheAdapterTest`）に引数を機械的に足す。振る舞いと期待は変えない
+  - `MockRestServiceServer` と 7.1 の見本のテストで、要求の URL に `temperature_2m` を含む全変数が 1 回で指定され `temperature_unit` がないこと、見本の気温が系列に入ること、`temperature_2m` の欠落と配列の長さの不一致が `MALFORMED_RESPONSE` になること、`null` が値なしのまま残ることを確かめられ、`./gradlew test` が通る
+  - _Boundary: WeatherSeries, OpenMeteoWeatherClient, OpenMeteoResponses_
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 8.5_
+
+- [ ] 7.3 保存済みの気象予報で気温が戻ることを確かめる
+  - 気象予報の保存の形が系列の形に従って気温を含むことを、保存の JSON の変換と予報のキャッシュのアダプタのテストに新しい確認として足す（7.2 の引数の追加とは別）。保存の形の版や移行は作らない（design の「気温の追加での保存済みの予報」）
+  - 単体テストと Testcontainers のテストで、気温（負の値と小数、値なしを含む）を含む気象予報を保存して読み出すと同じ値が戻ること、気温を持たない改訂前の形の JSON が読めないもの（保存結果なし）になることを確かめられる
+  - _Boundary: SeriesJson, ForecastCacheAdapter_
+  - _Depends: 7.2_
+  - _Requirements: 2.4, 7.1, 7.7_
+
+- [ ] 7.4 公開 API に気温を足し、結果の組み立て・形式の文書・用語集をそろえる
+  - 公開 API の時間別の条件データに `temperatureC`（℃、値なしを許す）を気象の値の最後（天気コードの後）に足し、結果の形式の版を `"2"` に上げる
+  - 結果の組み立てで、気象の系列の気温をその時刻の条件データにそのまま写す（換算・丸め・体感温度などの導出をしない）。気象が欠損のときは風・降水と同じく値なし
+  - 公開 API の record を作る `ConditionsRecordsTest`（版の期待を `"2"` に変える）と、spot-comparison のテストの中でこの record を作る箇所（`ConditionsSourceAdapterTest`、`ComparisonE2ETest`）に引数を足す。spot-comparison の本体のコードと振る舞いは変えない
+  - 公開 API・組み立て・文書・用語集にまたがる統合のタスクとして 1 つにまとめる（形式の文書の検査と用語集の検査が、公開 API の変更と同時でないと通らないため）
+  - 形式の文書を同じタスクで版 2 にする（形式の文書の検査が公開 API の項目と版を照合するため）: 版を `"2"` にし、時間別の表に `temperatureC`（`Double`、℃、地上 2 m の気温、Open-Meteo の気象予報）を足し、「形式の版」に版ごとの変更（`"2"`: `temperatureC` を追加）を記す
+  - design の表のとおり conditions の用語集に用語「気温」を足し（コード上の場所が実在するこのタスクで書く）、`./gradlew generateGlossaryDocs` で生成する文書を生成し直す。命名規約（naming.md）の単位の接尾辞に `C` = ℃ を足す
+  - 単体テストで、系列の気温（負の値と小数を含む）が同じ時刻の `temperatureC` にそのまま入ること、系列で `null` の時刻と気象が `MISSING` のときは `null` になること、版が `"2"` であることを確かめられる。形式の文書の検査（`--rerun`）と用語集の検査を含む `./gradlew test` と `./gradlew compileE2eTestJava` が通る
+  - _Depends: 7.2_
+  - _Requirements: 2.1, 2.3, 2.5, 10.1, 10.2_
+
+- [ ] 7.5 アプリ全体で気温が返ることを確かめる
+  - アプリ全体を起動する結合テストで、外部 API をテスト内のループバックの HTTP サーバーに差し替えた状態で、取り直した見本の気温が結果の `temperatureC` に入ることを確かめる
+  - 規約の検査（モジュール、ヘキサゴナル）を含む `./gradlew test` と、spot-comparison の E2E テスト（`./gradlew e2eTest`）がすべて通る
+  - _Depends: 7.1, 7.3, 7.4_
+  - _Requirements: 2.1, 2.4, 10.1, 10.4_
+
 ## Implementation Notes
 - Testcontainers のテストには Docker が要る。この環境では Rancher Desktop を起動してから `./gradlew test` を流す（1.1）
 - `ConditionsSettings` は業務の 6 値だけを持つ。時間切れと接続先 URL は `ConditionsProperties` から直接読み、6.1 で RestClient とアダプタの組み立てに使う（1.1）
