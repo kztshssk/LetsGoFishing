@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+    "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+    "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+<!-- 直さない違反の除外（ADR-0032）。ファイルと理由を 1 件ずつ書く -->
+<suppressions>
+</suppressions>

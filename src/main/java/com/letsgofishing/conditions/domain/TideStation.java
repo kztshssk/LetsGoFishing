@@ -15,6 +15,8 @@ import java.util.Objects;
  */
 public record TideStation(String code, String name, Coordinates location) {
 
+    private static final int MINUTES_PER_DEGREE = 60;
+
     public TideStation {
         Objects.requireNonNull(code, "code must not be null");
         Objects.requireNonNull(name, "name must not be null");
@@ -57,9 +59,9 @@ public record TideStation(String code, String name, Coordinates location) {
     }
 
     private static double toDegrees(int degrees, int minutes) {
-        if (minutes < 0 || minutes > 59) {
+        if (minutes < 0 || minutes >= MINUTES_PER_DEGREE) {
             throw new IllegalArgumentException("minutes must be between 0 and 59: " + minutes);
         }
-        return degrees + minutes / 60.0;
+        return degrees + (double) minutes / MINUTES_PER_DEGREE;
     }
 }

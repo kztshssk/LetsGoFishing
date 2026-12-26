@@ -18,11 +18,16 @@ import org.jspecify.annotations.Nullable;
 @Table(name = "spot")
 class SpotJpaEntity {
 
+    // 列の長さと桁数は、マイグレーションの列の定義に合わせる（ddl-auto=validate で照合する）
+    private static final int NAME_LENGTH = 50;
+    private static final int SPOT_TYPE_LENGTH = 20;
+    private static final int MEMO_LENGTH = 1000;
+
     @Id
     @Column(name = "id", nullable = false)
     private UUID id;
 
-    @Column(name = "name", nullable = false, length = 50)
+    @Column(name = "name", nullable = false, length = NAME_LENGTH)
     private String name;
 
     @Column(name = "latitude", nullable = false)
@@ -32,7 +37,7 @@ class SpotJpaEntity {
     private double longitude;
 
     /** {@code SpotType} の定数名。 */
-    @Column(name = "spot_type", nullable = false, length = 20)
+    @Column(name = "spot_type", nullable = false, length = SPOT_TYPE_LENGTH)
     private String spotType;
 
     /**
@@ -47,7 +52,7 @@ class SpotJpaEntity {
     @Column(name = "seaward_bearings_deg", nullable = false)
     private short[] seawardBearingsDeg;
 
-    @Column(name = "memo", length = 1000)
+    @Column(name = "memo", length = MEMO_LENGTH)
     private @Nullable String memo;
 
     @Column(name = "comparison_target", nullable = false)

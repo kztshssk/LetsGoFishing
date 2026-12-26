@@ -44,6 +44,7 @@
 - Spotless でフォーマットを統一する。palantir-java-format、使っていない import の削除、ワイルドカード import の禁止、行末の空白の削除、ファイル末尾の改行（`*.gradle.kts` にも適用）
 - コンパイルで doclint（`-Xdoclint:all,-missing`、`-Werror`）を動かし、書いた Javadoc の誤りでビルドを落とす。規約は `coding-style.md`
 - コンパイルで Error Prone（全コード）、NullAway（本番のコードだけ）、`-Xlint:all`（`serial` と `classfile` を除く）を動かし、指摘でビルドを落とす。NullAway は `com.letsgofishing` の注釈の無い型を null にならないとみなす（ADR-0024）
+- 意味のある数値リテラルは名前のある定数か設定にする（例外: -1, 0, 1, 2）。Checkstyle の MagicNumber だけを本番のコード（`src/main`）で動かし、違反で `check` を落とす。直さない違反は `gradle/checkstyle/suppressions.xml` にファイルと理由を書く（ADR-0032）
 - セキュリティの静的解析（汚染の追跡）は CodeQL で CI だけで動かす。対象は Java とワークフロー、クエリは `default` のスイート。誤検知は Code Scanning の画面で理由を付けて却下し、ソースに抑止の注釈は書かない（ADR-0029）
 - ステップ数（空行とコメントだけの行を除いた行）は cloc で数え、`tools/step-count/` のスクリプトで git の履歴からいつでも計算し直す。結果は保存せず、閾値でビルドは落とさない（ADR-0031）
 - スコア計算、潮回りの算出、固定長のパースなどのドメインロジックは、Spring に依存しない純粋なクラス・メソッドにし、I/O から分ける

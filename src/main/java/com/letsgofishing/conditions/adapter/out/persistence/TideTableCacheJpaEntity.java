@@ -17,11 +17,14 @@ import org.jspecify.annotations.Nullable;
 @Table(name = "tide_table_cache")
 class TideTableCacheJpaEntity {
 
+    // 列の長さと桁数は、マイグレーションの列の定義に合わせる（ddl-auto=validate で照合する）
+    private static final int STATUS_LENGTH = 15;
+
     @EmbeddedId
     private Key key;
 
     /** {@code FOUND}、{@code NOT_PUBLISHED}、{@code FAILED} のどれか（表の CHECK 制約）。 */
-    @Column(name = "status", nullable = false, length = 15)
+    @Column(name = "status", nullable = false, length = STATUS_LENGTH)
     private String status;
 
     /** 取得・確認・失敗の時刻。 */

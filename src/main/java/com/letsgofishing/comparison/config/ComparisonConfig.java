@@ -20,6 +20,9 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(ComparisonProperties.class)
 public class ComparisonConfig {
 
+    // ナビゲーションの並び順。「釣り場」（SpotsConfig の 10）より大きくし、その次に並べる
+    private static final int NAVIGATION_ORDER = 20;
+
     /// 公開 API の入力 port。画面のコントローラが注入する（spot-comparison 要件 11.2 の同時数の上限は表示の設定で渡す）。
     @Bean
     CompareSpotsUseCase compareSpotsUseCase(
@@ -31,6 +34,6 @@ public class ComparisonConfig {
     /// 共通レイアウトのナビゲーションの「比較」（spot-comparison 要件 1.5）。core の NavigationRegistry が集め、「釣り場」（順 10）の次に並べる。
     @Bean
     NavigationItem comparisonNavigationItem() {
-        return new NavigationItem("比較", "/comparison", 20);
+        return new NavigationItem("比較", "/comparison", NAVIGATION_ORDER);
     }
 }

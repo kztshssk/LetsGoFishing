@@ -19,6 +19,10 @@ import org.jspecify.annotations.Nullable;
 @Table(name = "forecast_cache")
 class ForecastCacheJpaEntity {
 
+    // 列の長さと桁数は、マイグレーションの列の定義に合わせる（ddl-auto=validate で照合する）
+    private static final int KIND_LENGTH = 10;
+    private static final int COORDINATE_KEY_PRECISION = 5;
+
     @EmbeddedId
     private Key key;
 
@@ -94,11 +98,11 @@ class ForecastCacheJpaEntity {
      */
     @Embeddable
     record Key(
-            @Column(name = "kind", length = 10) String kind,
+            @Column(name = "kind", length = KIND_LENGTH) String kind,
 
-            @Column(name = "latitude_key", precision = 5, scale = 2)
+            @Column(name = "latitude_key", precision = COORDINATE_KEY_PRECISION, scale = 2)
             BigDecimal latitudeKey,
 
-            @Column(name = "longitude_key", precision = 5, scale = 2)
+            @Column(name = "longitude_key", precision = COORDINATE_KEY_PRECISION, scale = 2)
             BigDecimal longitudeKey) {}
 }

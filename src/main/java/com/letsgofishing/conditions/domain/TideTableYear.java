@@ -46,8 +46,10 @@ public record TideTableYear(String stationCode, int year, Map<LocalDate, Day> da
     public record Day(
             LocalDate date, List<@Nullable Integer> tideCm, List<TideEvent> highTides, List<TideEvent> lowTides) {
 
+        private static final int HOURS_PER_DAY = 24;
+
         public Day {
-            if (tideCm.size() != 24) {
+            if (tideCm.size() != HOURS_PER_DAY) {
                 throw new IllegalArgumentException("tideCm must have 24 values: " + tideCm.size());
             }
             // 値なしを含むため List.copyOf は使えない

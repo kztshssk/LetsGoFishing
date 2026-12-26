@@ -37,11 +37,17 @@ public final class TideTableParser {
     private static final int HOURS = 24;
     private static final int HOURLY_WIDTH = 3;
     private static final int DATE_START = 72;
+    private static final int MONTH_START = DATE_START + 2;
+    private static final int DAY_START = DATE_START + 4;
     private static final int STATION_START = 78;
     private static final int HIGH_TIDES_START = 80;
     private static final int LOW_TIDES_START = 108;
     private static final int EVENTS_PER_KIND = 4;
     private static final int EVENT_WIDTH = 7;
+    private static final int EVENT_TIME_WIDTH = 4;
+
+    // 年は西暦の下 2 桁で書かれている
+    private static final int CENTURY_START_YEAR = 2000;
 
     private static final String EMPTY_TIME = "9999";
     private static final String EMPTY_LEVEL = "999";
@@ -102,11 +108,11 @@ public final class TideTableParser {
     }
 
     private static LocalDate parseDate(String line, int lineNumber) {
-        int yy = parseInt(line.substring(DATE_START, DATE_START + 2), lineNumber, "year");
-        int month = parseInt(line.substring(DATE_START + 2, DATE_START + 4), lineNumber, "month");
-        int dayOfMonth = parseInt(line.substring(DATE_START + 4, DATE_START + 6), lineNumber, "day");
+        int yy = parseInt(line.substring(DATE_START, MONTH_START), lineNumber, "year");
+        int month = parseInt(line.substring(MONTH_START, DAY_START), lineNumber, "month");
+        int dayOfMonth = parseInt(line.substring(DAY_START, STATION_START), lineNumber, "day");
         try {
-            return LocalDate.of(2000 + yy, month, dayOfMonth);
+            return LocalDate.of(CENTURY_START_YEAR + yy, month, dayOfMonth);
         } catch (DateTimeException e) {
             throw malformed(lineNumber, "invalid date: " + line.substring(DATE_START, STATION_START), e);
         }
@@ -116,13 +122,13 @@ public final class TideTableParser {
         List<TideEvent> events = new ArrayList<>(EVENTS_PER_KIND);
         for (int i = 0; i < EVENTS_PER_KIND; i++) {
             int offset = start + i * EVENT_WIDTH;
-            String time = line.substring(offset, offset + 4);
-            String level = line.substring(offset + 4, offset + EVENT_WIDTH);
+            String time = line.substring(offset, offset + EVENT_TIME_WIDTH);
+            String level = line.substring(offset + EVENT_TIME_WIDTH, offset + EVENT_WIDTH);
             if (time.equals(EMPTY_TIME) || level.equals(EMPTY_LEVEL)) {
                 continue;
             }
             int hour = parseInt(time.substring(0, 2), lineNumber, "tide event hour");
-            int minute = parseInt(time.substring(2, 4), lineNumber, "tide event minute");
+            int minute = parseInt(time.substring(2, EVENT_TIME_WIDTH), lineNumber, "tide event minute");
             int tideCm = parseInt(level, lineNumber, "tide event level");
             LocalTime localTime;
             try {

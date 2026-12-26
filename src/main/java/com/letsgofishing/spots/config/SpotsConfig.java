@@ -20,6 +20,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class SpotsConfig {
 
+    // ナビゲーションの並び順。画面を持つ機能の中で最初に並べる（後続の「比較」は 20）
+    private static final int NAVIGATION_ORDER = 10;
+
     @Bean
     FindSpotsUseCase findSpotsUseCase(SpotRepository repository) {
         return new FindSpotsService(repository);
@@ -39,6 +42,6 @@ public class SpotsConfig {
     /** 共通ヘッダーのナビゲーションの「釣り場」（要件 8.1）。core の NavigationRegistry が集めて並べる。 */
     @Bean
     NavigationItem spotsNavigationItem() {
-        return new NavigationItem("釣り場", "/spots", 10);
+        return new NavigationItem("釣り場", "/spots", NAVIGATION_ORDER);
     }
 }

@@ -7,11 +7,14 @@ package com.letsgofishing.core;
  */
 public record Coordinates(double latitude, double longitude) {
 
+    private static final double MAX_LATITUDE_DEG = 90;
+    private static final double MAX_LONGITUDE_DEG = 180;
+
     public Coordinates {
-        if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90) {
+        if (!Double.isFinite(latitude) || latitude < -MAX_LATITUDE_DEG || latitude > MAX_LATITUDE_DEG) {
             throw new IllegalArgumentException("latitude must be between -90 and 90: " + latitude);
         }
-        if (!Double.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        if (!Double.isFinite(longitude) || longitude < -MAX_LONGITUDE_DEG || longitude > MAX_LONGITUDE_DEG) {
             throw new IllegalArgumentException("longitude must be between -180 and 180: " + longitude);
         }
     }

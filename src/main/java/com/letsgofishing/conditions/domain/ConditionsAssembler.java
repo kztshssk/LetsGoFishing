@@ -47,6 +47,9 @@ public final class ConditionsAssembler {
 
     private static final double CM_PER_M = 100.0;
 
+    // 潮位を 0.1 cm 単位に丸める
+    private static final double TENTHS_PER_CM = 10.0;
+
     private final double waveForecastPointWarningDistanceKm;
 
     /**
@@ -296,7 +299,7 @@ public final class ConditionsAssembler {
     private static @Nullable Double seaLevelCm(MarineSeries marineSeries, LocalDateTime time) {
         Double meters =
                 marineSeries.at(time).map(MarineSeries.Hour::seaLevelHeightMslM).orElse(null);
-        return meters == null ? null : Math.round(meters * CM_PER_M * 10) / 10.0;
+        return meters == null ? null : Math.round(meters * CM_PER_M * TENTHS_PER_CM) / TENTHS_PER_CM;
     }
 
     private static Map<LocalDate, List<TideEvent>> byDate(List<TideEvent> events, List<LocalDate> dates) {

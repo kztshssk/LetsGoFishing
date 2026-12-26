@@ -5,6 +5,7 @@ import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
 plugins {
     java
     jacoco
+    checkstyle
     id("org.springframework.boot") version "4.1.3"
     id("io.spring.dependency-management") version "1.1.7"
     id("com.diffplug.spotless") version "8.12.0"
@@ -112,6 +113,17 @@ spotless {
         trimTrailingWhitespace()
         endWithNewline()
     }
+}
+
+// ---- マジックナンバーの検査（ADR-0032）----
+// Checkstyle は MagicNumber だけを、本番のコード（src/main）だけで動かす。違反は check を落とす
+checkstyle {
+    toolVersion = "14.5.0"
+    // 既定の config/checkstyle/ は運用者の設定ファイルの置き場（/config/、追跡しない）と重なるので、gradle/ の下に置く
+    configDirectory = layout.projectDirectory.dir("gradle/checkstyle")
+    sourceSets = listOf(project.sourceSets.main.get())
+    isIgnoreFailures = false
+    maxWarnings = 0
 }
 
 // ---- Javadoc の検査（ADR-0021）----
