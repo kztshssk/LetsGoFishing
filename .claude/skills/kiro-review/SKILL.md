@@ -110,6 +110,7 @@ Run these checks and use the result as primary signal.
 - Read the referenced sections in `design.md`.
 - Confirm the implementation uses the prescribed structures, interfaces, and dependency direction.
 - Reject silent substitutions for design-mandated choices.
+- When a design-mandated choice hurts readability, escalate it as a design finding (see 13. Readability) instead of accepting or substituting it silently.
 
 ### 10.5 Boundary Audit
 - Compare the implementation against the design's boundary commitments and out-of-boundary statements.
@@ -123,6 +124,16 @@ Run these checks and use the result as primary signal.
 
 ### 12. Error Handling
 - Confirm relevant failure paths are handled and not silently swallowed.
+
+### 13. Readability
+- Spec alignment does not prove readability. Read the diff as plain text, without IDE hints (parameter-name hints, hover docs), as it appears in a GitHub diff.
+- Confirm the meaning of each value, argument, and name is understandable at the point of use. Flag bare literals whose meaning needs a parameter-name hint (e.g., `new NavigationItem("比較", "/comparison", 20)`).
+- Also flag values whose meaning lives in another file even when they are named constants (e.g., an order number that only makes sense relative to another module's number).
+- If the design mandates the unreadable form, do not silently change it in the implementation (this keeps 10. Design Alignment intact). Report it as a design finding and escalate so `design.md` is revised first.
+- Leave what mechanical checks already catch (Checkstyle, Spotless, Error Prone, and other configured static analysis) to those checks; do not duplicate them here.
+- Severity:
+  - `Important`: the meaning cannot be understood without leaving the diff (another file, another module, or an IDE hint), or the value depends on values defined elsewhere.
+  - `Suggestion`: the meaning is understandable locally but a clearer name or structure would read faster.
 
 ## Severity Model
 
