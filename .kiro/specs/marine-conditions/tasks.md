@@ -221,4 +221,4 @@
 - 結合テスト `ConditionsApplicationIntegrationTest` は、外部 API を MockRestServiceServer でなくテスト内のループバック HTTP サーバーに差し替える（本番と同じ時間切れ付きの `conditionsRestClient` と設定の接続先を通すため）。最終検証で design の「テスト戦略」の記述を合わせる（6.1）
 - `ConditionsDataFormatDocumentTest` は公開 API の型・項目・列挙値が形式の文書のどこかに現れるかを確かめる（どの表かまでは見ない）。Gradle の `test` は docs を入力に宣言していないので、文書だけを変えたときは `--rerun` で流す。入力に足すかは最終検証で判断する（6.2）
 - 気象予報の見本は過去の日付（2026-12-15〜18）のまま取り直せた。風・降水・天気の値は最初の見本から大きく変わったが、見本の具体的な値を書き込んだテストはない。以降のテストで見本の値を期待するときは、ファイルを読んで比べる（7.1）
-- 系列の record に項目を足すと、`SeriesJsonTest` の手書きの JSON にも項目を足さないと、確かめたい理由と別の理由（項目の欠落）で失敗する。`ConditionsFixturesTest` の `WEATHER_VARIABLES` は `temperature_2m` を含まない（長さはクライアントのテストが `sameLength` で間接に確かめる）。足すかは最終検証で判断する（7.2）
+- 系列の record に項目を足すと、`SeriesJsonTest` の手書きの JSON にも項目を足さないと、確かめたい理由と別の理由（項目の欠落）で失敗する。`ConditionsFixturesTest` の `WEATHER_VARIABLES` には最終検証で `temperature_2m` と単位 `°C` の確認を足した（7.2）
