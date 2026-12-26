@@ -10,12 +10,15 @@ package com.letsgofishing.spots;
 /// @param east 東の端の経度（-180〜180）
 public record MapExtent(double south, double west, double north, double east) {
 
+    private static final double MAX_LATITUDE_DEG = 90;
+    private static final double MAX_LONGITUDE_DEG = 180;
+
     /// @throws IllegalArgumentException 緯度・経度の範囲外か数でない値、南が北より大きい、または西が東より大きい
     public MapExtent {
-        requireInRange("south", south, 90);
-        requireInRange("north", north, 90);
-        requireInRange("west", west, 180);
-        requireInRange("east", east, 180);
+        requireInRange("south", south, MAX_LATITUDE_DEG);
+        requireInRange("north", north, MAX_LATITUDE_DEG);
+        requireInRange("west", west, MAX_LONGITUDE_DEG);
+        requireInRange("east", east, MAX_LONGITUDE_DEG);
         if (south > north) {
             throw new IllegalArgumentException("south must not exceed north: " + south + " > " + north);
         }

@@ -3,6 +3,7 @@ package com.letsgofishing.conditions.domain;
 import com.letsgofishing.core.Coordinates;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import org.jspecify.annotations.Nullable;
@@ -23,6 +24,8 @@ public final class SunMoonCalculator {
 
     // 朔望月（約 29.27〜29.83 日）より長く遡れば、正午の前の朔が必ず 1 つ以上入る
     private static final int SEARCH_DAYS_BACK = 30;
+
+    private static final double SECONDS_PER_MINUTE = 60.0;
 
     private static final double MINUTES_PER_DAY = 24 * 60;
 
@@ -49,7 +52,7 @@ public final class SunMoonCalculator {
 
     /** その日の正午（Asia/Tokyo）の月齢（直前の朔からの経過日数）を求める。 */
     public static double moonAgeDays(LocalDate date) {
-        ZonedDateTime noon = date.atTime(12, 0).atZone(TOKYO);
+        ZonedDateTime noon = date.atTime(LocalTime.NOON).atZone(TOKYO);
         ZonedDateTime newMoon = nextNewMoon(noon.minusDays(SEARCH_DAYS_BACK));
         while (true) {
             // 求めた朔の 1 日後から次の朔を探す（同じ朔を二度見つけないため）
@@ -59,7 +62,7 @@ public final class SunMoonCalculator {
             }
             newMoon = next;
         }
-        return Duration.between(newMoon, noon).toSeconds() / 60.0 / MINUTES_PER_DAY;
+        return Duration.between(newMoon, noon).toSeconds() / SECONDS_PER_MINUTE / MINUTES_PER_DAY;
     }
 
     private static ZonedDateTime nextNewMoon(ZonedDateTime from) {

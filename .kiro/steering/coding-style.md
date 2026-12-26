@@ -3,7 +3,7 @@
 [目的: Java のコードを、外部の規約を土台にして同じ基準で書く。Javadoc には役割・約束・理由を書き、実装の言い換えを書かない]
 
 > Java のコードを書く・直すときだけ読む（既定の steering ではない）。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0021](../../docs/adr/0021-google-java-style-with-deviations.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0021](../../docs/adr/0021-google-java-style-with-deviations.md)、[ADR-0024](../../docs/adr/0024-compile-time-static-analysis.md)、[ADR-0032](../../docs/adr/0032-checkstyle-magic-number-only.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 土台
 
@@ -78,4 +78,5 @@ public interface ForecastCache {
 
 - コンパイルで Error Prone・NullAway・`-Xlint` が動き、指摘でビルドが落ちる（ADR-0024）。指摘は抑止より先に、振る舞いを変えない書き方で直す
 - null になりうる型にだけ `@Nullable` を付ける。注釈の無い型は null にならないとみなされる（本番のコード）。null にならないと分かっていて NullAway が追えないときは `requireNonNull` で示し、理由をコメントに書く
+- 意味のある数値リテラルは名前のある定数か設定にする（例外: -1, 0, 1, 2）。本番のコードでは Checkstyle の MagicNumber が違反でビルドを落とす（ADR-0032）。定数の名前とコメントで、値の意味と根拠がその場で読めるようにする
 - 抑止するときは `@SuppressWarnings("<チェック名>")` を最も狭い範囲（メソッドかフィールド。同じ理由が型のすべての項目に当たるときだけ型）に付け、理由を 1 行のコメントで書く

@@ -35,7 +35,9 @@ public enum CompassPoint {
     /// 北北西。
     NNW;
 
-    private static final double SECTOR_DEG = 360.0 / 16;
+    private static final double FULL_CIRCLE_DEG = 360.0;
+
+    private static final double SECTOR_DEG = FULL_CIRCLE_DEG / 16;
 
     private static final CompassPoint[] VALUES = values();
 
@@ -49,7 +51,7 @@ public enum CompassPoint {
         if (!Double.isFinite(degrees)) {
             throw new IllegalArgumentException("方位が有限ではありません: " + degrees);
         }
-        double normalized = ((degrees % 360) + 360) % 360;
+        double normalized = ((degrees % FULL_CIRCLE_DEG) + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG;
         int sector = (int) Math.floor((normalized + SECTOR_DEG / 2) / SECTOR_DEG);
         return VALUES[sector % VALUES.length];
     }

@@ -14,11 +14,14 @@ import jakarta.persistence.Table;
 @Table(name = "tide_station")
 class TideStationJpaEntity {
 
+    // 列の長さと桁数は、マイグレーションの列の定義に合わせる（ddl-auto=validate で照合する）
+    private static final int NAME_LENGTH = 50;
+
     @Id
     @Column(name = "code", nullable = false, length = 2)
     private String code;
 
-    @Column(name = "name", nullable = false, length = 50)
+    @Column(name = "name", nullable = false, length = NAME_LENGTH)
     private String name;
 
     @Column(name = "latitude_degrees", nullable = false)

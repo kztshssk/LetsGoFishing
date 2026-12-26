@@ -54,3 +54,4 @@
 | [0029](0029-security-scanning-with-codeql.md) | セキュリティの静的解析に CodeQL を使い、GitHub Actions で PR ごとに動かす | 採用 | tech.md、deployment.md |
 | [0030](0030-generic-names-in-narrow-scope-only.md) | 汎用の名前（`result`・`value`・`item` など）は、意味が周りから明らかな狭い範囲でだけ使う | 採用（実装前） | naming.md |
 | [0031](0031-step-count-with-cloc.md) | ステップ数を cloc で数え、git の履歴からいつでも計算し直す（保存せず、閾値でビルドを落とさない） | 採用（実装前） | tech.md、deployment.md |
+| [0032](0032-checkstyle-magic-number-only.md) | Checkstyle を MagicNumber だけで本番のコードに動かし、マジックナンバーでビルドを落とす | 採用 | tech.md、coding-style.md |

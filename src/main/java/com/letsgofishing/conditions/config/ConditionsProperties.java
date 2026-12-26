@@ -30,7 +30,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("letsgofishing.conditions")
 public record ConditionsProperties(
-        @DefaultValue("2h") @NotNull @DurationMin(hours = 1) @DurationMax(hours = 3)
+        @DefaultValue("2h") @NotNull @DurationMin(hours = 1) @DurationMax(hours = FORECAST_TTL_UPPER_BOUND_HOURS)
         Duration forecastTtl,
 
         @DefaultValue("12h") @NotNull Duration staleAllowance,
@@ -56,6 +56,9 @@ public record ConditionsProperties(
 
         @DefaultValue("https://www.data.jma.go.jp") @NotBlank @URL(regexp = HTTP_URL)
         String jmaBaseUrl) {
+
+    // 予報を保存しておく期間の上限（marine-conditions 要件 7.2）
+    private static final int FORECAST_TTL_UPPER_BOUND_HOURS = 3;
 
     /** 接続先は http か https の絶対 URL に限る。 */
     private static final String HTTP_URL = "https?://.+";

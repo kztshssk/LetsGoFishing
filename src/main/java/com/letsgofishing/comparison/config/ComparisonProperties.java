@@ -43,6 +43,14 @@ import org.springframework.validation.annotation.Validated;
 public record ComparisonProperties(
         @Valid @NotNull Display display, @Valid @NotNull Scoring scoring) {
 
+    // 設定の検証の上限（spot-comparison 要件 9.4）。根拠の要件は各項目の @param に書く
+    private static final int MAX_SPOTS_UPPER_BOUND = 50;
+    private static final int MAX_CONCURRENT_REQUESTS_UPPER_BOUND = 10;
+    private static final int BASE_SCORE_UPPER_BOUND = 100;
+    // 向かい風・追い風の角度の上限。風と海側の方位のなす角は 0〜180°
+    private static final int WIND_RELATION_ANGLE_UPPER_BOUND_DEG = 180;
+    private static final int TIME_WINDOW_UPPER_BOUND_HOURS = 6;
+
     /// ユースケースに渡す、素の Java の採点パラメータに変える。設定の検証を通った後に呼ぶ。
     public ScoringParameters toScoringParameters() {
         return scoring.toScoringParameters();
@@ -60,10 +68,12 @@ public record ComparisonProperties(
     /// @param daytimeEnd 表示範囲「日中」の終了の時刻。開始より後で、どの表示間隔でも日中に列が 1 つ以上ある（spot-comparison 要件 9.6）
     /// @param maxConcurrentRequests 同時に要求する釣り場数の上限。1 以上 10 以下（spot-comparison 要件 11.2）
     public record Display(
-            @NotNull @Min(1) @Max(50) Integer maxSpots,
+            @NotNull @Min(1) @Max(MAX_SPOTS_UPPER_BOUND) Integer maxSpots,
             @NotNull LocalTime daytimeStart,
             @NotNull LocalTime daytimeEnd,
-            @NotNull @Min(1) @Max(10) Integer maxConcurrentRequests) {
+
+            @NotNull @Min(1) @Max(MAX_CONCURRENT_REQUESTS_UPPER_BOUND)
+            Integer maxConcurrentRequests) {
 
         /// 日中の開始は終了より前（同じ時刻では範囲にならない）。どちらかが未設定なら、その項目の検証に任せる。
         @AssertTrue(message = "daytime-start must be before daytime-end")
@@ -100,7 +110,7 @@ public record ComparisonProperties(
     /// @param tidePhasePoints 潮回りごとの点数
     /// @param mazume 朝まずめ・夕まずめ（日の出・日の入りの前後の時間と加点）
     public record Scoring(
-            @NotNull @Min(0) @Max(100) Integer baseScore,
+            @NotNull @Min(0) @Max(BASE_SCORE_UPPER_BOUND) Integer baseScore,
             @Valid @NotNull NonIncreasingScale windSpeed,
             @Valid @NotNull WindDirection windDirection,
             @Valid @NotNull WaveHeight waveHeight,
@@ -205,8 +215,12 @@ public record ComparisonProperties(
     /// @param minWindSpeedMs 風向の採点を行う風速（m/s）の下限。0 以上の有限の値
     /// @param spotTypeWeights 種別ごとの重み
     public record WindDirection(
-            @NotNull @Min(0) @Max(180) Integer headWindWithinDeg,
-            @NotNull @Min(0) @Max(180) Integer tailWindWithinDeg,
+            @NotNull @Min(0) @Max(WIND_RELATION_ANGLE_UPPER_BOUND_DEG)
+            Integer headWindWithinDeg,
+
+            @NotNull @Min(0) @Max(WIND_RELATION_ANGLE_UPPER_BOUND_DEG)
+            Integer tailWindWithinDeg,
+
             @NotNull @Max(0) Integer headWindPoints,
             @NotNull @Min(0) Integer tailWindPoints,
             @NotNull @PositiveOrZero Double minWindSpeedMs,
@@ -224,7 +238,7 @@ public record ComparisonProperties(
         public boolean isWindRelationAnglesTotalAtMost180() {
             return headWindWithinDeg == null
                     || tailWindWithinDeg == null
-                    || headWindWithinDeg + tailWindWithinDeg <= 180;
+                    || headWindWithinDeg + tailWindWithinDeg <= WIND_RELATION_ANGLE_UPPER_BOUND_DEG;
         }
 
         WindDirectionScoring toWindDirectionScoring() {
@@ -292,7 +306,7 @@ public record ComparisonProperties(
     /// @param window 満潮・干潮、日の出・日の入りの時刻より前と後の長さ。0 より長く 6 時間以下
     /// @param points 時間内の時刻の加点。0 以上
     public record TimeWindowPoints(
-            @NotNull @DurationMin(inclusive = false) @DurationMax(hours = 6)
+            @NotNull @DurationMin(inclusive = false) @DurationMax(hours = TIME_WINDOW_UPPER_BOUND_HOURS)
             Duration window,
 
             @NotNull @PositiveOrZero Integer points) {}
