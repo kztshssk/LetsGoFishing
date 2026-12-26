@@ -87,6 +87,7 @@ final class ExternalCall {
             String target,
             IntFunction<@Nullable T> expectedStatus) {
         long start = System.nanoTime();
+        // 本文の変換が例外で失敗したとき（catch の側）も、ログに HTTP ステータスを出すため、ラムダの外へ持ち出す
         AtomicReference<@Nullable Integer> status = new AtomicReference<>();
         try {
             Outcome<B, T> outcome = restClient.get().uri(uri).exchange((request, response) -> {
@@ -95,37 +96,40 @@ final class ExternalCall {
                 if (!response.getStatusCode().is2xxSuccessful()) {
                     T expected = expectedStatus.apply(code);
                     if (expected != null) {
-                        return new Outcome<B, T>(null, expected, null);
+                        return new Outcome.ExpectedStatus<B, T>(expected);
                     }
-                    return new Outcome<B, T>(null, null, ExternalFailures.ofStatus(code, response.getHeaders(), clock));
+                    return new Outcome.StatusFailure<B, T>(
+                            ExternalFailures.ofStatus(code, response.getHeaders(), clock));
                 }
-                return new Outcome<B, T>(response.bodyTo(bodyType), null, null);
+                return new Outcome.Body<B, T>(response.bodyTo(bodyType));
             });
-            if (outcome.failure() != null) {
-                return failed(outcome.failure(), status.get(), start, target, "HTTP status");
-            }
-            T expected = outcome.expected();
-            if (expected != null) {
-                log.info(
-                        "External source answered with expected status: source={} httpStatus={} elapsedMillis={} {}",
-                        source,
-                        status.get(),
-                        elapsedMillis(start),
-                        target);
-                return new FetchResult.Fetched<>(expected, ZonedDateTime.now(clock));
-            }
-            B body = outcome.body();
-            if (body == null) {
-                throw new MalformedResponseException("response body is empty");
-            }
-            T value = mapper.apply(body);
-            log.info(
-                    "External source fetched: source={} count={} elapsedMillis={} {}",
-                    source,
-                    count.applyAsInt(value),
-                    elapsedMillis(start),
-                    target);
-            return new FetchResult.Fetched<>(value, ZonedDateTime.now(clock));
+            return switch (outcome) {
+                case Outcome.StatusFailure<B, T> statusFailure ->
+                    failed(statusFailure.failure(), status.get(), start, target, "HTTP status");
+                case Outcome.ExpectedStatus<B, T> expectedStatusValue -> {
+                    log.info(
+                            "External source answered with expected status: source={} httpStatus={} elapsedMillis={} {}",
+                            source,
+                            status.get(),
+                            elapsedMillis(start),
+                            target);
+                    yield new FetchResult.Fetched<>(expectedStatusValue.value(), ZonedDateTime.now(clock));
+                }
+                case Outcome.Body<B, T> fetchedBody -> {
+                    B body = fetchedBody.body();
+                    if (body == null) {
+                        throw new MalformedResponseException("response body is empty");
+                    }
+                    T value = mapper.apply(body);
+                    log.info(
+                            "External source fetched: source={} count={} elapsedMillis={} {}",
+                            source,
+                            count.applyAsInt(value),
+                            elapsedMillis(start),
+                            target);
+                    yield new FetchResult.Fetched<>(value, ZonedDateTime.now(clock));
+                }
+            };
         } catch (RestClientException | MalformedResponseException e) {
             Failure failure = ExternalFailures.ofException(e, Duration.ofNanos(System.nanoTime() - start), timeout);
             return failed(failure, status.get(), start, target, detail(e));
@@ -168,8 +172,15 @@ final class ExternalCall {
     }
 
     /** 応答の本文、想定内のステータスの値、またはステータスでの失敗のどれか 1 つ。 */
-    private record Outcome<B, T>(
-            @Nullable B body,
-            @Nullable T expected,
-            @Nullable Failure failure) {}
+    private sealed interface Outcome<B, T> {
+
+        /** 2xx の応答の本文。本文が空なら null（呼び出し側で形式の誤りにする）。 */
+        record Body<B, T>(@Nullable B body) implements Outcome<B, T> {}
+
+        /** 想定内のステータス（潮位表の 404 = 掲載なしなど）を変えた値。 */
+        record ExpectedStatus<B, T>(T value) implements Outcome<B, T> {}
+
+        /** 想定外のステータスでの失敗。 */
+        record StatusFailure<B, T>(Failure failure) implements Outcome<B, T> {}
+    }
 }
