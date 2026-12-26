@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -56,6 +57,32 @@ class ConditionsRecordsTest {
     }
 
     @Test
+    void 取得状態のファクトリは状態ごとの取得時刻と古さと理由を持つ() {
+        SourceStatus stale = SourceStatus.stale(MIDNIGHT, SourceProblem.TIMEOUT);
+
+        assertThat(fieldsOf(SourceStatus.ok(MIDNIGHT))).containsExactly(SourceState.OK, MIDNIGHT, false, null);
+        assertThat(fieldsOf(stale)).containsExactly(SourceState.OK, MIDNIGHT, true, SourceProblem.TIMEOUT);
+        assertThat(fieldsOf(SourceStatus.missing(SourceProblem.TIMEOUT)))
+                .containsExactly(SourceState.MISSING, null, false, SourceProblem.TIMEOUT);
+        assertThat(fieldsOf(SourceStatus.fallback(stale, SourceProblem.NOT_PUBLISHED)))
+                .containsExactly(SourceState.FALLBACK, MIDNIGHT, true, SourceProblem.NOT_PUBLISHED);
+    }
+
+    /// 取得状態の項目を、状態・取得時刻・古いデータか・理由の順に並べる。
+    private static List<Object> fieldsOf(SourceStatus status) {
+        return Arrays.asList(status.state(), status.fetchedAt(), status.stale(), status.problem());
+    }
+
+    @Test
+    void 格子点がない予報地点は距離がなく遠方とみなさない() {
+        WaveForecastPoint point = WaveForecastPoint.noGridPoint();
+
+        assertThat(point.gridPoint()).isNull();
+        assertThat(point.distanceKm()).isNull();
+        assertThat(point.farFromLocation()).isFalse();
+    }
+
+    @Test
     void 日別の値は満干のリストを変更できない形で持ち日の出入りの値なしをnullで表す() {
         List<TideEvent> highs = new ArrayList<>(List.of(new TideEvent(MIDNIGHT.plusHours(5), 152.0)));
         DailyConditions daily = new DailyConditions(DAY, highs, List.of(), false, null, null, 25.3, TidePhase.OOSHIO);
@@ -74,9 +101,9 @@ class ConditionsRecordsTest {
     @Test
     void 結果は要求の内容を含みリストを変更できない形で持つ() {
         ConditionsQuery query = new ConditionsQuery(LOCATION, DAY, DAY, "QS");
-        SourceStatus ok = new SourceStatus(SourceState.OK, MIDNIGHT, false, null);
-        SourceStatus missing = new SourceStatus(SourceState.MISSING, null, false, SourceProblem.TIMEOUT);
-        WaveForecastPoint waveForecastPoint = new WaveForecastPoint(null, null, false);
+        SourceStatus ok = SourceStatus.ok(MIDNIGHT);
+        SourceStatus missing = SourceStatus.missing(SourceProblem.TIMEOUT);
+        WaveForecastPoint waveForecastPoint = WaveForecastPoint.noGridPoint();
         TideInfo tide =
                 new TideInfo(TideSource.NONE, null, null, StationSelection.NONE, SourceProblem.NO_STATION_NEARBY);
         Attribution attribution = new Attribution(

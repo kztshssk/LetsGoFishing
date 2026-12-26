@@ -819,7 +819,7 @@ class ComparisonControllerTest {
         String detail = detailHtml(
                 renderTable(tableWithCells(
                         tideTableDay(),
-                        scoredCell(at(6, 0), new ReferenceScore.Scored(55, 50, 55, false, true, bases), false))),
+                        scoredCell(at(6, 0), ReferenceScore.Scored.of(55, 50, 55, true, bases), false))),
                 0);
         String body = evidenceBody(detail);
 
@@ -884,8 +884,8 @@ class ComparisonControllerTest {
 
         String html = renderTable(tableWithCells(
                 tideTableDay(),
-                scoredCell(at(16, 0), new ReferenceScore.Scored(75, 50, 75, false, false, bases), false),
-                scoredCell(at(12, 0), new ReferenceScore.Scored(50, 50, 50, false, false, outsideMazume), false)));
+                scoredCell(at(16, 0), ReferenceScore.Scored.of(75, 50, 75, false, bases), false),
+                scoredCell(at(12, 0), ReferenceScore.Scored.of(50, 50, 50, false, outsideMazume), false)));
         String body = evidenceBody(detailHtml(html, 0));
 
         assertThat(body)
@@ -914,7 +914,7 @@ class ComparisonControllerTest {
 
         String html = renderTable(tableWithCells(
                 tideTableDay(),
-                scoredCell(at(6, 0), new ReferenceScore.Scored(30, 50, 30, false, true, far), false),
+                scoredCell(at(6, 0), ReferenceScore.Scored.of(30, 50, 30, true, far), false),
                 scoredCell(at(9, 0), scored(50, false, basesWithPoints(0, 0, 0, 0, 0, 0, 0)), false)));
 
         assertThat(evidenceBody(detailHtml(html, 0)))
@@ -928,16 +928,15 @@ class ComparisonControllerTest {
                 tideTableDay(),
                 scoredCell(
                         at(6, 0),
-                        new ReferenceScore.Scored(100, 50, 112, true, false, basesWithPoints(15, 5, 10, 0, 10, 10, 12)),
+                        ReferenceScore.Scored.of(100, 50, 112, false, basesWithPoints(15, 5, 10, 0, 10, 10, 12)),
                         false),
                 scoredCell(
                         at(9, 0),
-                        new ReferenceScore.Scored(
-                                0, 50, -20, true, false, basesWithPoints(-35, -15, -40, 0, 10, 0, 10)),
+                        ReferenceScore.Scored.of(0, 50, -20, false, basesWithPoints(-35, -15, -40, 0, 10, 0, 10)),
                         false),
                 scoredCell(
                         at(12, 0),
-                        new ReferenceScore.Scored(72, 50, 72, false, false, basesWithPoints(15, 5, -10, 0, 10, 2, 0)),
+                        ReferenceScore.Scored.of(72, 50, 72, false, basesWithPoints(15, 5, -10, 0, 10, 2, 0)),
                         false)));
 
         assertThat(detailHtml(html, 0))
@@ -1066,7 +1065,7 @@ class ComparisonControllerTest {
     }
 
     private static ReferenceScore.Scored scored(int score, boolean partial, List<ScoreBasis> bases) {
-        return new ReferenceScore.Scored(score, 50, score, false, partial, bases);
+        return ReferenceScore.Scored.of(score, 50, score, partial, bases);
     }
 
     private String renderTable(ComparisonTable table) {

@@ -13,4 +13,10 @@ import org.springframework.modulith.NamedInterface;
  */
 @NamedInterface("query")
 public record WaveForecastPoint(
-        @Nullable Coordinates gridPoint, @Nullable Double distanceKm, boolean farFromLocation) {}
+        @Nullable Coordinates gridPoint, @Nullable Double distanceKm, boolean farFromLocation) {
+
+    /** 格子点がない（海洋予報の系列がない）ときの予報地点。距離はなく、遠方ともみなさない。 */
+    public static WaveForecastPoint noGridPoint() {
+        return new WaveForecastPoint(null, null, false);
+    }
+}

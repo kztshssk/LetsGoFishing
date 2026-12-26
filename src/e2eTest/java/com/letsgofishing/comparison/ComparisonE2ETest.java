@@ -8,7 +8,6 @@ import com.letsgofishing.conditions.DailyConditions;
 import com.letsgofishing.conditions.HourlyConditions;
 import com.letsgofishing.conditions.MarineConditions;
 import com.letsgofishing.conditions.MarineConditionsUseCase;
-import com.letsgofishing.conditions.SourceState;
 import com.letsgofishing.conditions.SourceStatus;
 import com.letsgofishing.conditions.SourceStatuses;
 import com.letsgofishing.conditions.StationSelection;
@@ -306,7 +305,7 @@ class ComparisonE2ETest extends E2ETestBase {
                         TidePhase.OOSHIO));
             }
             ZonedDateTime fetchedAt = ZonedDateTime.of(TODAY, LocalTime.of(7, 0), AppTime.ZONE);
-            SourceStatus ok = new SourceStatus(SourceState.OK, fetchedAt, false, null);
+            SourceStatus ok = SourceStatus.ok(fetchedAt);
             return new MarineConditions(
                     MarineConditions.SCHEMA_VERSION,
                     query,
