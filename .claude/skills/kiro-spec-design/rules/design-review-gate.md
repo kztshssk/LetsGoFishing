@@ -41,6 +41,7 @@ Before applying judgment, verify these mechanically:
 - **File Structure Plan populated**: The File Structure Plan section must contain concrete file paths (not just "TBD" or empty). Scan for placeholder text in that section.
 - **Boundary ↔ file structure alignment**: The File Structure Plan must reflect the stated responsibility boundary. If files imply broader ownership than the boundary section claims, report a mismatch.
 - **No orphan components**: Every component mentioned in the design must appear in the File Structure Plan with a file path. Scan for component names that have no corresponding file entry.
+- **No unexplained literals**: Scan code examples for meaningful numeric or string literals. Each one must be replaced by its intent and rationale in prose, unless it is fixed by an external specification and its source is cited (see `design-principles.md` "Intent over literals").
 
 ## Review Loop
 
