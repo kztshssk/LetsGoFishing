@@ -48,6 +48,7 @@
 
 ### テスト
 - JUnit 5 + AssertJ を使う
+- `test` のカバレッジを JaCoCo で測り、レポート（HTML と XML）を `build/reports/jacoco/test/` に作る。閾値でビルドは落とさない。E2E テストは測らない（ADR-0028）
 - DB を使うテストは Testcontainers の PostgreSQL で行う。H2 などの代替 DB は使わない
 - 外部 API は必ずモックし、テストからネットワークに出ない
 - 気象庁潮位表の固定長パースや潮回りの算出は、実データの断片をフィクスチャにして検証する
@@ -70,6 +71,7 @@
 # テスト:         ./gradlew test
 # E2E テスト:     ./gradlew e2eTest（初回は playwrightInstall で Chromium を取得する）
 # 構成図の生成:   ./gradlew architectureDocs
+# カバレッジ:     ./gradlew test の後に build/reports/jacoco/test/html/index.html を開く
 # フォーマット確認: ./gradlew spotlessCheck
 # ビルド:         ./gradlew build
 ```

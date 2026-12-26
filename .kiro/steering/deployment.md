@@ -67,6 +67,7 @@ master へのマージ: テスト → イメージのビルド → ECR へ push 
 
 - **E2E テスト**: プルリクエストのたびに実行し、失敗したらマージしない。ランナーには Docker（Testcontainers）と Playwright のブラウザ（Chromium）が必要。ブラウザは Playwright の CLI で取得し、時間を短くするためにキャッシュする（ADR-0017）
 - **アーキテクチャの図**: プルリクエストのたびに `./gradlew architectureDocs` で生成し直し、`docs/architecture/generated/` の `.puml` と `.adoc` に差分が出たら失敗にする。SVG は OS のフォントで変わるので比べず、`.puml` ごとにコミットされていることだけを確かめる（ADR-0018、ADR-0023）
+- **カバレッジ**: `build` ジョブで `test` のカバレッジのレポート（JaCoCo）を artifact（`jacoco-report`）として残す。閾値は無く、失敗にはしない（ADR-0028）
 
 - **AWS への認証**: GitHub Actions から OIDC で IAM ロールを引き受ける。アクセスキーは発行しない。ロールの権限はデプロイに必要な範囲に絞る
 - **イメージ**: `./gradlew bootBuildImage` で ARM64 のイメージを作る。タグは Git のコミット SHA にし、ECR ではタグの上書きを禁止する
