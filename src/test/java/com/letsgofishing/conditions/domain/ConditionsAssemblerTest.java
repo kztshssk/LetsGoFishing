@@ -71,7 +71,7 @@ class ConditionsAssemblerTest {
         for (int i = 0; i < 96; i++) {
             LocalDateTime time = windowStart.atStartOfDay().plusHours(i);
             if (!skip.contains(time)) {
-                hours.add(new WeatherSeries.Hour(time, 1.0 + i, 90.0, 2.0 + i, 0.5, 3));
+                hours.add(new WeatherSeries.Hour(time, 1.0 + i, 90.0, 2.0 + i, 0.5, 3, 10.0));
             }
         }
         return new WeatherSeries(hours);
@@ -220,8 +220,8 @@ class ConditionsAssemblerTest {
 
     @Test
     void 系列の値なしは値なしのまま() {
-        WeatherSeries withNull =
-                new WeatherSeries(List.of(new WeatherSeries.Hour(TODAY.atTime(0, 0), null, null, null, null, null)));
+        WeatherSeries withNull = new WeatherSeries(
+                List.of(new WeatherSeries.Hour(TODAY.atTime(0, 0), null, null, null, null, null, null)));
         MarineConditions result =
                 assembler.assemble(query(TODAY, TODAY), ok(withNull, WEATHER_OK), missing(), noStation());
 

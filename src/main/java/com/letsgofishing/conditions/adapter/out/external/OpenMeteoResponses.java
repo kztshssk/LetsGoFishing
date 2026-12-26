@@ -31,6 +31,7 @@ final class OpenMeteoResponses {
      * @param windGusts10m 最大瞬間風速（m/s）
      * @param precipitation 降水量（mm）
      * @param weatherCode WMO 天気コード
+     * @param temperature2m 地上 2 m の気温（℃、単位を指定しないときの既定）
      */
     @JsonIgnoreProperties(ignoreUnknown = true)
     record WeatherHourly(
@@ -39,7 +40,8 @@ final class OpenMeteoResponses {
             @JsonProperty("wind_direction_10m") @Nullable List<@Nullable Double> windDirection10m,
             @JsonProperty("wind_gusts_10m") @Nullable List<@Nullable Double> windGusts10m,
             @Nullable List<@Nullable Double> precipitation,
-            @JsonProperty("weather_code") @Nullable List<@Nullable Integer> weatherCode) {}
+            @JsonProperty("weather_code") @Nullable List<@Nullable Integer> weatherCode,
+            @JsonProperty("temperature_2m") @Nullable List<@Nullable Double> temperature2m) {}
 
     /**
      * 海洋予報（{@code /v1/marine}）の応答。

@@ -118,7 +118,7 @@ class ForecastCacheAdapterTest {
     @Test
     void 同じキーに保存し直すと上書きされる() {
         WeatherSeries newer = new WeatherSeries(
-                List.of(new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 16, 0, 0), 1.0, 2.0, 3.0, 4.0, 5)));
+                List.of(new WeatherSeries.Hour(LocalDateTime.of(2026, 12, 16, 0, 0), 1.0, 2.0, 3.0, 4.0, 5, 6.0)));
 
         adapter.saveWeather(KEY, SeriesJsonTest.weatherSeries(), WINDOW_START, FETCHED_AT);
         adapter.saveWeather(KEY, newer, WINDOW_START.plusDays(1), FETCHED_AT.plusDays(1));

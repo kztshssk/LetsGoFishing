@@ -13,7 +13,7 @@ class WeatherSeriesTest {
     private static final LocalDateTime MIDNIGHT = LocalDateTime.of(2026, 12, 15, 0, 0);
 
     private static WeatherSeries.Hour hour(LocalDateTime time) {
-        return new WeatherSeries.Hour(time, 7.74, 29.0, 12.3, 0.0, 3);
+        return new WeatherSeries.Hour(time, 7.74, 29.0, 12.3, 0.0, 3, 9.8);
     }
 
     @Test
@@ -34,7 +34,7 @@ class WeatherSeriesTest {
 
     @Test
     void 値なしの項目はnullのまま持つ() {
-        WeatherSeries.Hour missing = new WeatherSeries.Hour(MIDNIGHT, null, null, null, null, null);
+        WeatherSeries.Hour missing = new WeatherSeries.Hour(MIDNIGHT, null, null, null, null, null, null);
 
         WeatherSeries series = new WeatherSeries(List.of(missing));
 

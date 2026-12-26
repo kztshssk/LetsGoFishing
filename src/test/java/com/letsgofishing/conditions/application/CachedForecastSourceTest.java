@@ -47,7 +47,7 @@ class CachedForecastSourceTest {
     private final FakeMarineForecastFetcher marineFetcher = new FakeMarineForecastFetcher();
 
     private static WeatherSeries.Hour hour(LocalDate date, double windSpeed) {
-        return new WeatherSeries.Hour(date.atTime(0, 0), windSpeed, null, null, null, null);
+        return new WeatherSeries.Hour(date.atTime(0, 0), windSpeed, null, null, null, null, null);
     }
 
     private CachedForecastSource<WeatherSeries> weatherAt(ZonedDateTime now) {

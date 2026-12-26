@@ -154,7 +154,7 @@
   - _Boundary: テスト用の見本（src/test/resources/conditions）_
   - _Requirements: 10.4_
 
-- [ ] 7.2 気象の系列と気象予報のクライアントで気温を取る
+- [x] 7.2 気象の系列と気象予報のクライアントで気温を取る
   - 気象の系列の各時刻に、気温（℃、値なしを許す）を天気コードの後に足す
   - 気象予報の 1 回の呼び出しの `hourly` に `temperature_2m` を足し、単位の指定（`temperature_unit`）は付けずに既定の ℃ で受け取る。他の変数と同じく必須・同じ長さとして読み、時刻ごとの `null` は値なしのまま保つ
   - 系列の時刻を作る既存のテスト（`WeatherSeriesTest`、`OpenMeteoWeatherClientTest`、`CachedForecastSourceTest`、`MarineConditionsServiceTest`、`ConditionsAssemblerTest`、`SeriesJsonTest`、`ForecastCacheAdapterTest`）に引数を機械的に足す。振る舞いと期待は変えない
@@ -221,3 +221,4 @@
 - 結合テスト `ConditionsApplicationIntegrationTest` は、外部 API を MockRestServiceServer でなくテスト内のループバック HTTP サーバーに差し替える（本番と同じ時間切れ付きの `conditionsRestClient` と設定の接続先を通すため）。最終検証で design の「テスト戦略」の記述を合わせる（6.1）
 - `ConditionsDataFormatDocumentTest` は公開 API の型・項目・列挙値が形式の文書のどこかに現れるかを確かめる（どの表かまでは見ない）。Gradle の `test` は docs を入力に宣言していないので、文書だけを変えたときは `--rerun` で流す。入力に足すかは最終検証で判断する（6.2）
 - 気象予報の見本は過去の日付（2026-12-15〜18）のまま取り直せた。風・降水・天気の値は最初の見本から大きく変わったが、見本の具体的な値を書き込んだテストはない。以降のテストで見本の値を期待するときは、ファイルを読んで比べる（7.1）
+- 系列の record に項目を足すと、`SeriesJsonTest` の手書きの JSON にも項目を足さないと、確かめたい理由と別の理由（項目の欠落）で失敗する。`ConditionsFixturesTest` の `WEATHER_VARIABLES` は `temperature_2m` を含まない（長さはクライアントのテストが `sameLength` で間接に確かめる）。足すかは最終検証で判断する（7.2）

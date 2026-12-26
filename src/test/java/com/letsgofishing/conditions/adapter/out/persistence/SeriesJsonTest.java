@@ -22,9 +22,9 @@ class SeriesJsonTest {
 
     static WeatherSeries weatherSeries() {
         return new WeatherSeries(List.of(
-                new WeatherSeries.Hour(MIDNIGHT, 3.2, 45.0, 6.1, 0.0, 3),
-                new WeatherSeries.Hour(MIDNIGHT.plusHours(1), null, null, null, null, null),
-                new WeatherSeries.Hour(MIDNIGHT.plusHours(2), 4.25, 350.5, null, 1.5, 61)));
+                new WeatherSeries.Hour(MIDNIGHT, 3.2, 45.0, 6.1, 0.0, 3, 9.8),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(1), null, null, null, null, null, null),
+                new WeatherSeries.Hour(MIDNIGHT.plusHours(2), 4.25, 350.5, null, 1.5, 61, -1.5)));
     }
 
     static MarineSeries marineSeries() {
@@ -78,10 +78,10 @@ class SeriesJsonTest {
                 "{\"hours\":[],\"extra\":1}",
                 // 時刻が読めない
                 "{\"hours\":[{\"time\":\"yesterday\",\"windSpeedMs\":null,\"windDirectionDeg\":null,"
-                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null}]}",
+                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null,\"temperatureC\":null}]}",
                 // 時刻がない
                 "{\"hours\":[{\"time\":null,\"windSpeedMs\":null,\"windDirectionDeg\":null,"
-                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null}]}",
+                        + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null,\"temperatureC\":null}]}",
                 // 本文のあとに余分な値がある
                 "{\"hours\":[]} {}"
             })
@@ -92,7 +92,7 @@ class SeriesJsonTest {
     @Test
     void 時刻が昇順でない系列のJSONは読めない() {
         String hour0 = "{\"time\":\"2026-12-15T00:00:00\",\"windSpeedMs\":null,\"windDirectionDeg\":null,"
-                + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null}";
+                + "\"windGustMs\":null,\"precipitationMm\":null,\"weatherCode\":null,\"temperatureC\":null}";
 
         assertThatThrownBy(() -> SeriesJson.readWeather("{\"hours\":[" + hour0 + "," + hour0 + "]}"))
                 .isInstanceOf(IllegalArgumentException.class);
