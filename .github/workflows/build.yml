@@ -1,6 +1,7 @@
 # PR と main への push で ./gradlew build を動かす（フォーマット、Javadoc の検査、静的解析、テスト）。
 # どの検査で落ちたかがわかるように、検査ごとにステップを分け、最後に build で残り（テストなど）をまとめて動かす。
 # PR では、E2E テスト（ADR-0017）と構成図の差分確認（ADR-0018）を別のジョブで動かす（deployment.md「CI/CD の流れ」）。
+# PR では、build ジョブでその PR のステップ数の差分をジョブのサマリーに出す（ADR-0031）。
 # アクションはコミットの SHA で固定する（deployment.md「再現性」）
 name: Build
 
@@ -22,8 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # ステップ数の差分で PR の base と head の分岐点を求めるので、履歴をすべて取る
       - name: Checkout sources
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # PR の新規・修正・削除のステップ数をジョブのサマリーに表で出す。PR にはコメントしない。
+      # 閾値は無く、数えるのに失敗してもビルドは落とさない（ADR-0031）
+      - name: Report step count of the pull request
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: tools/step-count/step-count.sh pr "${{ github.event.pull_request.number }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
