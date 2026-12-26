@@ -10,8 +10,7 @@ import java.time.ZonedDateTime;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/// 潮位の動きと前後の時間の判定を、前後の時間の内外と境目、上げ・下げ、日付の境目、満干なしで確かめる
-/// （spot-comparison 要件 3.1、4.2、5.8、5.10）。
+/// 潮位の動きの判定を、満干の前後の時間の内外と境目、上げ・下げ、日付の境目、満干なしで確かめる（spot-comparison 要件 3.1、4.2）。
 class TideMovementRuleTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -103,28 +102,6 @@ class TideMovementRuleTest {
     void 満干がなければ値なし() {
         assertThat(TideMovementRule.movement(at(22, 12, 0), List.of(), List.of(), WINDOW))
                 .isNull();
-    }
-
-    @Test
-    void 前後の時間内で最も近い時刻を返す() {
-        List<ZonedDateTime> events = List.of(at(22, 6, 0), at(22, 7, 0), at(22, 17, 0));
-
-        assertThat(TideMovementRule.nearest(at(22, 6, 40), events, WINDOW)).contains(at(22, 7, 0));
-        assertThat(TideMovementRule.nearest(at(22, 6, 10), events, WINDOW)).contains(at(22, 6, 0));
-    }
-
-    @Test
-    void 最も近い時刻は前後の時間ちょうどを含みそれを超えれば空() {
-        List<ZonedDateTime> events = List.of(at(22, 6, 0));
-
-        assertThat(TideMovementRule.nearest(at(22, 5, 0), events, WINDOW)).contains(at(22, 6, 0));
-        assertThat(TideMovementRule.nearest(at(22, 7, 0), events, WINDOW)).contains(at(22, 6, 0));
-        assertThat(TideMovementRule.nearest(at(22, 7, 1), events, WINDOW)).isEmpty();
-    }
-
-    @Test
-    void 時刻がなければ最も近い時刻は空() {
-        assertThat(TideMovementRule.nearest(at(22, 6, 0), List.of(), WINDOW)).isEmpty();
     }
 
     private static ZonedDateTime at(int day, int hour, int minute) {

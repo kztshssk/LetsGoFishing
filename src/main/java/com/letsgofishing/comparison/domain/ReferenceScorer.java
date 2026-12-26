@@ -164,7 +164,7 @@ public final class ReferenceScorer {
                 .map(TideEvent::time)
                 .toList();
         Optional<ZonedDateTime> nearestTime =
-                TideMovementRule.nearest(input.values().time(), eventTimes, parameters.tideEventWindow());
+                NearestTime.within(input.values().time(), eventTimes, parameters.tideEventWindow());
         if (nearestTime.isEmpty()) {
             return new ScoreBasis(
                     ScoringItem.MOVING_TIDE, 0, new Judgement.MovingTide(null, false, input.tideEventsEstimated()));
@@ -215,7 +215,7 @@ public final class ReferenceScorer {
         if (sunEvent == null) {
             return false;
         }
-        return TideMovementRule.nearest(t, List.of(sunEvent), parameters.sunEventWindow())
+        return NearestTime.within(t, List.of(sunEvent), parameters.sunEventWindow())
                 .isPresent();
     }
 

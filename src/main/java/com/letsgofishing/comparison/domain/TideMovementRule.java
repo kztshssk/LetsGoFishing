@@ -9,8 +9,7 @@ import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/// 潮位の動きと前後の時間の判定。ある時刻の潮位が上げ・下げ・満潮付近・干潮付近のどれかと、
-/// ある時刻が満干や日の出・日の入りの前後の時間内かを決める（spot-comparison 要件 3.1、4.2、5.8、5.10）。
+/// 潮位の動きの判定。ある時刻の潮位が上げ・下げ・満潮付近・干潮付近のどれかを決める（spot-comparison 要件 3.1、4.2）。
 ///
 /// 満干は条件データの全日分（日付の境目の前後の日を含む）を渡す。0 時台・23 時台も前後の日の満干で決めるため
 /// （spot-comparison design「TideMovementRule」）。
@@ -34,8 +33,8 @@ public final class TideMovementRule {
         if (highs.isEmpty() && lows.isEmpty()) {
             return null;
         }
-        Optional<ZonedDateTime> nearHigh = nearest(t, times(highs), tideEventWindow);
-        Optional<ZonedDateTime> nearLow = nearest(t, times(lows), tideEventWindow);
+        Optional<ZonedDateTime> nearHigh = NearestTime.within(t, times(highs), tideEventWindow);
+        Optional<ZonedDateTime> nearLow = NearestTime.within(t, times(lows), tideEventWindow);
         if (nearHigh.isPresent() || nearLow.isPresent()) {
             if (nearLow.isEmpty()) {
                 return TideMovement.NEAR_HIGH;
@@ -61,18 +60,6 @@ public final class TideMovementRule {
         boolean lowWasLast =
                 lastHigh.isEmpty() || (lastLow.isPresent() && lastLow.get().isAfter(lastHigh.get()));
         return lowWasLast ? TideMovement.RISING : TideMovement.FALLING;
-    }
-
-    /// 前後の時間内にある時刻のうち、最も近いものを返す。潮が動く時間帯（満干）とまずめ（日の出・日の入り）の判定に共通で使う。
-    ///
-    /// @param events 候補の時刻。順は問わない
-    /// @param window 前後の時間。差がちょうど前後の時間なら内側に含む
-    /// @return 前後の時間内に時刻がなければ空。同じ近さが複数あれば早いほう
-    public static Optional<ZonedDateTime> nearest(ZonedDateTime t, List<ZonedDateTime> events, Duration window) {
-        return events.stream()
-                .filter(event -> distance(t, event).compareTo(window) <= 0)
-                .min(Comparator.comparing((ZonedDateTime event) -> distance(t, event))
-                        .thenComparing(Comparator.naturalOrder()));
     }
 
     private static Duration distance(ZonedDateTime a, ZonedDateTime b) {

@@ -73,7 +73,7 @@ graph TB
             Resolver[SelectionResolver and ComparableDates]
             Slots[TimeSlotSelector]
             Scorer[ReferenceScorer]
-            Rules[WindRelationRule and TideMovementRule]
+            Rules[WindRelationRule TideMovementRule and NearestTime]
             Assembler[ComparisonAssembler]
         end
         SpotAdapter[SpotSourceAdapter]
@@ -159,7 +159,8 @@ comparison/
 │   ├── TimeSlotSelector.java          # 列にする時刻（表示間隔 × 表示範囲）
 │   ├── DisplaySettings.java           # 表示上限、日中の開始・終了の時刻、同時に要求する釣り場数の上限
 │   ├── WindRelationRule.java          # 風向と海側の方位の関係の判定
-│   ├── TideMovementRule.java          # 潮位の動きと、満干・日の出入りの前後の判定
+│   ├── TideMovementRule.java          # 潮位の動き（上げ・下げ、満干の前後）の判定
+│   ├── NearestTime.java               # 前後の時間内で最も近い時刻（満干・日の出入りの前後の判定に共通）
 │   ├── ThresholdScale.java            # しきい値の段（値がこれ未満なら何点）
 │   ├── ScoringParameters.java         # 採点パラメータ（素の Java）
 │   ├── ReferenceScorer.java           # 参考スコアと根拠の算出（純粋な関数。入力の ScoringInput を入れ子に持つ）
@@ -315,9 +316,9 @@ flowchart TB
 | 5.5 | 風速の下限未満は風向で採点しない | ReferenceScorer | `scoring.wind-direction.min-wind-speed-ms` | – |
 | 5.6 | 有義波高（種別ごと） | ReferenceScorer、ThresholdScale | `scoring.wave-height` | – |
 | 5.7 | 降水量 | ReferenceScorer、ThresholdScale | `scoring.precipitation` | – |
-| 5.8 | 潮が動く時間帯 | ReferenceScorer、TideMovementRule | `scoring.moving-tide` | – |
+| 5.8 | 潮が動く時間帯 | ReferenceScorer、NearestTime | `scoring.moving-tide` | – |
 | 5.9 | 潮回りごとの点数 | ReferenceScorer | `scoring.tide-phase-points` | – |
-| 5.10 | 朝まずめ・夕まずめ | ReferenceScorer、TideMovementRule | `scoring.mazume` | – |
+| 5.10 | 朝まずめ・夕まずめ | ReferenceScorer、NearestTime | `scoring.mazume` | – |
 | 5.11 | 同じ入力から同じ結果 | ReferenceScorer | 純粋な関数、固定の項目の順、`Math.round` | – |
 | 6.1 | 参考値であることの表示 | page.html、table.html | – | – |
 | 6.2 | 最大の加点・減点の項目名 | ReferenceScore、cell.html | `Scored.topPlus`、`topMinus` | – |
@@ -354,7 +355,8 @@ flowchart TB
 | SelectionResolver・ComparableDates | domain | 選択の解釈、比較できる日付 | 2.1、2.2、2.8、2.9 | – | Service |
 | TimeSlotSelector | domain | 列にする時刻、日中に列があるかの判定 | 2.3〜2.6、9.6 | DisplaySettings (P0) | Service |
 | WindRelationRule | domain | 風向と海側の方位の関係 | 3.2、5.3 | – | Service |
-| TideMovementRule | domain | 潮位の動き、満干・日の出入りの前後 | 3.1、4.2、5.8、5.10 | – | Service |
+| TideMovementRule | domain | 潮位の動き（上げ・下げ、満干の前後） | 3.1、4.2 | NearestTime | Service |
+| NearestTime | domain | 前後の時間内で最も近い時刻 | 4.2、5.8、5.10 | – | Service |
 | ReferenceScorer | domain | 参考スコアと根拠 | 5.1〜5.11、6.2〜6.4、7.1〜7.3、8.2 | ScoringParameters (P0) | Service |
 | ComparisonAssembler | domain | 1 釣り場の行の組み立て | 1.2、3.1、3.5、4.1、4.3、4.6、6.6、8.1、8.3、8.4 | 上の 4 つ (P0) | Service |
 | CompareSpotsService | application | 釣り場と条件を集め、行を組み立てる | 1.1、1.3、1.4、7.4、10.1、11.2、11.3 | SpotSource (P0)、ConditionsSource (P0) | Service |
@@ -582,14 +584,22 @@ public record Attribution(String text, URI link, @Nullable String license) {}
 
 | 項目 | 内容 |
 |---|---|
-| 役割 | 潮位の動きと、ある時刻が満干・日の出入りの前後の時間内かを決める |
-| 要件 | 3.1、4.2、5.8、5.10 |
+| 役割 | 潮位の動き（上げ・下げ、満潮付近・干潮付近）を決める |
+| 要件 | 3.1、4.2 |
 
 - `movement(ZonedDateTime t, List<TideEvent> highs, List<TideEvent> lows, Duration tideEventWindow) → @Nullable TideMovement`
   - 満干は条件データの 4 日分すべて（日付の境目の前後を含む）
   - |t − 満潮| ≤ 前後の時間 なら `NEAR_HIGH`、干潮なら `NEAR_LOW`（両方に当たるときは近いほう）
   - それ以外は、t より後の最初の満干が満潮なら `RISING`、干潮なら `FALLING`。後がなければ、t より前の最後の満干が干潮なら `RISING`、満潮なら `FALLING`。満干がなければ `null`
-- `nearest(ZonedDateTime t, List<ZonedDateTime> events, Duration window) → Optional<ZonedDateTime>`: 前後の時間内で最も近い時刻（潮が動く時間帯とまずめの判定に共通で使う）。境目は含む（ちょうど前後の時間の差は内側）
+
+#### NearestTime
+
+| 項目 | 内容 |
+|---|---|
+| 役割 | 時刻の列から、前後の時間内で最も近い時刻を探す。潮の名前を持たない汎用の処理で、満干の前後（`TideMovementRule`、潮が動く時間帯）と日の出・日の入りの前後（まずめ）の判定に共通で使う |
+| 要件 | 4.2、5.8、5.10 |
+
+- `within(ZonedDateTime t, List<ZonedDateTime> times, Duration window) → Optional<ZonedDateTime>`: 前後の時間内で最も近い時刻。境目は含む（ちょうど前後の時間の差は内側）。同じ近さなら早いほう
 
 #### ThresholdScale・ScoringParameters
 
@@ -898,7 +908,8 @@ public interface ConditionsSource {
 - `TimeSlotSelector`: 1 時間ごと × 終日で 24 列、3 時間ごと × 終日で 0〜21 時の 8 列、日中の境目（開始・終了の時刻を含む）、3 時間ごと × 日中（2.3〜2.6）。`hasDaytimeSlot` は 07:00〜08:00 × 3 時間ごと・07:10〜07:50 × 1 時間ごとで偽、境目（08:30〜09:00、09:00〜09:30）× 両方の表示間隔で真、どの組み合わせでも `select(…, DAYTIME, …)` が空でないことと一致する（9.6）
 - `DisplaySettings`: 既存の不変条件に加え、07:00〜08:00 で `IllegalArgumentException`（3 時間ごとで列がない、9.6）
 - `WindRelationRule`・`CompassPoint`: 海側 180° に対し風向 180° は向かい風・0° は追い風・90° は横風、角度の境目ちょうど、0°/360° をまたぐ差（350° と 10°）、16 方位の境目（3.1、3.2、5.3）
-- `TideMovementRule`: 満潮・干潮の前後の時間の内外、上げ・下げ、日付の境目（0 時台・23 時台を前後の日の満干で決める）、最後の満干より後、満干なしで `null`（3.1、4.2、5.8）
+- `TideMovementRule`: 満潮・干潮の前後の時間の内外、上げ・下げ、日付の境目（0 時台・23 時台を前後の日の満干で決める）、最後の満干より後、満干なしで `null`（3.1、4.2）
+- `NearestTime`: 前後の時間内で最も近い時刻、境目ちょうどは内側でそれを超えれば空、時刻なしで空（5.8、5.10）
 - `ReferenceScorer`: 項目ごとに 5.2〜5.10 の点数、種別ごとの重みと丸め、風速の下限未満は 0 点、欠けた項目はデータなし・欠けの印（7.1、7.2）、3 つとも欠けたら算出不可（7.3）、合計が 100 超・0 未満で範囲に収めて `clamped`（6.4）、遠方の予報地点の印（8.2）、最大の加点・減点（同点は項目の順、6.2）、同じ入力を 2 回で同じ結果（5.11）
 - `ComparisonAssembler`: 最も高い時間帯（同点はすべて、算出不可は除く、6.6）、行の警告の 5 種類と順（4.3、4.6、8.1、8.3、8.4）、日別の要約と基準面（3.5、4.1）、時間別の値がない時刻は全項目 `null`（3.7）
 - `CompareSpotsService`（出力 port のフェイク）: 名前順を保つ（1.1）、0 件（1.3）、表示上限と残りの件数・表示しない釣り場は要求しない（1.4）、1 釣り場が `Unavailable` でも他は比較できる（7.4）、釣り場ごとに 1 回だけ・期間は比較できる日付の 4 日（11.3）、同時の呼び出しが上限を超えない（フェイクの中で同時数を数える、11.2）、出典の重複を除く（10.1）
