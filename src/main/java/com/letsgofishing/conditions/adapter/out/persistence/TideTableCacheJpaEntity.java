@@ -8,11 +8,9 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@code tide_table_cache} テーブルの行（V2__create_conditions_cache.sql）。アダプタの外に出さず、出力 port の型との変換は {@link TideTableCacheAdapter} で行う。
- *
- * <p>読み出しだけに使う。書き込みは同時の書き込みでも主キーの違反にならないよう、{@link TideTableCacheJpaRepository} の upsert（SQL）で行う。
- */
+/// `tide_table_cache` テーブルの行（V2__create_conditions_cache.sql）。アダプタの外に出さず、出力 port の型との変換は [TideTableCacheAdapter] で行う。
+///
+/// 読み出しだけに使う。書き込みは同時の書き込みでも主キーの違反にならないよう、[TideTableCacheJpaRepository] の upsert（SQL）で行う。
 @Entity
 @Table(name = "tide_table_cache")
 class TideTableCacheJpaEntity {
@@ -23,19 +21,19 @@ class TideTableCacheJpaEntity {
     @EmbeddedId
     private Key key;
 
-    /** {@code FOUND}、{@code NOT_PUBLISHED}、{@code FAILED} のどれか（表の CHECK 制約）。 */
+    /// `FOUND`、`NOT_PUBLISHED`、`FAILED` のどれか（表の CHECK 制約）。
     @Column(name = "status", nullable = false, length = STATUS_LENGTH)
     private String status;
 
-    /** 取得・確認・失敗の時刻。 */
+    /// 取得・確認・失敗の時刻。
     @Column(name = "checked_at", nullable = false)
     private Instant checkedAt;
 
-    /** 潮位表のテキスト（{@code FOUND} のとき）。 */
+    /// 潮位表のテキスト（`FOUND` のとき）。
     @Column(name = "content")
     private @Nullable String content;
 
-    /** JPA のための構築子。 */
+    /// JPA のための構築子。
     protected TideTableCacheJpaEntity() {}
 
     TideTableCacheJpaEntity(Key key, String status, Instant checkedAt, @Nullable String content) {
@@ -62,12 +60,10 @@ class TideTableCacheJpaEntity {
         return content;
     }
 
-    /**
-     * 主キー（地点記号、年）。
-     *
-     * @param stationCode 地点記号
-     * @param year 年（列が smallint なので short で持つ）
-     */
+    /// 主キー（地点記号、年）。
+    ///
+    /// @param stationCode 地点記号
+    /// @param year 年（列が smallint なので short で持つ）
     @Embeddable
     record Key(
             @Column(name = "station_code", length = 2) String stationCode,

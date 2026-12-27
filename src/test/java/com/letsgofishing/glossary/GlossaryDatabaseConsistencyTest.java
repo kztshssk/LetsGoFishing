@@ -37,19 +37,17 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * 用語集と DB の照合と、DB の識別子の形式の検査（ubiquitous-language 要件 3.1〜3.4）。Flyway で全マイグレーションを適用した PostgreSQL 17 のカタログを読む。
- *
- * <ul>
- *   <li>DB の場所（{@code db:テーブル[.列]}、{@code db-value:テーブル.列=値}）が実在する（ubiquitous-language 要件 3.1）。{@code db-value} は、その列の CHECK 制約の定義に値が文字列として現れること
- *   <li>使わない語が、ファイルの {@code scope} の {@code tables}（{@code scope: all} なら全テーブル）のテーブル名・列名に現れない（ubiquitous-language 要件 3.2）。照合のしかたは
- *       {@link GlossaryCodeConsistencyTest} と同じ（{@code match: tokens} は単語の列、{@code match: exact} は名前全体との一致）。{@code target: log-key} の語は DB の名前と照合しない
- *   <li>テーブル名・列名・制約名が、すべて英小文字で始まり英小文字・数字・アンダースコアだけからなる（ubiquitous-language 要件 3.3）。用語集によらず検査する
- *   <li>英語名が未定の用語は照合から除く（ubiquitous-language 要件 3.4）
- * </ul>
- *
- * <p>適用済みのマイグレーションの古い名前（V2 の {@code lat_key} など）は、今のカタログに残っていなければ現れないので誤検出しない。
- */
+/// 用語集と DB の照合と、DB の識別子の形式の検査（ubiquitous-language 要件 3.1〜3.4）。Flyway で全マイグレーションを適用した PostgreSQL 17 のカタログを読む。
+///
+/// - DB の場所（`db:テーブル[.列]`、`db-value:テーブル.列=値`）が実在する（ubiquitous-language 要件 3.1）。`db-value` は、
+///   その列の CHECK 制約の定義に値が文字列として現れること
+/// - 使わない語が、ファイルの `scope` の `tables`（`scope: all` なら全テーブル）のテーブル名・列名に現れない（ubiquitous-language 要件 3.2）。照合のしかたは
+///   [GlossaryCodeConsistencyTest] と同じ（`match: tokens` は単語の列、`match: exact` は名前全体との一致）。
+///   `target: log-key` の語は DB の名前と照合しない
+/// - テーブル名・列名・制約名が、すべて英小文字で始まり英小文字・数字・アンダースコアだけからなる（ubiquitous-language 要件 3.3）。用語集によらず検査する
+/// - 英語名が未定の用語は照合から除く（ubiquitous-language 要件 3.4）
+///
+/// 適用済みのマイグレーションの古い名前（V2 の `lat_key` など）は、今のカタログに残っていなければ現れないので誤検出しない。
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(TestcontainersConfiguration.class)
@@ -301,7 +299,7 @@ class GlossaryDatabaseConsistencyTest {
         assertThat(Catalog.read(jdbcTemplate).columnsByTable()).doesNotContainKey("BadTable");
     }
 
-    /** 使わない語の YAML（{@code avoid:} の要素 1 つ）。{@code option} は {@code scope: all} などの追加の項目。 */
+    /// 使わない語の YAML（`avoid:` の要素 1 つ）。`option` は `scope: all` などの追加の項目。
     private static String avoid(String word, String option) {
         return "\n      - word: \"" + word + "\"\n        note: 理由" + (option == null ? "" : "\n        " + option);
     }
@@ -341,7 +339,7 @@ class GlossaryDatabaseConsistencyTest {
 
     // ---- 検査の本体 ----
 
-    /** ディレクトリの用語集を DB のカタログと照らし、誤りが 1 つでもあれば、すべての誤りを示す {@link AssertionError} を投げる。 */
+    /// ディレクトリの用語集を DB のカタログと照らし、誤りが 1 つでもあれば、すべての誤りを示す [AssertionError] を投げる。
     static void assertConsistent(Path dir, Catalog catalog) {
         List<String> problems = problems(GlossaryLoader.loadAll(dir), catalog);
         if (!problems.isEmpty()) {
@@ -350,7 +348,7 @@ class GlossaryDatabaseConsistencyTest {
         }
     }
 
-    /** DB の識別子の形式（ubiquitous-language 要件 3.3）を検査し、合わないものが 1 つでもあれば、すべてを示す {@link AssertionError} を投げる。 */
+    /// DB の識別子の形式（ubiquitous-language 要件 3.3）を検査し、合わないものが 1 つでもあれば、すべてを示す [AssertionError] を投げる。
     static void assertIdentifiersWellFormed(Catalog catalog) {
         List<String> problems = identifierProblems(catalog);
         if (!problems.isEmpty()) {
@@ -361,7 +359,8 @@ class GlossaryDatabaseConsistencyTest {
 
     private static final Pattern WELL_FORMED = Pattern.compile("^[a-z][a-z0-9_]*$");
 
-    /** DB の場所の実在（ubiquitous-language 要件 3.1）と使わない語（ubiquitous-language 要件 3.2）の誤りを、ファイルの順・用語の順に並べる。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）。 */
+    /// DB の場所の実在（ubiquitous-language 要件 3.1）と使わない語（ubiquitous-language 要件 3.2）の誤りを、ファイルの順・用語の順に並べる。
+    /// 英語名が未定の用語は除く（ubiquitous-language 要件 3.4）。
     static List<String> problems(List<GlossaryFile> files, Catalog catalog) {
         List<DbName> names = catalog.names();
         List<String> problems = new ArrayList<>();
@@ -397,7 +396,7 @@ class GlossaryDatabaseConsistencyTest {
         return problems;
     }
 
-    /** 形式に合わないテーブル名・列名・制約名を、種類と名前で示す（ubiquitous-language 要件 3.3）。 */
+    /// 形式に合わないテーブル名・列名・制約名を、種類と名前で示す（ubiquitous-language 要件 3.3）。
     static List<String> identifierProblems(Catalog catalog) {
         List<String> problems = new ArrayList<>();
         for (DbName name : catalog.names()) {
@@ -413,7 +412,7 @@ class GlossaryDatabaseConsistencyTest {
         return problems;
     }
 
-    /** 照合の材料にする DB の名前の種類。 */
+    /// 照合の材料にする DB の名前の種類。
     enum DbNameKind {
         TABLE("テーブル"),
         COLUMN("列");
@@ -427,12 +426,10 @@ class GlossaryDatabaseConsistencyTest {
 
     private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^A-Za-z0-9]+");
 
-    /**
-     * テーブル名か列名。{@code name} は名前そのもの、{@code table} は使わない語の範囲を決めるテーブル名。
-     *
-     * <p>単語の列の作り方は {@link GlossaryCodeConsistencyTest.Identifier} と同じ（英字と数字以外を区切りとみなしてから {@link
-     * IdentifierTokens#split} で分ける）。
-     */
+    /// テーブル名か列名。`name` は名前そのもの、`table` は使わない語の範囲を決めるテーブル名。
+    ///
+    /// 単語の列の作り方は [GlossaryCodeConsistencyTest.Identifier] と同じ（英字と数字以外を区切りとみなしてから
+    /// [IdentifierTokens#split] で分ける）。
     record DbName(DbNameKind kind, String table, String name) {
 
         String qualified() {
@@ -457,10 +454,8 @@ class GlossaryDatabaseConsistencyTest {
         }
     }
 
-    /**
-     * 制約。{@code type} は {@code pg_constraint.contype}（{@code c} は CHECK）、{@code columns} は制約が参照する列、{@code definition} は
-     * {@code pg_get_constraintdef} の結果。
-     */
+    /// 制約。`type` は `pg_constraint.contype`（`c` は CHECK）、`columns` は制約が参照する列、`definition` は
+    /// `pg_get_constraintdef` の結果。
     record Constraint(String table, String name, String type, List<String> columns, String definition) {
 
         private static final Pattern STRING_LITERAL = Pattern.compile("'((?:[^']|'')*)'");
@@ -469,7 +464,7 @@ class GlossaryDatabaseConsistencyTest {
             return type.equals("c") && this.table.equals(table) && columns.contains(column);
         }
 
-        /** 定義の中の文字列リテラルの値。{@code IN ('FOUND', ...)} は {@code ARRAY['FOUND'::character varying, ...]} の形で現れる。 */
+        /// 定義の中の文字列リテラルの値。`IN ('FOUND', ...)` は `ARRAY['FOUND'::character varying, ...]` の形で現れる。
         Set<String> stringValues() {
             Set<String> values = new LinkedHashSet<>();
             Matcher matcher = STRING_LITERAL.matcher(definition);
@@ -480,13 +475,11 @@ class GlossaryDatabaseConsistencyTest {
         }
     }
 
-    /**
-     * 今のスキーマ（{@code current_schema()}）のカタログ。Flyway の履歴の表を含む。テーブルは名前の順、列は定義の順。
-     *
-     * <p>テーブルと列は {@code information_schema}、制約は {@code pg_constraint} から読む。PostgreSQL 17 の {@code
-     * information_schema.table_constraints} は NOT NULL を {@code 2200_16385_1_not_null} のような自動の名前で示すが、これはマイグレーションで
-     * 名付けた制約ではないので、NOT NULL を含まない {@code pg_constraint} を使う。
-     */
+    /// 今のスキーマ（`current_schema()`）のカタログ。Flyway の履歴の表を含む。テーブルは名前の順、列は定義の順。
+    ///
+    /// テーブルと列は `information_schema`、制約は `pg_constraint` から読む。PostgreSQL 17 の
+    /// `information_schema.table_constraints` は NOT NULL を `2200_16385_1_not_null` のような自動の名前で示すが、これはマイグレーションで
+    /// 名付けた制約ではないので、NOT NULL を含まない `pg_constraint` を使う。
     record Catalog(Map<String, List<String>> columnsByTable, List<Constraint> constraints) {
 
         static Catalog read(JdbcTemplate jdbc) {
@@ -530,7 +523,7 @@ class GlossaryDatabaseConsistencyTest {
             return new Catalog(Collections.unmodifiableMap(copied), List.copyOf(constraints));
         }
 
-        /** テーブル名と列名（テーブルごとに、テーブル名、続けてその列名）。 */
+        /// テーブル名と列名（テーブルごとに、テーブル名、続けてその列名）。
         List<DbName> names() {
             List<DbName> names = new ArrayList<>();
             columnsByTable.forEach((table, columns) -> {
@@ -540,7 +533,7 @@ class GlossaryDatabaseConsistencyTest {
             return names;
         }
 
-        /** DB の場所が実在するか。DB 以外の場所は {@link GlossaryCodeConsistencyTest} が確かめるので、ここでは問わない。 */
+        /// DB の場所が実在するか。DB 以外の場所は [GlossaryCodeConsistencyTest] が確かめるので、ここでは問わない。
         boolean contains(CodeLocation location) {
             return switch (location) {
                 case CodeLocation.DbObject db -> {

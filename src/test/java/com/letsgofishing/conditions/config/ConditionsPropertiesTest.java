@@ -17,10 +17,10 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-/** {@code letsgofishing.conditions.*} の既定値と起動時の検証（marine-conditions 要件 7.2、8.3、10.4）。DB は使わない。 */
+/// `letsgofishing.conditions.*` の既定値と起動時の検証（marine-conditions 要件 7.2、8.3、10.4）。DB は使わない。
 class ConditionsPropertiesTest {
 
-    /** 永続化アダプタ（出力 port）と時計は別のモジュール・アダプタの Bean なので、ここでは代わりを置く。 */
+    /// 永続化アダプタ（出力 port）と時計は別のモジュール・アダプタの Bean なので、ここでは代わりを置く。
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(ConditionsConfig.class)
             .withBean(Clock.class, Clock::systemUTC)
@@ -135,7 +135,7 @@ class ConditionsPropertiesTest {
                 });
     }
 
-    /** 起動が、設定の検証の誤り（ほかの原因ではなく）で失敗したことを確かめる。 */
+    /// 起動が、設定の検証の誤り（ほかの原因ではなく）で失敗したことを確かめる。
     private static void assertFailsValidation(AssertableApplicationContext context) {
         assertThat(context).hasFailed();
         assertThat(context.getStartupFailure()).rootCause().isInstanceOf(BindValidationException.class);

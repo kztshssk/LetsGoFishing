@@ -27,15 +27,13 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * 釣り場の永続化アダプタを、Flyway で作った PostgreSQL 17 に対して確かめる。
- *
- * <p>コンテキストが起動すること自体が、配列の列を含めて {@code ddl-auto=validate} が通ることの確認になる。
- *
- * <p>本番と同じく、アダプタの呼び出しごとに別のトランザクション（と永続化コンテキスト）で動かすため、テストのトランザクションは使わない。
- *
- * <p>根拠: spot-registry 要件 2.2、3.16、3.17、4.6、7.1、8.5、8.6
- */
+/// 釣り場の永続化アダプタを、Flyway で作った PostgreSQL 17 に対して確かめる。
+///
+/// コンテキストが起動すること自体が、配列の列を含めて `ddl-auto=validate` が通ることの確認になる。
+///
+/// 本番と同じく、アダプタの呼び出しごとに別のトランザクション（と永続化コンテキスト）で動かすため、テストのトランザクションは使わない。
+///
+/// 根拠: spot-registry 要件 2.2、3.16、3.17、4.6、7.1、8.5、8.6
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({TestcontainersConfiguration.class, SpotPersistenceAdapter.class})

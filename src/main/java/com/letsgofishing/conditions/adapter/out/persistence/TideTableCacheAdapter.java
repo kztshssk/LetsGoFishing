@@ -12,19 +12,16 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 
-/**
- * 出力 port {@link TideTableCache} の JPA による実装。{@code tide_table_cache} テーブルだけを読み書きする（marine-conditions 要件 7.4、7.5、7.7）。
- *
- * <ul>
- *   <li>地点・年ごとに 1 行を持ち、本文（{@code FOUND}）・掲載なし（{@code NOT_PUBLISHED}）・失敗（{@code FAILED}）のどれかを時刻とともに上書きする
- *   <li>時刻は瞬間として保存し、{@link AppTime#ZONE} の時刻で返す
- *   <li>本文のない {@code FOUND} の行（手作業の変更などで壊れた行）は「記録なし」として扱い、取り直させる
- *   <li><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、{@link DataAccessException}（と、接続できずにトランザクションを始められないときの {@link TransactionException}）を捕まえて WARN を 1
- *       回出し、読み出しは「なし」、書き込みは何もしない（marine-conditions 要件 8.2、error-handling.md）
- * </ul>
- *
- * <p>ログには潮位表の本文を出さない（例外の型の名前だけを出す）。
- */
+/// 出力 port [TideTableCache] の JPA による実装。`tide_table_cache` テーブルだけを読み書きする（marine-conditions 要件 7.4、7.5、7.7）。
+///
+/// - 地点・年ごとに 1 行を持ち、本文（`FOUND`）・掲載なし（`NOT_PUBLISHED`）・失敗（`FAILED`）のどれかを時刻とともに上書きする
+/// - 時刻は瞬間として保存し、[AppTime#ZONE] の時刻で返す
+/// - 本文のない `FOUND` の行（手作業の変更などで壊れた行）は「記録なし」として扱い、取り直させる
+/// - **DB の失敗は例外にしない**: キャッシュは作り直せるデータなので、[DataAccessException]（と、
+///   接続できずにトランザクションを始められないときの [TransactionException]）を捕まえて WARN を 1
+///   回出し、読み出しは「なし」、書き込みは何もしない（marine-conditions 要件 8.2、error-handling.md）
+///
+/// ログには潮位表の本文を出さない（例外の型の名前だけを出す）。
 @Component
 public class TideTableCacheAdapter implements TideTableCache {
 
@@ -104,7 +101,7 @@ public class TideTableCacheAdapter implements TideTableCache {
         };
     }
 
-    /** 列が smallint なので short にする。年は 4 桁なので収まる。 */
+    /// 列が smallint なので short にする。年は 4 桁なので収まる。
     private static short toYear(int year) {
         if (year < Short.MIN_VALUE || year > Short.MAX_VALUE) {
             throw new IllegalArgumentException("year out of range: " + year);

@@ -2,7 +2,7 @@ package com.letsgofishing.conditions;
 
 import org.springframework.modulith.NamedInterface;
 
-/** 潮回り。月齢との対応は {@code docs/architecture/conditions-data-format.md} に示す。 */
+/// 潮回り。月齢との対応は `docs/architecture/conditions-data-format.md` に示す。
 @NamedInterface("query")
 public enum TidePhase {
     OOSHIO("大潮"),
@@ -17,7 +17,7 @@ public enum TidePhase {
         this.label = label;
     }
 
-    /** 日本語の表記。 */
+    /// 日本語の表記。
     public String label() {
         return label;
     }

@@ -22,21 +22,17 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * 用語集の書式、ファイルの中の重複、英語名との対応を確かめる。
- *
- * <ul>
- *   <li>すべてのファイルがスキーマに合って読める（{@link GlossaryLoader#loadAll} が誤りを示す）
- *   <li>ファイルの中で、日本語と英語名（未定を除く）が重複しない。別のファイル（コンテキスト）とは比べない（ubiquitous-language 要件 1.3、1.8）
- *   <li>モジュールを持たないコンテキスト（comparison）では、全用語の英語名が未定でコード上の場所が空（ubiquitous-language 要件 1.7）。英語名が未定ならコード上の場所も空
- *   <li>英語名がある用語は、コード上の場所のどれか 1 つが英語名の単語の列を連続して含む（ubiquitous-language 要件 3.1）。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）
- * </ul>
- *
- * <p>英語名との対応は場所の文字列だけで決まる。場所が実在するかは、{@code GlossaryCodeConsistencyTest}・{@code
- * GlossaryDatabaseConsistencyTest} が確かめる。
- *
- * <p>根拠: ubiquitous-language 要件 1.1、1.3、1.7、1.8、2.2、3.1、3.4
- */
+/// 用語集の書式、ファイルの中の重複、英語名との対応を確かめる。
+///
+/// - すべてのファイルがスキーマに合って読める（[GlossaryLoader#loadAll] が誤りを示す）
+/// - ファイルの中で、日本語と英語名（未定を除く）が重複しない。別のファイル（コンテキスト）とは比べない（ubiquitous-language 要件 1.3、1.8）
+/// - モジュールを持たないコンテキスト（comparison）では、全用語の英語名が未定でコード上の場所が空（ubiquitous-language 要件 1.7）。英語名が未定ならコード上の場所も空
+/// - 英語名がある用語は、コード上の場所のどれか 1 つが英語名の単語の列を連続して含む（ubiquitous-language 要件 3.1）。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）
+///
+/// 英語名との対応は場所の文字列だけで決まる。場所が実在するかは、`GlossaryCodeConsistencyTest`・
+/// `GlossaryDatabaseConsistencyTest` が確かめる。
+///
+/// 根拠: ubiquitous-language 要件 1.1、1.3、1.7、1.8、2.2、3.1、3.4
 class GlossaryFormatTest {
 
     @Test
@@ -44,7 +40,7 @@ class GlossaryFormatTest {
         assertWellFormed(GlossaryLoader.GLOSSARY_DIR);
     }
 
-    /** ディレクトリの用語集を読み、誤りが 1 つでもあれば、すべての誤りを示す {@link AssertionError} を投げる。 */
+    /// ディレクトリの用語集を読み、誤りが 1 つでもあれば、すべての誤りを示す [AssertionError] を投げる。
     static void assertWellFormed(Path dir) {
         List<GlossaryFile> files = GlossaryLoader.loadAll(dir);
         List<String> problems = files.isEmpty() ? List.of("用語集のファイルがありません（*.yaml）") : problems(files);
@@ -54,7 +50,7 @@ class GlossaryFormatTest {
         }
     }
 
-    /** 読み込んだ用語集の、重複・未定との不整合・英語名との対応の誤りを、ファイルの順・用語の順に並べる。 */
+    /// 読み込んだ用語集の、重複・未定との不整合・英語名との対応の誤りを、ファイルの順・用語の順に並べる。
     static List<String> problems(List<GlossaryFile> files) {
         List<String> problems = new ArrayList<>();
         for (GlossaryFile file : files) {
@@ -97,10 +93,8 @@ class GlossaryFormatTest {
                 .formatted(subject, en, String.join(" ", needle), notations(term)));
     }
 
-    /**
-     * 場所の文字列から、英語名と照らす名前を単語の列にして取り出す。{@code java} は型の単純名（入れ子の型は内側の型）と項目名、{@code config} はキー全体、
-     * {@code db} はテーブル名と列名、{@code db-value}・{@code log}・{@code error} は値そのもの、{@code log-key} はキーそのもの。
-     */
+    /// 場所の文字列から、英語名と照らす名前を単語の列にして取り出す。`java` は型の単純名（入れ子の型は内側の型）と項目名、`config` はキー全体、
+    /// `db` はテーブル名と列名、`db-value`・`log`・`error` は値そのもの、`log-key` はキーそのもの。
     static List<String> matchName(CodeLocation location) {
         return switch (location) {
             case CodeLocation.JavaMember java ->
@@ -127,7 +121,7 @@ class GlossaryFormatTest {
         return List.copyOf(words);
     }
 
-    /** 値（null を除く）ごとに用語をまとめ、2 件以上あるものを、ファイルに最初に現れた順で返す。 */
+    /// 値（null を除く）ごとに用語をまとめ、2 件以上あるものを、ファイルに最初に現れた順で返す。
     private static Map<String, List<Term>> duplicates(GlossaryFile file, Function<Term, @Nullable String> key) {
         Map<String, List<Term>> byKey = new LinkedHashMap<>();
         for (Term term : file.terms()) {
@@ -146,7 +140,7 @@ class GlossaryFormatTest {
                 : term.code().stream().map(CodeLocation::notation).collect(joining("、"));
     }
 
-    /** 検査そのものを、一時ディレクトリに置いたテスト用の用語集で確かめる。 */
+    /// 検査そのものを、一時ディレクトリに置いたテスト用の用語集で確かめる。
     @Nested
     class 検査の判定 {
 
@@ -391,7 +385,7 @@ class GlossaryFormatTest {
         }
     }
 
-    /** 場所の文字列から英語名と照らす名前を取り出すしかた（design の「コード上の場所の書式」）。 */
+    /// 場所の文字列から英語名と照らす名前を取り出すしかた（design の「コード上の場所の書式」）。
     @Nested
     class 照合する名前 {
 

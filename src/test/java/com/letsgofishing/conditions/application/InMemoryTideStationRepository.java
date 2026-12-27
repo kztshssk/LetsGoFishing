@@ -7,20 +7,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * テスト用の、メモリ上の {@link TideStationRepository}。
- *
- * <ul>
- *   <li>{@link #findAll()} は追加した順で返す（並び順は約束しない）
- *   <li>{@link #failing()} で DB の失敗を真似る。port の約束どおり、読み出しは なし（どちらも {@link Optional#empty()}）
- * </ul>
- */
+/// テスト用の、メモリ上の [TideStationRepository]。
+///
+/// - [#findAll()] は追加した順で返す（並び順は約束しない）
+/// - [#failing()] で DB の失敗を真似る。port の約束どおり、読み出しは なし（どちらも [Optional#empty()]）
 final class InMemoryTideStationRepository implements TideStationRepository {
 
     private final Map<String, TideStation> stations = new LinkedHashMap<>();
     private boolean failing;
 
-    /** 観測地点を入れる（テストの前提を作るため）。 */
+    /// 観測地点を入れる（テストの前提を作るため）。
     InMemoryTideStationRepository with(TideStation... initial) {
         for (TideStation station : initial) {
             stations.put(station.code(), station);
@@ -28,7 +24,7 @@ final class InMemoryTideStationRepository implements TideStationRepository {
         return this;
     }
 
-    /** 以降の読み出しを DB の失敗として扱う。 */
+    /// 以降の読み出しを DB の失敗として扱う。
     InMemoryTideStationRepository failing() {
         this.failing = true;
         return this;

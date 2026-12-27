@@ -17,12 +17,10 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * 条件データの形式の文書（{@code docs/architecture/conditions-data-format.md}）が、公開 API の record の項目名と列挙の値をすべて載せていることを確かめる（要件
- * 10.1）。
- *
- * <p>公開 API の型は、このパッケージ直下の public な record と enum をクラスファイルから集める。型や項目を足したのに文書を直し忘れると失敗する。
- */
+/// 条件データの形式の文書（`docs/architecture/conditions-data-format.md`）が、公開 API の record の項目名と列挙の値をすべて載せていることを確かめる（要件
+/// 10.1）。
+///
+/// 公開 API の型は、このパッケージ直下の public な record と enum をクラスファイルから集める。型や項目を足したのに文書を直し忘れると失敗する。
 class ConditionsDataFormatDocumentTest {
 
     private static final Path DOCUMENT = Path.of("docs/architecture/conditions-data-format.md");

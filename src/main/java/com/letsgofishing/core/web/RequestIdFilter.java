@@ -10,21 +10,19 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/**
- * 要求 ID を決め、ログの MDC（キー {@code requestId}）と要求の属性（{@code requestId}）に入れる。
- *
- * <p>ALB が付ける {@code X-Amzn-Trace-Id} があればそれを、なければ新しい UUID を使う。構造化ログの全行とエラー画面に同じ ID を出す。
- * エラーの転送（存在しない画面など）でも同じ ID を使い直す。要求が終わったら MDC から消す。{@code CoreConfig} で登録する。
- */
+/// 要求 ID を決め、ログの MDC（キー `requestId`）と要求の属性（`requestId`）に入れる。
+///
+/// ALB が付ける `X-Amzn-Trace-Id` があればそれを、なければ新しい UUID を使う。構造化ログの全行とエラー画面に同じ ID を出す。
+/// エラーの転送（存在しない画面など）でも同じ ID を使い直す。要求が終わったら MDC から消す。`CoreConfig` で登録する。
 public class RequestIdFilter extends OncePerRequestFilter {
 
-    /** ALB が付ける追跡 ID のヘッダー。 */
+    /// ALB が付ける追跡 ID のヘッダー。
     public static final String TRACE_ID_HEADER = "X-Amzn-Trace-Id";
 
-    /** MDC のキーと要求の属性の名前。 */
+    /// MDC のキーと要求の属性の名前。
     public static final String REQUEST_ID = "requestId";
 
-    /** この要求の要求 ID。フィルタを通っていなければ {@code null}。 */
+    /// この要求の要求 ID。フィルタを通っていなければ `null`。
     public static @Nullable String requestId(HttpServletRequest request) {
         return request.getAttribute(REQUEST_ID) instanceof String id ? id : null;
     }
@@ -42,7 +40,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
         }
     }
 
-    /** エラーの転送で画面を描く間も、同じ要求 ID をログに出す。 */
+    /// エラーの転送で画面を描く間も、同じ要求 ID をログに出す。
     @Override
     protected boolean shouldNotFilterErrorDispatch() {
         return false;

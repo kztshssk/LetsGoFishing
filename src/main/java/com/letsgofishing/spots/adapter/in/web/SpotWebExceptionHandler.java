@@ -16,19 +16,17 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.ModelAndView;
 
-/**
- * spots の画面で、対象の釣り場がないことを 404 にするハンドラ（spot-registry 要件 4.5、5.4、steering の error-handling.md「業務ルールの違反」）。
- *
- * <p>{@link SpotNotFoundException} と、パスの {@code {id}} が UUID として読めないこと（{@link MethodArgumentTypeMismatchException}）を扱う。
- * htmx の要求には比較対象の欄と同じ形の「見つかりません」の部分 HTML を、それ以外には共通レイアウトの中の {@code spots/not-found} を返す。
- * 業務例外なのでログは DEBUG だけにする。
- *
- * <p>あわせて、画面から送れない形のフォームの要求（方位の欄の添字が 256 以上か数でない。{@link MalformedBearingFieldException}）を、
- * 入力の誤りとして共通レイアウトの 400（{@code error/4xx}）にする（design.md「エラー処理」）。core の共通のハンドラに任せると想定外の失敗の 500 になる。
- *
- * <p>core の {@code GlobalExceptionHandler}（最も低い優先度）より先に働くよう、最も高い優先度にする。対象のコントローラーは
- * {@code assignableTypes} に並べる。
- */
+/// spots の画面で、対象の釣り場がないことを 404 にするハンドラ（spot-registry 要件 4.5、5.4、steering の error-handling.md「業務ルールの違反」）。
+///
+/// [SpotNotFoundException] と、パスの `{id}` が UUID として読めないこと（[MethodArgumentTypeMismatchException]）を扱う。
+/// htmx の要求には比較対象の欄と同じ形の「見つかりません」の部分 HTML を、それ以外には共通レイアウトの中の `spots/not-found` を返す。
+/// 業務例外なのでログは DEBUG だけにする。
+///
+/// あわせて、画面から送れない形のフォームの要求（方位の欄の添字が 256 以上か数でない。[MalformedBearingFieldException]）を、
+/// 入力の誤りとして共通レイアウトの 400（`error/4xx`）にする（design.md「エラー処理」）。core の共通のハンドラに任せると想定外の失敗の 500 になる。
+///
+/// core の `GlobalExceptionHandler`（最も低い優先度）より先に働くよう、最も高い優先度にする。対象のコントローラーは
+/// `assignableTypes` に並べる。
 @ControllerAdvice(assignableTypes = {SpotFormController.class, SpotListController.class})
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class SpotWebExceptionHandler {
@@ -39,7 +37,7 @@ class SpotWebExceptionHandler {
 
     static final String NOT_FOUND_PAGE_VIEW = "spots/not-found";
 
-    /** 共通レイアウトの要求の誤りの画面（core の共通のハンドラと同じ画面）。 */
+    /// 共通レイアウトの要求の誤りの画面（core の共通のハンドラと同じ画面）。
     static final String BAD_REQUEST_VIEW = "error/4xx";
 
     @ExceptionHandler(SpotNotFoundException.class)
@@ -52,9 +50,7 @@ class SpotWebExceptionHandler {
         return notFound(request);
     }
 
-    /**
-     * パスの変数が読めないときだけ 404 にする。要求のパラメータ（比較対象の真偽値など）の型の不一致は入力の誤りなので、投げ直して既定の 400 に任せる。
-     */
+    /// パスの変数が読めないときだけ 404 にする。要求のパラメータ（比較対象の真偽値など）の型の不一致は入力の誤りなので、投げ直して既定の 400 に任せる。
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     ModelAndView handleTypeMismatch(MethodArgumentTypeMismatchException exception, HttpServletRequest request)
             throws MethodArgumentTypeMismatchException {
@@ -69,7 +65,7 @@ class SpotWebExceptionHandler {
         return notFound(request);
     }
 
-    /** 画面から送れない形の方位の欄（添字が 256 以上など）を、入力の誤りとして 400 にする。ERROR のログは出さない。 */
+    /// 画面から送れない形の方位の欄（添字が 256 以上など）を、入力の誤りとして 400 にする。ERROR のログは出さない。
     @ExceptionHandler(MalformedBearingFieldException.class)
     ModelAndView handleMalformedBearingField(MalformedBearingFieldException exception, HttpServletRequest request) {
         log.debug(

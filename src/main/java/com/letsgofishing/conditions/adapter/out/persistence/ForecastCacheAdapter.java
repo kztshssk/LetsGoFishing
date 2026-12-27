@@ -19,19 +19,16 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 
-/**
- * 出力 port {@link ForecastCache} の JPA による実装。{@code forecast_cache} テーブルだけを読み書きする（marine-conditions 要件 7.1、7.7）。
- *
- * <ul>
- *   <li>系列は {@link SeriesJson} で JSON の文字列にして保存する。読めない JSON は「保存結果なし」として扱う（失敗の記録は返す）
- *   <li>保存は保存結果の列だけを、失敗の記録は失敗の記録の列だけを上書きする（互いに消さない）
- *   <li>時刻は瞬間として保存し、{@link AppTime#ZONE} の時刻で返す
- *   <li><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、{@link DataAccessException}（と、接続できずにトランザクションを始められないときの {@link TransactionException}）を捕まえて WARN を 1
- *       回出し、読み出しは「なし」、書き込みは何もしない（marine-conditions 要件 8.2、error-handling.md）
- * </ul>
- *
- * <p>ログには系列の JSON の本文を出さない（例外の型の名前だけを出す）。
- */
+/// 出力 port [ForecastCache] の JPA による実装。`forecast_cache` テーブルだけを読み書きする（marine-conditions 要件 7.1、7.7）。
+///
+/// - 系列は [SeriesJson] で JSON の文字列にして保存する。読めない JSON は「保存結果なし」として扱う（失敗の記録は返す）
+/// - 保存は保存結果の列だけを、失敗の記録は失敗の記録の列だけを上書きする（互いに消さない）
+/// - 時刻は瞬間として保存し、[AppTime#ZONE] の時刻で返す
+/// - **DB の失敗は例外にしない**: キャッシュは作り直せるデータなので、[DataAccessException]（と、
+///   接続できずにトランザクションを始められないときの [TransactionException]）を捕まえて WARN を 1
+///   回出し、読み出しは「なし」、書き込みは何もしない（marine-conditions 要件 8.2、error-handling.md）
+///
+/// ログには系列の JSON の本文を出さない（例外の型の名前だけを出す）。
 @Component
 public class ForecastCacheAdapter implements ForecastCache {
 

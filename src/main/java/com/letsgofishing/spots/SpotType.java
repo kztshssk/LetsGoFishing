@@ -2,7 +2,7 @@ package com.letsgofishing.spots;
 
 import org.springframework.modulith.NamedInterface;
 
-/** 釣り場の種別。表示言語に依存しない識別子と、日本語の表記を持つ。 */
+/// 釣り場の種別。表示言語に依存しない識別子と、日本語の表記を持つ。
 @NamedInterface("query")
 public enum SpotType {
     BREAKWATER("breakwater", "堤防"),
@@ -17,12 +17,12 @@ public enum SpotType {
         this.label = label;
     }
 
-    /** 表示言語に依存しない識別子。 */
+    /// 表示言語に依存しない識別子。
     public String id() {
         return id;
     }
 
-    /** 日本語の表記。 */
+    /// 日本語の表記。
     public String label() {
         return label;
     }

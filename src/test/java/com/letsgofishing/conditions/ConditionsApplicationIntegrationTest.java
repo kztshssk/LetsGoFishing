@@ -38,17 +38,15 @@ import org.springframework.test.context.bean.override.convention.TestBean;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * conditions をアプリ全体として組み立てて確かめる。
- *
- * <p>Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動する。3 つの外部 API の接続先は設定値でループバックの HTTP サーバーに
- * 向け（marine-conditions 要件 10.4）、実データの見本（{@code src/test/resources/conditions/}）を返す。設定の時間切れを付けた本番と同じ {@code RestClient}
- * を通すため、{@code MockRestServiceServer} ではなくローカルのサーバーを使う。外部のネットワークには出ない。
- *
- * <p>時計は見本の取得日時（2026-12-15 07:54、Asia/Tokyo）に固定し、テストの中で進める。
- *
- * <p>根拠: marine-conditions 要件 1.1、1.7、2.1、2.4、7.1、7.7、8.2、8.4、10.1、10.4
- */
+/// conditions をアプリ全体として組み立てて確かめる。
+///
+/// Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動する。3 つの外部 API の接続先は設定値でループバックの HTTP サーバーに
+/// 向け（marine-conditions 要件 10.4）、実データの見本（`src/test/resources/conditions/`）を返す。設定の時間切れを付けた本番と同じ `RestClient`
+/// を通すため、`MockRestServiceServer` ではなくローカルのサーバーを使う。外部のネットワークには出ない。
+///
+/// 時計は見本の取得日時（2026-12-15 07:54、Asia/Tokyo）に固定し、テストの中で進める。
+///
+/// 根拠: marine-conditions 要件 1.1、1.7、2.1、2.4、7.1、7.7、8.2、8.4、10.1、10.4
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class ConditionsApplicationIntegrationTest {
@@ -57,12 +55,12 @@ class ConditionsApplicationIntegrationTest {
     private static final String MARINE_PATH = "/v1/marine";
     private static final String TIDE_PATH = "/kaiyou/data/db/tide/suisan/txt/2026/MR.txt";
 
-    /** 見本の取得日時。 */
+    /// 見本の取得日時。
     private static final Instant FIXTURE_FETCHED_AT = Instant.parse("2026-12-14T22:54:00Z");
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 15);
 
-    /** 布良（MR）の近く。見本は、この座標を 0.01 度に丸めて取得したもの。 */
+    /// 布良（MR）の近く。見本は、この座標を 0.01 度に丸めて取得したもの。
     private static final Coordinates MERA = new Coordinates(34.92, 139.83);
 
     private static final MutableClock CLOCK = new MutableClock(FIXTURE_FETCHED_AT, AppTime.ZONE);
@@ -227,7 +225,7 @@ class ConditionsApplicationIntegrationTest {
         return Map.of(WEATHER_PATH, weather, MARINE_PATH, marine, TIDE_PATH, tide);
     }
 
-    /** 気象予報の見本の気温（{@code hourly.temperature_2m}）を、現地時刻（{@code hourly.time}）ごとに読む。 */
+    /// 気象予報の見本の気温（`hourly.temperature_2m`）を、現地時刻（`hourly.time`）ごとに読む。
     private static Map<LocalDateTime, Double> fixtureTemperatures() {
         JsonNode hourly = JsonMapper.builder()
                 .build()
@@ -244,7 +242,7 @@ class ConditionsApplicationIntegrationTest {
         return byTime;
     }
 
-    /** テストの中で進められる時計。 */
+    /// テストの中で進められる時計。
     private static final class MutableClock extends Clock {
 
         private final ZoneId zone;
@@ -279,7 +277,7 @@ class ConditionsApplicationIntegrationTest {
         }
     }
 
-    /** 3 つの外部 API の代わりに見本を返すループバックの HTTP サーバー。パスごとに要求の回数を数える。 */
+    /// 3 つの外部 API の代わりに見本を返すループバックの HTTP サーバー。パスごとに要求の回数を数える。
     private static final class FakeUpstream {
 
         private final HttpServer server;

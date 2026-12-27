@@ -41,13 +41,11 @@ import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 
-/**
- * 条件データのユースケース。
- *
- * <p>取得の方針（{@link CachedForecastSource}、{@link TideTableSource}）は本物を使い、出力 port だけをフェイクにする。フェイクの取得は結果を積んでいないのに呼ばれると例外を投げる。
- *
- * <p>根拠: design「MarineConditionsService」「条件データの要求」、marine-conditions 要件 1.1、1.7、6.5、8.2、8.4、9.4
- */
+/// 条件データのユースケース。
+///
+/// 取得の方針（[CachedForecastSource]、[TideTableSource]）は本物を使い、出力 port だけをフェイクにする。フェイクの取得は結果を積んでいないのに呼ばれると例外を投げる。
+///
+/// 根拠: design「MarineConditionsService」「条件データの要求」、marine-conditions 要件 1.1、1.7、6.5、8.2、8.4、9.4
 class MarineConditionsServiceTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -55,7 +53,7 @@ class MarineConditionsServiceTest {
     private static final ZonedDateTime NOW = TODAY.atTime(9, 0).atZone(TOKYO);
     private static final Clock CLOCK = Clock.fixed(NOW.toInstant(), TOKYO);
 
-    /** 保存期間 2 時間、許容期間 12 時間、控える期間 5 分、掲載なし 24 時間、警告距離 5 km、上限距離 50 km（既定値）。 */
+    /// 保存期間 2 時間、許容期間 12 時間、控える期間 5 分、掲載なし 24 時間、警告距離 5 km、上限距離 50 km（既定値）。
     private static final ConditionsSettings SETTINGS = new ConditionsSettings(
             Duration.ofHours(2), Duration.ofHours(12), Duration.ofMinutes(5), Duration.ofHours(24), 5, 50);
 
@@ -63,7 +61,7 @@ class MarineConditionsServiceTest {
     private static final Coordinates GRID_POINT = new Coordinates(34.9, 139.8);
     private static final TideStation MERA = TideStation.ofDegreesMinutes("MR", "布良", 34, 55, 139, 50);
 
-    /** 布良の近く・今日〜明日・地点 MR の指定。 */
+    /// 布良の近く・今日〜明日・地点 MR の指定。
     private static final ConditionsQuery QUERY = new ConditionsQuery(NEAR_MERA, TODAY, TODAY.plusDays(1), "MR");
 
     private static final WeatherSeries WEATHER = new WeatherSeries(windowHours()
@@ -82,14 +80,14 @@ class MarineConditionsServiceTest {
     private final InMemoryTideTableCache tideCache = new InMemoryTideTableCache();
     private final InMemoryTideStationRepository stations = new InMemoryTideStationRepository().with(MERA);
 
-    /** 取得の窓（今日〜3 日後）の毎時。 */
+    /// 取得の窓（今日〜3 日後）の毎時。
     private static Stream<java.time.LocalDateTime> windowHours() {
         return TODAY.datesUntil(TODAY.plusDays(4))
                 .flatMap(date -> Stream.iterate(date.atStartOfDay(), time -> time.plusHours(1))
                         .limit(24));
     }
 
-    /** 指定の日を毎時潮位 100 cm、満干なしで載せた潮位表のテキスト（1 日 136 文字の行）。 */
+    /// 指定の日を毎時潮位 100 cm、満干なしで載せた潮位表のテキスト（1 日 136 文字の行）。
     private static String table(String stationCode, LocalDate... dates) {
         return Arrays.stream(dates)
                 .map(date -> "100".repeat(24)
@@ -99,7 +97,7 @@ class MarineConditionsServiceTest {
                 .collect(Collectors.joining("\n", "", "\n"));
     }
 
-    /** 2026-12-13〜2026-12-31 を載せた布良の潮位表。 */
+    /// 2026-12-13〜2026-12-31 を載せた布良の潮位表。
     private static String mera2026() {
         return table(
                 "MR",
@@ -242,7 +240,7 @@ class MarineConditionsServiceTest {
         }
     }
 
-    /** 外部ソースの失敗は取得の方針が取得状態に変える。Service に届く実行時例外は想定外の失敗（バグ）なので、欠損にせずそのまま上げる。 */
+    /// 外部ソースの失敗は取得の方針が取得状態に変える。Service に届く実行時例外は想定外の失敗（バグ）なので、欠損にせずそのまま上げる。
     @Nested
     class 想定外の例外 {
 
@@ -345,7 +343,7 @@ class MarineConditionsServiceTest {
     @Nested
     class 並行の取得 {
 
-        /** 3 つの取得がそろうまで待つ。順に取得すると、最初の取得が待ちきれずに失敗する。 */
+        /// 3 つの取得がそろうまで待つ。順に取得すると、最初の取得が待ちきれずに失敗する。
         private final CyclicBarrier allThree = new CyclicBarrier(3);
 
         private void awaitOthers() {

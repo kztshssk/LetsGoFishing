@@ -5,15 +5,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
-/**
- * テスト用の、メモリ上の {@link TideTableCache}。
- *
- * <ul>
- *   <li>地点・年ごとに 1 件を持ち、書き込みは上書きする（{@code tide_table_cache} の主キーと同じ）
- *   <li>{@link #failing()} で DB の失敗を真似る。port の約束どおり、読み出しは なし、書き込みは何もしない
- *   <li>書き込みの回数を {@link #writes()} で数える
- * </ul>
- */
+/// テスト用の、メモリ上の [TideTableCache]。
+///
+/// - 地点・年ごとに 1 件を持ち、書き込みは上書きする（`tide_table_cache` の主キーと同じ）
+/// - [#failing()] で DB の失敗を真似る。port の約束どおり、読み出しは なし、書き込みは何もしない
+/// - 書き込みの回数を [#writes()] で数える
 final class InMemoryTideTableCache implements TideTableCache {
 
     private record RowKey(String stationCode, int year) {}
@@ -22,13 +18,13 @@ final class InMemoryTideTableCache implements TideTableCache {
     private boolean failing;
     private int writes;
 
-    /** 以降の読み書きを DB の失敗として扱う。 */
+    /// 以降の読み書きを DB の失敗として扱う。
     InMemoryTideTableCache failing() {
         this.failing = true;
         return this;
     }
 
-    /** 失敗した書き込みを除く、書き込みの回数。 */
+    /// 失敗した書き込みを除く、書き込みの回数。
     int writes() {
         return writes;
     }

@@ -8,7 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** 空の DB でアプリ全体が起動し、Flyway が保存領域を用意することを確かめる（spot-registry 要件 8.5）。 */
+/// 空の DB でアプリ全体が起動し、Flyway が保存領域を用意することを確かめる（spot-registry 要件 8.5）。
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class LetsGoFishingApplicationTest {

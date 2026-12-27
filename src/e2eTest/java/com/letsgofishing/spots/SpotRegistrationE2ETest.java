@@ -12,10 +12,8 @@ import com.microsoft.playwright.options.Position;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
-/**
- * 釣り場の登録と、地図による位置・方位の指定を、ブラウザで操作して確かめる（design.md「テスト戦略」の「E2E テスト」の新規登録・方位・入力の誤りの再表示、
- * 「地図による方位の指定（ブラウザの中）」の状態）。
- */
+/// 釣り場の登録と、地図による位置・方位の指定を、ブラウザで操作して確かめる（design.md「テスト戦略」の「E2E テスト」の新規登録・方位・入力の誤りの再表示、
+/// 「地図による方位の指定（ブラウザの中）」の状態）。
 class SpotRegistrationE2ETest extends E2ETestBase {
 
     private Locator map;
@@ -153,7 +151,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(page.locator("#bearing-pick-guidance")).isHidden();
     }
 
-    /** フォームの地図の初期化が終わるのを待つ。方位 1 の地図での指定のボタンは、スクリプトが動くと表示される。 */
+    /// フォームの地図の初期化が終わるのを待つ。方位 1 の地図での指定のボタンは、スクリプトが動くと表示される。
     private void waitForFormMap() {
         map = page.locator("#spot-form-map[data-map-ready=\"true\"]");
         latitude = page.locator("#latitude");
@@ -164,12 +162,12 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         map.scrollIntoViewIfNeeded();
     }
 
-    /** 位置のマーカー（方位の矢印は divIcon なので含まない）。 */
+    /// 位置のマーカー（方位の矢印は divIcon なので含まない）。
     private Locator markerIcon() {
         return map.locator("img.leaflet-marker-icon");
     }
 
-    /** マーカーが指す位置（アイコンの下端の中央）の、地図の要素の中での座標。 */
+    /// マーカーが指す位置（アイコンの下端の中央）の、地図の要素の中での座標。
     private Position markerPositionInMap() {
         BoundingBox mapBox = map.boundingBox();
         BoundingBox icon = markerIcon().boundingBox();

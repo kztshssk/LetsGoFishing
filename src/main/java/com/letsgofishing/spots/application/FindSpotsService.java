@@ -10,11 +10,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-/**
- * {@link FindSpotsUseCase} の実装。呼ばれるたびに保存先から読み、名前順（{@link SpotOrder#BY_NAME}）に並べて返す。
- *
- * <p>アプリのメモリにはキャッシュしない。返すリストは変更できない。Bean は {@code config} で生成する。
- */
+/// [FindSpotsUseCase] の実装。呼ばれるたびに保存先から読み、名前順（[SpotOrder#BY_NAME]）に並べて返す。
+///
+/// アプリのメモリにはキャッシュしない。返すリストは変更できない。Bean は `config` で生成する。
 public class FindSpotsService implements FindSpotsUseCase {
 
     private final SpotRepository repository;

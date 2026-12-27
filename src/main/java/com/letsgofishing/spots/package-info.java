@@ -1,4 +1,4 @@
-/** 釣り場の登録・編集・削除・一覧。依存してよいのは {@code core} だけ。 */
+/// 釣り場の登録・編集・削除・一覧。依存してよいのは `core` だけ。
 @ApplicationModule(allowedDependencies = "core")
 package com.letsgofishing.spots;
 

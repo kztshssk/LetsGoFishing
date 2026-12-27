@@ -22,16 +22,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * 用語集の読み込み（{@link GlossaryLoader}）を、小さな YAML の断片で確かめる（ubiquitous-language 要件 1.2、1.4、2.2）。
- *
- * <p>スキーマは正本（{@code docs/glossary/schema.json}）を一時ディレクトリに写して使う。断片はその隣に置く。
- */
+/// 用語集の読み込み（[GlossaryLoader]）を、小さな YAML の断片で確かめる（ubiquitous-language 要件 1.2、1.4、2.2）。
+///
+/// スキーマは正本（`docs/glossary/schema.json`）を一時ディレクトリに写して使う。断片はその隣に置く。
 class GlossaryLoaderTest {
 
     private static final Path SCHEMA = Path.of("docs/glossary/schema.json");
 
-    /** ファイルの先頭の項目。用語の部分だけを差し替えて使う。 */
+    /// ファイルの先頭の項目。用語の部分だけを差し替えて使う。
     private static final String HEADER = """
             context: conditions
             title: 海の条件

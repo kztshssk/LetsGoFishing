@@ -1,10 +1,8 @@
 package com.letsgofishing.core;
 
-/**
- * 緯度・経度（度）。地球上の範囲（緯度 -90〜90、経度 -180〜180）だけを守る。
- *
- * <p>範囲外の値は入力検証を通った後では起こらないはずなので、{@link IllegalArgumentException} で拒否する。
- */
+/// 緯度・経度（度）。地球上の範囲（緯度 -90〜90、経度 -180〜180）だけを守る。
+///
+/// 範囲外の値は入力検証を通った後では起こらないはずなので、[IllegalArgumentException] で拒否する。
 public record Coordinates(double latitude, double longitude) {
 
     private static final double MAX_LATITUDE_DEG = 90;

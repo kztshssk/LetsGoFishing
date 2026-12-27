@@ -11,20 +11,16 @@ import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/**
- * テスト用の、メモリ上の {@link SpotRepository}。
- *
- * <ul>
- *   <li>{@link #findAll()} は追加した順で返す（並び順を約束しない port の性質を、呼ぶ側が名前順に並べ直すことで確かめられるようにする）
- *   <li>{@link #existsByName} は名前の値（前後の空白を除いたもの）の完全一致で判定する
- *   <li>{@link #save} は DB の一意制約を真似て、別の識別子の釣り場に同じ名前があれば {@link DuplicateSpotNameException} にする
- * </ul>
- */
+/// テスト用の、メモリ上の [SpotRepository]。
+///
+/// - [#findAll()] は追加した順で返す（並び順を約束しない port の性質を、呼ぶ側が名前順に並べ直すことで確かめられるようにする）
+/// - [#existsByName] は名前の値（前後の空白を除いたもの）の完全一致で判定する
+/// - [#save] は DB の一意制約を真似て、別の識別子の釣り場に同じ名前があれば [DuplicateSpotNameException] にする
 final class InMemorySpotRepository implements SpotRepository {
 
     private final Map<SpotId, Spot> spots = new LinkedHashMap<>();
 
-    /** 検査を通さずに釣り場を入れる（テストの前提を作るため）。 */
+    /// 検査を通さずに釣り場を入れる（テストの前提を作るため）。
     InMemorySpotRepository with(Spot... initial) {
         for (Spot spot : initial) {
             spots.put(spot.id(), spot);

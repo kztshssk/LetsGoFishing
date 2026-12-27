@@ -17,28 +17,22 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.client.UnknownContentTypeException;
 import tools.jackson.core.JacksonException;
 
-/**
- * 技術の例外と HTTP ステータスを、取得の問題（{@link SourceProblem}）に変える（design「外部 API のクライアント」、marine-conditions 要件 8.2、8.3、8.5）。
- * 3 つの外部 API のクライアントで共有する。
- *
- * <ul>
- *   <li>429 → {@code RATE_LIMITED}（{@code Retry-After} があれば渡す）
- *   <li>その他の 2xx 以外のステータス → {@code UPSTREAM_ERROR}
- *   <li>時間切れの例外、または時間切れの値を過ぎてからの失敗（本文の途中での打ち切り）→ {@code TIMEOUT}
- *   <li>JSON の解析の失敗・想定外の Content-Type・必須の項目がない・配列の長さが合わない・時刻が読めない → {@code MALFORMED_RESPONSE}
- *   <li>接続の失敗など、その他の通信の失敗 → {@code UPSTREAM_ERROR}
- * </ul>
- */
+/// 技術の例外と HTTP ステータスを、取得の問題（[SourceProblem]）に変える（design「外部 API のクライアント」、marine-conditions 要件 8.2、8.3、8.5）。
+/// 3 つの外部 API のクライアントで共有する。
+///
+/// - 429 → `RATE_LIMITED`（`Retry-After` があれば渡す）
+/// - その他の 2xx 以外のステータス → `UPSTREAM_ERROR`
+/// - 時間切れの例外、または時間切れの値を過ぎてからの失敗（本文の途中での打ち切り）→ `TIMEOUT`
+/// - JSON の解析の失敗・想定外の Content-Type・必須の項目がない・配列の長さが合わない・時刻が読めない → `MALFORMED_RESPONSE`
+/// - 接続の失敗など、その他の通信の失敗 → `UPSTREAM_ERROR`
 final class ExternalFailures {
 
     private ExternalFailures() {}
 
-    /**
-     * 分類の結果。
-     *
-     * @param problem 取得の問題
-     * @param retryAfter 429 の {@code Retry-After} が示す時間。なければ null
-     */
+    /// 分類の結果。
+    ///
+    /// @param problem 取得の問題
+    /// @param retryAfter 429 の `Retry-After` が示す時間。なければ null
     record Failure(SourceProblem problem, @Nullable Duration retryAfter) {
 
         Failure {
@@ -46,14 +40,12 @@ final class ExternalFailures {
         }
     }
 
-    /**
-     * 2xx 以外の応答のステータスで分類する。
-     *
-     * @param status HTTP ステータス
-     * @param headers 応答のヘッダー
-     * @param clock {@code Retry-After} が日時のときの今
-     * @return 分類の結果
-     */
+    /// 2xx 以外の応答のステータスで分類する。
+    ///
+    /// @param status HTTP ステータス
+    /// @param headers 応答のヘッダー
+    /// @param clock `Retry-After` が日時のときの今
+    /// @return 分類の結果
     static Failure ofStatus(int status, HttpHeaders headers, Clock clock) {
         if (status == HttpStatus.TOO_MANY_REQUESTS.value()) {
             return new Failure(SourceProblem.RATE_LIMITED, retryAfter(headers, clock));
@@ -61,14 +53,12 @@ final class ExternalFailures {
         return new Failure(SourceProblem.UPSTREAM_ERROR, null);
     }
 
-    /**
-     * 応答のステータスを得た後か、得られずに起きた例外で分類する。
-     *
-     * @param failure 起きた例外
-     * @param elapsed 要求の開始からかかった時間
-     * @param timeout 設定の時間切れ
-     * @return 分類の結果
-     */
+    /// 応答のステータスを得た後か、得られずに起きた例外で分類する。
+    ///
+    /// @param failure 起きた例外
+    /// @param elapsed 要求の開始からかかった時間
+    /// @param timeout 設定の時間切れ
+    /// @return 分類の結果
     static Failure ofException(Throwable failure, Duration elapsed, Duration timeout) {
         if (isTimeout(failure) || elapsed.compareTo(timeout) >= 0) {
             // 本文の途中で時間切れになると、ストリームが閉じられて読み取りの例外になるので、かかった時間でも判定する
@@ -80,11 +70,9 @@ final class ExternalFailures {
         return new Failure(SourceProblem.UPSTREAM_ERROR, null);
     }
 
-    /**
-     * {@code Retry-After} を時間に変える。秒数か HTTP の日時の両方を受け付ける。
-     *
-     * @return 次に問い合わせてよいまでの時間。ヘッダーがないか読めなければ null。過去の日時なら 0
-     */
+    /// `Retry-After` を時間に変える。秒数か HTTP の日時の両方を受け付ける。
+    ///
+    /// @return 次に問い合わせてよいまでの時間。ヘッダーがないか読めなければ null。過去の日時なら 0
     static @Nullable Duration retryAfter(HttpHeaders headers, Clock clock) {
         String value = headers.getFirst(HttpHeaders.RETRY_AFTER);
         if (value == null || value.isBlank()) {
@@ -129,7 +117,7 @@ final class ExternalFailures {
         return false;
     }
 
-    /** 応答が想定した形式でない（必須の項目がない、配列の長さが合わない、時刻が読めない、本文が空など）。 */
+    /// 応答が想定した形式でない（必須の項目がない、配列の長さが合わない、時刻が読めない、本文が空など）。
     static final class MalformedResponseException extends RuntimeException {
 
         MalformedResponseException(String message) {

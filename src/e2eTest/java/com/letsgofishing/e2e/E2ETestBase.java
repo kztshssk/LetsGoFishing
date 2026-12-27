@@ -26,47 +26,39 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/**
- * E2E テストの土台（ADR-0017、steering の tech.md「テスト」）。
- *
- * <p>アプリをランダムポートと Testcontainers の PostgreSQL で起動し、ヘッドレスの Chromium で画面を開く。Playwright とブラウザはクラスごとに1つ、
- * BrowserContext と Page はテストごとに作る。
- *
- * <p>テストからネットワークに出ないように、ブラウザのすべての要求を差し止める。
- *
- * <ul>
- *   <li>テスト対象のアプリ（localhost）への要求はそのまま通す
- *   <li>OSM のタイル（{@value #OSM_TILE_HOST}）は、透明な 1x1 の PNG を返す
- *   <li>それ以外の外部への要求は中止し、{@link #blockedRequests()} に記録する
- * </ul>
- *
- * <p>テストの前に {@code spot} テーブルを空にする。
- *
- * <p>既定の文脈は現在地を許可しない。現在地を使うテストは、画面を開く前に {@link #grantGeolocation}、{@link #denyGeolocation}、
- * {@link #holdGeolocation} のどれかで文脈を作り直す。
- */
+/// E2E テストの土台（ADR-0017、steering の tech.md「テスト」）。
+///
+/// アプリをランダムポートと Testcontainers の PostgreSQL で起動し、ヘッドレスの Chromium で画面を開く。Playwright とブラウザはクラスごとに1つ、
+/// BrowserContext と Page はテストごとに作る。
+///
+/// テストからネットワークに出ないように、ブラウザのすべての要求を差し止める。
+///
+/// - テスト対象のアプリ（localhost）への要求はそのまま通す
+/// - OSM のタイル（{@value #OSM_TILE_HOST}）は、透明な 1x1 の PNG を返す
+/// - それ以外の外部への要求は中止し、[#blockedRequests()] に記録する
+///
+/// テストの前に `spot` テーブルを空にする。
+///
+/// 既定の文脈は現在地を許可しない。現在地を使うテストは、画面を開く前に [#grantGeolocation]、[#denyGeolocation]、
+/// [#holdGeolocation] のどれかで文脈を作り直す。
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 public abstract class E2ETestBase {
 
-    /** OSM のタイルサーバー。 */
+    /// OSM のタイルサーバー。
     protected static final String OSM_TILE_HOST = "tile.openstreetmap.org";
 
-    /** タイルの代わりに返す、透明な 1x1 の PNG。 */
+    /// タイルの代わりに返す、透明な 1x1 の PNG。
     private static final byte[] TRANSPARENT_PNG = Base64.getDecoder()
             .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=");
 
-    /**
-     * {@code navigator.geolocation} の差し替え（{@code %s} に {@code deny} か {@code hold} を入れる）。
-     *
-     * <ul>
-     *   <li>{@code deny}: 現在地を求めると、すぐに（タイマーを使わずに）拒否のエラー（code 1）を返す。ブラウザの既定の振る舞いに頼らず、
-     *       打ち切り（timed-out）と取り違えないようにする
-     *   <li>{@code hold}: 現在地を求められても返さず、テストが {@code window.__e2eGeolocation.deliver} で返すまで待たせる
-     * </ul>
-     *
-     * <p>{@code window.__e2eGeolocation.requestCount()} で、現在地を求められた回数を読める。
-     */
+    /// `navigator.geolocation` の差し替え（`%s` に `deny` か `hold` を入れる）。
+    ///
+    /// - `deny`: 現在地を求めると、すぐに（タイマーを使わずに）拒否のエラー（code 1）を返す。ブラウザの既定の振る舞いに頼らず、
+    ///   打ち切り（timed-out）と取り違えないようにする
+    /// - `hold`: 現在地を求められても返さず、テストが `window.__e2eGeolocation.deliver` で返すまで待たせる
+    ///
+    /// `window.__e2eGeolocation.requestCount()` で、現在地を求められた回数を読める。
     private static final String GEOLOCATION_STUB = """
             (() => {
               const mode = "%s";
@@ -112,7 +104,7 @@ public abstract class E2ETestBase {
             })();
             """;
 
-    /** テスト対象のアプリとして通すホスト。 */
+    /// テスト対象のアプリとして通すホスト。
     private static final Set<String> APP_HOSTS = Set.of("localhost", "127.0.0.1");
 
     private static Playwright playwright;
@@ -126,7 +118,7 @@ public abstract class E2ETestBase {
 
     private BrowserContext context;
 
-    /** テストごとの画面。 */
+    /// テストごとの画面。
     protected Page page;
 
     private final List<String> stubbedTileRequests = new CopyOnWriteArrayList<>();
@@ -157,12 +149,10 @@ public abstract class E2ETestBase {
         replaceContext(new Browser.NewContextOptions(), null);
     }
 
-    /**
-     * 文脈を作り直す。差し止めの設定は同じものを付け直す。
-     *
-     * @param options 文脈の設定（Service Worker の禁止はここで足す）
-     * @param initScript 画面のスクリプトより先に実行するスクリプト。なければ null
-     */
+    /// 文脈を作り直す。差し止めの設定は同じものを付け直す。
+    ///
+    /// @param options 文脈の設定（Service Worker の禁止はここで足す）
+    /// @param initScript 画面のスクリプトより先に実行するスクリプト。なければ null
     private void replaceContext(Browser.NewContextOptions options, String initScript) {
         closePage();
         // Service Worker が要求を横取りすると差し止めが効かないので、使わせない
@@ -174,11 +164,9 @@ public abstract class E2ETestBase {
         page = context.newPage();
     }
 
-    /**
-     * 現在地の利用を許可し、指定した座標を返すブラウザの文脈に作り直す。画面を開く前に呼ぶ。
-     *
-     * <p>Playwright の文脈の {@code permissions} と {@code geolocation} で与えるので、ブラウザの Geolocation API がそのまま使われる。
-     */
+    /// 現在地の利用を許可し、指定した座標を返すブラウザの文脈に作り直す。画面を開く前に呼ぶ。
+    ///
+    /// Playwright の文脈の `permissions` と `geolocation` で与えるので、ブラウザの Geolocation API がそのまま使われる。
     protected void grantGeolocation(double latitude, double longitude) {
         replaceContext(
                 new Browser.NewContextOptions()
@@ -187,24 +175,22 @@ public abstract class E2ETestBase {
                 null);
     }
 
-    /** 現在地を求めると、すぐに拒否のエラーを返すブラウザの文脈に作り直す。画面を開く前に呼ぶ。 */
+    /// 現在地を求めると、すぐに拒否のエラーを返すブラウザの文脈に作り直す。画面を開く前に呼ぶ。
     protected void denyGeolocation() {
         replaceContext(new Browser.NewContextOptions(), GEOLOCATION_STUB.formatted("deny"));
     }
 
-    /**
-     * 現在地を求められても返さず、{@link #deliverGeolocation} を呼ぶまで待たせるブラウザの文脈に作り直す。画面を開く前に呼ぶ。
-     */
+    /// 現在地を求められても返さず、[#deliverGeolocation] を呼ぶまで待たせるブラウザの文脈に作り直す。画面を開く前に呼ぶ。
     protected void holdGeolocation() {
         replaceContext(new Browser.NewContextOptions(), GEOLOCATION_STUB.formatted("hold"));
     }
 
-    /** {@link #holdGeolocation} の文脈で、待たせている現在地の要求に指定した座標を返す。 */
+    /// [#holdGeolocation] の文脈で、待たせている現在地の要求に指定した座標を返す。
     protected void deliverGeolocation(double latitude, double longitude) {
         page.evaluate(String.format(Locale.ROOT, "() => window.__e2eGeolocation.deliver(%s, %s)", latitude, longitude));
     }
 
-    /** {@link #denyGeolocation} か {@link #holdGeolocation} の文脈で、画面が現在地を求めた回数。 */
+    /// [#denyGeolocation] か [#holdGeolocation] の文脈で、画面が現在地を求めた回数。
     protected int geolocationRequestCount() {
         return ((Number) page.evaluate("() => window.__e2eGeolocation.requestCount()")).intValue();
     }
@@ -243,17 +229,17 @@ public abstract class E2ETestBase {
         }
     }
 
-    /** アプリの画面を開く。 */
+    /// アプリの画面を開く。
     protected void open(String path) {
         page.navigate("http://localhost:" + port + path);
     }
 
-    /** 差し止めて空の画像を返した OSM のタイルの要求。 */
+    /// 差し止めて空の画像を返した OSM のタイルの要求。
     protected List<String> stubbedTileRequests() {
         return List.copyOf(stubbedTileRequests);
     }
 
-    /** 差し止めて中止した、アプリと OSM のタイル以外への要求。 */
+    /// 差し止めて中止した、アプリと OSM のタイル以外への要求。
     protected List<String> blockedRequests() {
         return List.copyOf(blockedRequests);
     }

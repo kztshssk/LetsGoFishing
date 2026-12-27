@@ -5,14 +5,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Objects;
 
-/**
- * 予報の保存のキー。緯度・経度を 0.01 度（小数第 2 位）に丸めた値で、近接した座標を同じ地点とみなす（marine-conditions 要件 7.1）。
- *
- * <p>値は {@code forecast_cache} の {@code latitude_key}・{@code longitude_key}（numeric(5,2)）に対応する。等しさを桁数の表し方に左右されないよう、小数 2 桁にそろえて持つ。
- *
- * @param latitudeKey 0.01 度に丸めた緯度
- * @param longitudeKey 0.01 度に丸めた経度
- */
+/// 予報の保存のキー。緯度・経度を 0.01 度（小数第 2 位）に丸めた値で、近接した座標を同じ地点とみなす（marine-conditions 要件 7.1）。
+///
+/// 値は `forecast_cache` の `latitude_key`・`longitude_key`（numeric(5,2)）に対応する。等しさを桁数の表し方に左右されないよう、小数 2 桁にそろえて持つ。
+///
+/// @param latitudeKey 0.01 度に丸めた緯度
+/// @param longitudeKey 0.01 度に丸めた経度
 public record ForecastKey(BigDecimal latitudeKey, BigDecimal longitudeKey) {
 
     private static final int SCALE = 2;
@@ -20,23 +18,19 @@ public record ForecastKey(BigDecimal latitudeKey, BigDecimal longitudeKey) {
     private static final BigDecimal LATITUDE_LIMIT = BigDecimal.valueOf(90);
     private static final BigDecimal LONGITUDE_LIMIT = BigDecimal.valueOf(180);
 
-    /**
-     * @throws IllegalArgumentException 小数第 3 位以下に 0 でない桁があるとき、または地球上の範囲にないとき
-     */
+    /// @throws IllegalArgumentException 小数第 3 位以下に 0 でない桁があるとき、または地球上の範囲にないとき
     public ForecastKey {
         latitudeKey = normalize(Objects.requireNonNull(latitudeKey, "latitudeKey must not be null"), LATITUDE_LIMIT);
         longitudeKey =
                 normalize(Objects.requireNonNull(longitudeKey, "longitudeKey must not be null"), LONGITUDE_LIMIT);
     }
 
-    /**
-     * 座標を小数第 2 位に四捨五入してキーにする。ちょうど 0.005 の端数は、符号によらずゼロから遠いほうへ丸める（{@link RoundingMode#HALF_UP}）。
-     *
-     * <p>{@code double} の 2 進の誤差で丸めが変わらないよう、10 進の表記（{@link BigDecimal#valueOf(double)}）から丸める。
-     *
-     * @param location 座標（度）
-     * @return 丸めた座標のキー
-     */
+    /// 座標を小数第 2 位に四捨五入してキーにする。ちょうど 0.005 の端数は、符号によらずゼロから遠いほうへ丸める（[RoundingMode#HALF_UP]）。
+    ///
+    /// `double` の 2 進の誤差で丸めが変わらないよう、10 進の表記（[BigDecimal#valueOf(double)]）から丸める。
+    ///
+    /// @param location 座標（度）
+    /// @return 丸めた座標のキー
     public static ForecastKey of(Coordinates location) {
         return new ForecastKey(round(location.latitude()), round(location.longitude()));
     }

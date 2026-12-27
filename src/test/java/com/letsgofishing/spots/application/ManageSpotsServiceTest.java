@@ -270,7 +270,7 @@ class ManageSpotsServiceTest {
         assertThat(publicMethods).isNotEmpty().noneMatch(method -> Modifier.isFinal(method.getModifiers()));
     }
 
-    /** 一部のメソッドだけを差し替えるための、委譲するだけの {@link SpotRepository}。 */
+    /// 一部のメソッドだけを差し替えるための、委譲するだけの [SpotRepository]。
     private static class DelegatingRepository implements SpotRepository {
 
         private final SpotRepository delegate;

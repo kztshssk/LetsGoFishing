@@ -22,13 +22,11 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
-/**
- * spots をアプリ全体として組み立てて確かめる。
- *
- * <p>Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動し、Bean の組み立て、共通レイアウト、画面から DB までの往復を見る。
- *
- * <p>根拠: spot-registry 要件 4.6、7.1〜7.7、8.1、8.2、8.10、9.3、9.6
- */
+/// spots をアプリ全体として組み立てて確かめる。
+///
+/// Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動し、Bean の組み立て、共通レイアウト、画面から DB までの往復を見る。
+///
+/// 根拠: spot-registry 要件 4.6、7.1〜7.7、8.1、8.2、8.10、9.3、9.6
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)

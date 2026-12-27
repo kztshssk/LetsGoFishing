@@ -26,22 +26,18 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 
-/**
- * {@link MarineConditionsUseCase} の実装。要求を検証し、気象・海洋予報・潮位表の取得を並行に行って結果を組み立てる（marine-conditions 要件 1.1、1.7、6.5、8.2、8.4、9.4）。
- *
- * <ul>
- *   <li>今日（Asia/Tokyo）は {@link Clock} から要求ごとに 1 回だけ求め、検証と取得の窓に同じ日を使う
- *   <li>3 つの取得は、要求ごとに作る仮想スレッドの {@link ExecutorService} で並行に行い、すべて終わるのを待ってから組み立てる。待ち時間の上限は 1
- *       ソース分（時間切れはクライアントの設定値）
- *   <li>外部ソースの失敗は取得の方針が取得状態に変えるので、1 つのソースの失敗でも他のソースの値と状態を返す
- *   <li>取得の方針が投げた想定外の例外（バグ）は、欠損にせずそのまま上げる（ERROR は共通のハンドラで 1 回出す、error-handling.md）
- *   <li>日の出・日の入り、月齢、潮回りは組み立ての中で外部ソースによらず求める
- *   <li>トランザクションを持たない。キャッシュの読み書きはアダプタの中で短く完結し、外部の呼び出しはその外で行う
- *   <li>引数の座標・期間・地点コードだけを使い、釣り場の登録情報は参照しない
- * </ul>
- *
- * <p>Spring の注釈を付けず、{@code config} で Bean として生成する。
- */
+/// [MarineConditionsUseCase] の実装。要求を検証し、気象・海洋予報・潮位表の取得を並行に行って結果を組み立てる（marine-conditions 要件 1.1、1.7、6.5、8.2、8.4、9.4）。
+///
+/// - 今日（Asia/Tokyo）は [Clock] から要求ごとに 1 回だけ求め、検証と取得の窓に同じ日を使う
+/// - 3 つの取得は、要求ごとに作る仮想スレッドの [ExecutorService] で並行に行い、すべて終わるのを待ってから組み立てる。待ち時間の上限は 1
+///   ソース分（時間切れはクライアントの設定値）
+/// - 外部ソースの失敗は取得の方針が取得状態に変えるので、1 つのソースの失敗でも他のソースの値と状態を返す
+/// - 取得の方針が投げた想定外の例外（バグ）は、欠損にせずそのまま上げる（ERROR は共通のハンドラで 1 回出す、error-handling.md）
+/// - 日の出・日の入り、月齢、潮回りは組み立ての中で外部ソースによらず求める
+/// - トランザクションを持たない。キャッシュの読み書きはアダプタの中で短く完結し、外部の呼び出しはその外で行う
+/// - 引数の座標・期間・地点コードだけを使い、釣り場の登録情報は参照しない
+///
+/// Spring の注釈を付けず、`config` で Bean として生成する。
 public class MarineConditionsService implements MarineConditionsUseCase {
 
     private final CachedForecastSource<WeatherSeries> weather;
@@ -50,13 +46,11 @@ public class MarineConditionsService implements MarineConditionsUseCase {
     private final ConditionsAssembler assembler;
     private final Clock clock;
 
-    /**
-     * @param weather 気象予報の取得の方針
-     * @param marine 海洋予報の取得の方針
-     * @param tide 潮位表の取得の方針
-     * @param settings 遠方の予報地点とみなす警告距離
-     * @param clock 今日を求める時計（取得の方針と同じものを渡す）
-     */
+    /// @param weather 気象予報の取得の方針
+    /// @param marine 海洋予報の取得の方針
+    /// @param tide 潮位表の取得の方針
+    /// @param settings 遠方の予報地点とみなす警告距離
+    /// @param clock 今日を求める時計（取得の方針と同じものを渡す）
     public MarineConditionsService(
             CachedForecastSource<WeatherSeries> weather,
             CachedForecastSource<MarineSeries> marine,
@@ -98,7 +92,7 @@ public class MarineConditionsService implements MarineConditionsUseCase {
         return SourceAttributions.ALL;
     }
 
-    /** 呼び出し元のログの文脈（要求 ID など）を、取得の仮想スレッドに引き継ぐ。 */
+    /// 呼び出し元のログの文脈（要求 ID など）を、取得の仮想スレッドに引き継ぐ。
     private static <T> Callable<T> withLogContext(Supplier<T> task) {
         @Nullable Map<String, String> context = MDC.getCopyOfContextMap();
         return () -> {
@@ -115,10 +109,8 @@ public class MarineConditionsService implements MarineConditionsUseCase {
         };
     }
 
-    /**
-     * 終わった取得の結果。想定外の例外で終わったなら、{@link RuntimeException} と {@link Error} はそのまま、それ以外は {@link
-     * IllegalStateException} に包んで投げる。
-     */
+    /// 終わった取得の結果。想定外の例外で終わったなら、[RuntimeException] と [Error] はそのまま、それ以外は
+    /// [IllegalStateException] に包んで投げる。
     private static <T> T resultOf(Future<T> future) {
         return switch (future.state()) {
             case SUCCESS -> future.resultNow();

@@ -19,31 +19,29 @@ import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * 用語集のモデルから、人が読む Markdown を作る。
- *
- * <p>純粋な関数で、同じ入力から同じ出力を作る（生成日時を入れない）。改行は {@code \n}、末尾の改行は 1 つ。
- *
- * <p>根拠: ubiquitous-language 要件 1.7、1.9、2.1、2.4
- */
+/// 用語集のモデルから、人が読む Markdown を作る。
+///
+/// 純粋な関数で、同じ入力から同じ出力を作る（生成日時を入れない）。改行は `\n`、末尾の改行は 1 つ。
+///
+/// 根拠: ubiquitous-language 要件 1.7、1.9、2.1、2.4
 final class GlossaryMarkdownRenderer {
 
-    /** 索引の文書のファイル名。リポジトリを閲覧したときにディレクトリの表紙として表示される。 */
+    /// 索引の文書のファイル名。リポジトリを閲覧したときにディレクトリの表紙として表示される。
     static final String INDEX_FILE = "README.md";
 
     static final String GENERATE_COMMAND = "./gradlew generateGlossaryDocs";
 
-    /** 英語名が null の用語の表示。モジュールを持たないコンテキスト（comparison）では、design で決めるまで未定。 */
+    /// 英語名が null の用語の表示。モジュールを持たないコンテキスト（comparison）では、design で決めるまで未定。
     private static final String UNDECIDED = "未定（spot-comparison の design で決める）";
 
-    /** 英語名が null の用語の表示。モジュールを持つコンテキストでは、コードに名前を持たない業務の概念（出典表示、利用者など）。 */
+    /// 英語名が null の用語の表示。モジュールを持つコンテキストでは、コードに名前を持たない業務の概念（出典表示、利用者など）。
     private static final String NO_CODE_NAME = "なし（コードに名前を持たない）";
 
     private static final String NO_MODULE = "なし（コードを持たない）";
 
     private GlossaryMarkdownRenderer() {}
 
-    /** 生成するすべての文書を、ファイル名（コンテキストごとの {@code <context>.md} と索引）の順に返す。 */
+    /// 生成するすべての文書を、ファイル名（コンテキストごとの `<context>.md` と索引）の順に返す。
     static SortedMap<String, String> renderAll(List<GlossaryFile> files) {
         SortedMap<String, String> documents = new TreeMap<>();
         for (GlossaryFile file : files) {
@@ -53,7 +51,7 @@ final class GlossaryMarkdownRenderer {
         return documents;
     }
 
-    /** コンテキストの文書。見出し、対応する spec、用語の表（用語は YAML に書いた順）。 */
+    /// コンテキストの文書。見出し、対応する spec、用語の表（用語は YAML に書いた順）。
     static String renderContext(GlossaryFile file) {
         List<String> lines = new ArrayList<>();
         lines.add("# %s（%s）".formatted(file.title(), file.context()));
@@ -90,7 +88,7 @@ final class GlossaryMarkdownRenderer {
         return toDocument(lines);
     }
 
-    /** 索引の文書。コンテキストと spec と module の対応の表、各文書へのリンク、生成物であることの注記。 */
+    /// 索引の文書。コンテキストと spec と module の対応の表、各文書へのリンク、生成物であることの注記。
     static String renderIndex(List<GlossaryFile> files) {
         List<GlossaryFile> sorted = files.stream()
                 .sorted(Comparator.comparing(GlossaryFile::context))
@@ -204,7 +202,7 @@ final class GlossaryMarkdownRenderer {
         return values.isEmpty() ? "なし" : values.stream().map(format).collect(Collectors.joining("、"));
     }
 
-    /** 表の 1 つのセルに複数の値を、セルの中の改行（{@code <br>}）で並べる。 */
+    /// 表の 1 つのセルに複数の値を、セルの中の改行（`<br>`）で並べる。
     private static <T> String cells(List<T> values, Function<T, String> format) {
         return values.stream().map(format).collect(Collectors.joining("<br>"));
     }
@@ -213,7 +211,7 @@ final class GlossaryMarkdownRenderer {
         return "`" + cell(value) + "`";
     }
 
-    /** 表を崩さないよう、縦棒を逃がし、改行をセルの中の改行にする。 */
+    /// 表を崩さないよう、縦棒を逃がし、改行をセルの中の改行にする。
     private static String cell(String value) {
         return value.strip().replace("|", "\\|").replace("\r\n", "\n").replace("\n", "<br>");
     }

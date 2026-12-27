@@ -21,7 +21,7 @@ class TideExtremaEstimatorTest {
     // 半日周潮（M2 分潮）の周期（時間）
     private static final double PERIOD_HOURS = 12.42;
 
-    /** 3 時に満潮になる振幅 100 cm の正弦波を、DAY の 0 時から 1 時間ごとに hours 個。 */
+    /// 3 時に満潮になる振幅 100 cm の正弦波を、DAY の 0 時から 1 時間ごとに hours 個。
     private static List<@Nullable Double> sine(int hours) {
         List<@Nullable Double> series = new ArrayList<>();
         for (int i = 0; i < hours; i++) {

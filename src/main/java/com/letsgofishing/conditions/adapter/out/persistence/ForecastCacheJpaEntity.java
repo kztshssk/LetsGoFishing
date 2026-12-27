@@ -10,11 +10,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@code forecast_cache} テーブルの行（V2__create_conditions_cache.sql、列名は V4__rename_conditions_columns.sql）。アダプタの外に出さず、出力 port の型との変換は {@link ForecastCacheAdapter} で行う。
- *
- * <p>読み出しだけに使う。書き込みは列ごとに独立して上書きするため、{@link ForecastCacheJpaRepository} の upsert（SQL）で行う。
- */
+/// `forecast_cache` テーブルの行（V2__create_conditions_cache.sql、列名は V4__rename_conditions_columns.sql）。アダプタの外に出さず、
+/// 出力 port の型との変換は [ForecastCacheAdapter] で行う。
+///
+/// 読み出しだけに使う。書き込みは列ごとに独立して上書きするため、[ForecastCacheJpaRepository] の upsert（SQL）で行う。
 @Entity
 @Table(name = "forecast_cache")
 class ForecastCacheJpaEntity {
@@ -32,7 +31,7 @@ class ForecastCacheJpaEntity {
     @Column(name = "fetched_at")
     private @Nullable Instant fetchedAt;
 
-    /** 系列の JSON（{@link SeriesJson}）。 */
+    /// 系列の JSON（[SeriesJson]）。
     @Column(name = "payload")
     private @Nullable String payload;
 
@@ -42,7 +41,7 @@ class ForecastCacheJpaEntity {
     @Column(name = "retry_not_before")
     private @Nullable Instant retryNotBefore;
 
-    /** JPA のための構築子。 */
+    /// JPA のための構築子。
     protected ForecastCacheJpaEntity() {}
 
     ForecastCacheJpaEntity(
@@ -89,13 +88,11 @@ class ForecastCacheJpaEntity {
         return retryNotBefore;
     }
 
-    /**
-     * 主キー（予報の種類、0.01 度に丸めた緯度・経度）。
-     *
-     * @param kind {@code ForecastKind} の定数名
-     * @param latitudeKey 0.01 度に丸めた緯度
-     * @param longitudeKey 0.01 度に丸めた経度
-     */
+    /// 主キー（予報の種類、0.01 度に丸めた緯度・経度）。
+    ///
+    /// @param kind `ForecastKind` の定数名
+    /// @param latitudeKey 0.01 度に丸めた緯度
+    /// @param longitudeKey 0.01 度に丸めた経度
     @Embeddable
     record Key(
             @Column(name = "kind", length = KIND_LENGTH) String kind,

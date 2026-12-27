@@ -17,23 +17,19 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
-/**
- * 出力 port {@link SpotRepository} の JPA による実装。{@code spot} テーブルだけを読み書きする。
- *
- * <ul>
- *   <li>読み出した行は {@link Spot#restore} でドメインに戻す（業務ルールは再検査しない）
- *   <li>方位は新しい列 {@code seaward_bearings_deg} だけから読む。保存では新しい列に値の小さい順の配列を、古い列
- *       {@code seaward_bearing_deg} に最も小さい方位を書く（旧バージョンのタスクが読めるようにする）
- *   <li>保存は {@code saveAndFlush} で SQL をすぐに流し、一意制約の違反をこのアダプタの中で業務例外に変える
- *   <li>読み出しの失敗は変換しない（想定外の失敗として共通のハンドラで扱う）
- * </ul>
- *
- * <p>例外は上に投げ直すだけなので、ここではログを出さない（error-handling.md の「1 回だけ出す」）。
- */
+/// 出力 port [SpotRepository] の JPA による実装。`spot` テーブルだけを読み書きする。
+///
+/// - 読み出した行は [Spot#restore] でドメインに戻す（業務ルールは再検査しない）
+/// - 方位は新しい列 `seaward_bearings_deg` だけから読む。保存では新しい列に値の小さい順の配列を、古い列
+///   `seaward_bearing_deg` に最も小さい方位を書く（旧バージョンのタスクが読めるようにする）
+/// - 保存は `saveAndFlush` で SQL をすぐに流し、一意制約の違反をこのアダプタの中で業務例外に変える
+/// - 読み出しの失敗は変換しない（想定外の失敗として共通のハンドラで扱う）
+///
+/// 例外は上に投げ直すだけなので、ここではログを出さない（error-handling.md の「1 回だけ出す」）。
 @Component
 public class SpotPersistenceAdapter implements SpotRepository {
 
-    /** 名前の一意制約（V1__create_spot.sql）。 */
+    /// 名前の一意制約（V1__create_spot.sql）。
     static final String NAME_UNIQUE_CONSTRAINT = "spot_name_key";
 
     private final SpotJpaRepository jpaRepository;
