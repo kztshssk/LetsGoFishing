@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** 識別子を単語に分ける部品（{@link IdentifierTokens}）を確かめる（ubiquitous-language 要件 3.1、3.2）。 */
+/// 識別子を単語に分ける部品（[IdentifierTokens]）を確かめる（ubiquitous-language 要件 3.1、3.2）。
 class IdentifierTokensTest {
 
     @Test

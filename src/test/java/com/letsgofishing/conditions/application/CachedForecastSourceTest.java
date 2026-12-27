@@ -21,11 +21,9 @@ import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * 予報の取得の方針（design「予報の取得の方針（CachedForecastSource）」、marine-conditions 要件 7.1、7.2、7.3、7.6、8.1）。
- *
- * <p>フェイクの取得は、結果を積んでいないのに呼ばれると例外を投げる。「取得しない」場面では結果を積まないことで、取得しなかったことを確かめる。
- */
+/// 予報の取得の方針（design「予報の取得の方針（CachedForecastSource）」、marine-conditions 要件 7.1、7.2、7.3、7.6、8.1）。
+///
+/// フェイクの取得は、結果を積んでいないのに呼ばれると例外を投げる。「取得しない」場面では結果を積まないことで、取得しなかったことを確かめる。
 class CachedForecastSourceTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -35,7 +33,7 @@ class CachedForecastSourceTest {
     private static final LocalDate YESTERDAY = TODAY.minusDays(1);
     private static final ZonedDateTime NOW = TODAY.atTime(9, 0).atZone(TOKYO);
 
-    /** 保存期間 2 時間、許容期間 12 時間、控える期間 5 分（既定値）。 */
+    /// 保存期間 2 時間、許容期間 12 時間、控える期間 5 分（既定値）。
     private static final ConditionsSettings SETTINGS = new ConditionsSettings(
             Duration.ofHours(2), Duration.ofHours(12), Duration.ofMinutes(5), Duration.ofHours(24), 5, 50);
 
@@ -58,7 +56,7 @@ class CachedForecastSourceTest {
         return ForecastWindow.startingOn(MERA, TODAY);
     }
 
-    /** 今日〜3 日後を要求する。 */
+    /// 今日〜3 日後を要求する。
     private SourcedSeries<WeatherSeries> getWholeWindow(ZonedDateTime now) {
         return weatherAt(now).get(todayWindow(), TODAY, TODAY.plusDays(3));
     }

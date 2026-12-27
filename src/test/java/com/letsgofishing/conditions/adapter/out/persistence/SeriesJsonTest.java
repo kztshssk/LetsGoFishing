@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** 予報の系列と JSON の文字列の変換を確かめる。値なし（null）を保ち、形の合わない JSON は読めないものとして扱う（marine-conditions 要件 7.1、7.7）。 */
+/// 予報の系列と JSON の文字列の変換を確かめる。値なし（null）を保ち、形の合わない JSON は読めないものとして扱う（marine-conditions 要件 7.1、7.7）。
 class SeriesJsonTest {
 
     private static final LocalDateTime MIDNIGHT = LocalDateTime.of(2026, 12, 15, 0, 0);
@@ -43,7 +43,7 @@ class SeriesJsonTest {
         assertThat(SeriesJson.readWeather(SeriesJson.write(series))).isEqualTo(series);
     }
 
-    /** 気温（負の値、小数、0、値なし）を持つ気象の系列。 */
+    /// 気温（負の値、小数、0、値なし）を持つ気象の系列。
     static WeatherSeries weatherSeriesWithTemperatures() {
         return new WeatherSeries(List.of(
                 new WeatherSeries.Hour(MIDNIGHT, 3.2, 45.0, 6.1, 0.0, 3, -3.5),
@@ -52,7 +52,7 @@ class SeriesJsonTest {
                 new WeatherSeries.Hour(MIDNIGHT.plusHours(3), 2.5, 20.0, 4.6, 0.0, 2, null)));
     }
 
-    /** 気温を持たない改訂前（2026-12-25 より前）の形の気象予報の JSON。それ以外の項目はそろっている。 */
+    /// 気温を持たない改訂前（2026-12-25 より前）の形の気象予報の JSON。それ以外の項目はそろっている。
     static String weatherJsonWithoutTemperature() {
         return "{\"hours\":[{\"time\":\"2026-12-15T00:00:00\",\"windSpeedMs\":3.2,\"windDirectionDeg\":45.0,"
                 + "\"windGustMs\":6.1,\"precipitationMm\":0.0,\"weatherCode\":3}]}";

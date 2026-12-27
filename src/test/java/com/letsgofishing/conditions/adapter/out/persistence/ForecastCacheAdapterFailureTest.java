@@ -28,9 +28,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.transaction.CannotCreateTransactionException;
 
-/**
- * DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束（読み出しは なし、書き込みは何もしない）に変えることを確かめる（marine-conditions 要件 8.2、error-handling.md）。
- */
+/// DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束（読み出しは なし、書き込みは何もしない）に変えることを確かめる（marine-conditions 要件 8.2、error-handling.md）。
 class ForecastCacheAdapterFailureTest {
 
     private static final ForecastKey KEY = new ForecastKey(new BigDecimal("35.13"), new BigDecimal("139.61"));

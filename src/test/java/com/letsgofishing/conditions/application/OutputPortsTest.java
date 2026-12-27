@@ -20,12 +20,10 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * 出力 port と受け渡しの型（marine-conditions 要件 8.2、10.4）。
- *
- * <p>取得の結果は sealed interface で、許可された実装が「取得できた／できなかった」の 2 つだけであることを確かめる。{@code default} のない switch
- * で両方を扱う {@link #describe} がコンパイルできること自体が、網羅性の検査になっている。フェイクが出力 port として使え、外部に出ずに差し替えられることも確かめる。
- */
+/// 出力 port と受け渡しの型（marine-conditions 要件 8.2、10.4）。
+///
+/// 取得の結果は sealed interface で、許可された実装が「取得できた／できなかった」の 2 つだけであることを確かめる。`default` のない switch
+/// で両方を扱う [#describe] がコンパイルできること自体が、網羅性の検査になっている。フェイクが出力 port として使え、外部に出ずに差し替えられることも確かめる。
 class OutputPortsTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -37,7 +35,7 @@ class OutputPortsTest {
     private static final WeatherSeries WEATHER = new WeatherSeries(List.of());
     private static final MarineSeries MARINE = new MarineSeries(MERA, List.of());
 
-    /** default を書かない switch。取得の結果の片方を扱わなければコンパイルできない。 */
+    /// default を書かない switch。取得の結果の片方を扱わなければコンパイルできない。
     private static <T> String describe(FetchResult<T> result) {
         return switch (result) {
             case FetchResult.Fetched<T> fetched -> "fetched at " + fetched.fetchedAt();
@@ -292,7 +290,7 @@ class OutputPortsTest {
 
     // ---- 系列と取得状態の組（domain の型を application でそのまま使う）
 
-    /** 取得の結果の両方の場合から、組み立ての入力（domain の系列と取得状態の組）を作れる。 */
+    /// 取得の結果の両方の場合から、組み立ての入力（domain の系列と取得状態の組）を作れる。
     private static <T> SourcedSeries<T> toSourced(FetchResult<T> result) {
         return switch (result) {
             case FetchResult.Fetched<T> fetched ->

@@ -39,18 +39,15 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.MappingIterator;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
-/**
- * 用語集と、Java・設定キー・ログ・エラーコードとの照合（ubiquitous-language 要件 3.1、3.2、3.4）。DB は {@code GlossaryDatabaseConsistencyTest} が扱う。Spring は起動しない。
- *
- * <ul>
- *   <li>コード上の場所（{@code java}・{@code config}・{@code log}・{@code log-key}・{@code error}）が本番のコードに実在する（ubiquitous-language 要件 3.1）。英語名との対応は
- *       {@link GlossaryFormatTest} が判定する
- *   <li>使わない語が、ファイルの {@code scope}（{@code packages}・{@code configPrefixes}。{@code scope: all} なら全体）の識別子に現れない（ubiquitous-language 要件 3.2）。
- *       {@code match: tokens} は単語の列が連続して含まれれば当たり、{@code match: exact} は識別子全体（文字列リテラルの中のログのキーを含む）と一致したときだけ当たる。
- *       {@code target: log-key} の語はログのキーとだけ照合する
- *   <li>英語名が未定の用語は照合から除く（ubiquitous-language 要件 3.4）
- * </ul>
- */
+/// 用語集と、Java・設定キー・ログ・エラーコードとの照合（ubiquitous-language 要件 3.1、3.2、3.4）。DB は `GlossaryDatabaseConsistencyTest` が扱う。
+/// Spring は起動しない。
+///
+/// - コード上の場所（`java`・`config`・`log`・`log-key`・`error`）が本番のコードに実在する（ubiquitous-language 要件 3.1）。英語名との対応は
+///   [GlossaryFormatTest] が判定する
+/// - 使わない語が、ファイルの `scope`（`packages`・`configPrefixes`。`scope: all` なら全体）の識別子に現れない（ubiquitous-language 要件 3.2）。
+///   `match: tokens` は単語の列が連続して含まれれば当たり、`match: exact` は識別子全体（文字列リテラルの中のログのキーを含む）と一致したときだけ当たる。
+///   `target: log-key` の語はログのキーとだけ照合する
+/// - 英語名が未定の用語は照合から除く（ubiquitous-language 要件 3.4）
 class GlossaryCodeConsistencyTest {
 
     @Test
@@ -58,7 +55,7 @@ class GlossaryCodeConsistencyTest {
         assertConsistent(GlossaryLoader.GLOSSARY_DIR);
     }
 
-    /** ディレクトリの用語集をコードと照らし、誤りが 1 つでもあれば、すべての誤りを示す {@link AssertionError} を投げる。 */
+    /// ディレクトリの用語集をコードと照らし、誤りが 1 つでもあれば、すべての誤りを示す [AssertionError] を投げる。
     static void assertConsistent(Path dir) {
         List<String> problems = problems(GlossaryLoader.loadAll(dir), Codebase.production());
         if (!problems.isEmpty()) {
@@ -67,7 +64,8 @@ class GlossaryCodeConsistencyTest {
         }
     }
 
-    /** コード上の場所の実在（ubiquitous-language 要件 3.1）と使わない語（ubiquitous-language 要件 3.2）の誤りを、ファイルの順・用語の順に並べる。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）。 */
+    /// コード上の場所の実在（ubiquitous-language 要件 3.1）と使わない語（ubiquitous-language 要件 3.2）の誤りを、ファイルの順・用語の順に並べる。
+    /// 英語名が未定の用語は除く（ubiquitous-language 要件 3.4）。
     static List<String> problems(List<GlossaryFile> files, Codebase codebase) {
         List<String> problems = new ArrayList<>();
         for (GlossaryFile file : files) {
@@ -101,13 +99,13 @@ class GlossaryCodeConsistencyTest {
         return problems;
     }
 
-    /** 照合の材料にする識別子の種類。{@code CONFIG} は設定キーの接頭辞で、それ以外はパッケージで範囲を決める。 */
+    /// 照合の材料にする識別子の種類。`CONFIG` は設定キーの接頭辞で、それ以外はパッケージで範囲を決める。
     enum IdentifierKind {
         CLASS("クラス"),
         MEMBER("項目・メソッド・列挙値"),
         CONFIG("設定キー"),
         LITERAL("文字列リテラル"),
-        /** 文字列リテラルの中の {@code キー=} のキー。完全一致の照合のためにある（単語の列は {@link #LITERAL} で照合済み）。 */
+        /// 文字列リテラルの中の `キー=` のキー。完全一致の照合のためにある（単語の列は [#LITERAL] で照合済み）。
         LOG_KEY("ログのキー");
 
         private final String label;
@@ -119,11 +117,9 @@ class GlossaryCodeConsistencyTest {
 
     private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^A-Za-z0-9]+");
 
-    /**
-     * 使わない語と照らす識別子。{@code owner} は範囲を決める名前で、{@code CONFIG} なら設定キー、それ以外ならパッケージ名。{@code place} は誤りに示す場所。
-     *
-     * <p>単語の列は、英字と数字以外を区切りとみなしてから {@link IdentifierTokens#split} で分ける（文字列リテラルの中の英字の語を取り出すため）。
-     */
+    /// 使わない語と照らす識別子。`owner` は範囲を決める名前で、`CONFIG` なら設定キー、それ以外ならパッケージ名。`place` は誤りに示す場所。
+    ///
+    /// 単語の列は、英字と数字以外を区切りとみなしてから [IdentifierTokens#split] で分ける（文字列リテラルの中の英字の語を取り出すため）。
     record Identifier(IdentifierKind kind, String name, String owner, String place, List<String> tokens) {
 
         Identifier(IdentifierKind kind, String name, String owner, String place) {
@@ -159,18 +155,14 @@ class GlossaryCodeConsistencyTest {
         }
     }
 
-    /**
-     * 本番のコードから集めた照合の材料（DB を除く）。
-     *
-     * <ul>
-     *   <li>クラスと、宣言された項目・record の要素・メソッド・列挙値（ArchUnit で本番のクラスを読む。合成されたものは除く）
-     *   <li>{@code src/main/resources/application*.yml} を平らにした設定キー
-     *   <li>{@code src/main/java} の文字列リテラル（コメントは読まない）。ログのソース名とエラーコードの照合に使う
-     *   <li>文字列リテラルの中のログのキー（{@link StringLiteral#logKeys}）
-     * </ul>
-     *
-     * <p>テストのコードは読まない。引数名とローカル変数名はクラスファイルから読めないので、照合の対象にならない。
-     */
+    /// 本番のコードから集めた照合の材料（DB を除く）。
+    ///
+    /// - クラスと、宣言された項目・record の要素・メソッド・列挙値（ArchUnit で本番のクラスを読む。合成されたものは除く）
+    /// - `src/main/resources/application*.yml` を平らにした設定キー
+    /// - `src/main/java` の文字列リテラル（コメントは読まない）。ログのソース名とエラーコードの照合に使う
+    /// - 文字列リテラルの中のログのキー（[StringLiteral#logKeys]）
+    ///
+    /// テストのコードは読まない。引数名とローカル変数名はクラスファイルから読めないので、照合の対象にならない。
     record Codebase(
             Map<String, Set<String>> membersByClass,
             Set<String> configKeys,
@@ -186,7 +178,7 @@ class GlossaryCodeConsistencyTest {
 
         private static final YAMLMapper YAML = YAMLMapper.builder().build();
 
-        /** 本番のコードは実行中に変わらないので、1 度だけ集める。 */
+        /// 本番のコードは実行中に変わらないので、1 度だけ集める。
         static Codebase production() {
             return Production.INSTANCE;
         }
@@ -237,10 +229,8 @@ class GlossaryCodeConsistencyTest {
                     List.copyOf(identifiers));
         }
 
-        /**
-         * Java のソースの文字列リテラルとログのキーだけを材料にする（クラスと設定キーは持たない）。キーは {@code src/main/java} からの相対パス（{@code /}
-         * 区切り）で、パッケージはそのディレクトリから決める。
-         */
+        /// Java のソースの文字列リテラルとログのキーだけを材料にする（クラスと設定キーは持たない）。キーは `src/main/java` からの相対パス（`/`
+        /// 区切り）で、パッケージはそのディレクトリから決める。
         static Codebase fromSources(Map<String, String> sources) {
             Set<String> literals = new HashSet<>();
             Set<String> logKeys = new HashSet<>();
@@ -305,7 +295,7 @@ class GlossaryCodeConsistencyTest {
             }
         }
 
-        /** YAML（複数の文書も可）を Spring の書き方の平らなキー（{@code a.b.c}、リストの要素は {@code a.b[0]}）にする。リストのキーそのものも含める。 */
+        /// YAML（複数の文書も可）を Spring の書き方の平らなキー（`a.b.c`、リストの要素は `a.b[0]`）にする。リストのキーそのものも含める。
         private static List<String> flattenYaml(Path file) {
             List<String> keys = new ArrayList<>();
             try (MappingIterator<JsonNode> documents =
@@ -345,17 +335,15 @@ class GlossaryCodeConsistencyTest {
         }
     }
 
-    /** Java のソースの文字列リテラル（テキストブロックを含む）と、始まる行（1 始まり）。 */
+    /// Java のソースの文字列リテラル（テキストブロックを含む）と、始まる行（1 始まり）。
     record StringLiteral(String value, int line) {
 
-        /**
-         * ログのキー。英字で始まり英字・数字・{@code _} だけからなる語で、直後に {@code =}（{@code ==} は除く）があり、直前が値の先頭か空白のもの。
-         * 直前を先頭か空白に限るのは、URL の問い合わせのパラメーター（{@code ?notice=}、{@code &latitude=}）や値の中の等号（{@code a=b=c} の
-         * {@code b}）をログのキーとしないため。
-         */
+        /// ログのキー。英字で始まり英字・数字・`_` だけからなる語で、直後に `=`（`==` は除く）があり、直前が値の先頭か空白のもの。
+        /// 直前を先頭か空白に限るのは、URL の問い合わせのパラメーター（`?notice=`、`&latitude=`）や値の中の等号（`a=b=c` の
+        /// `b`）をログのキーとしないため。
         private static final Pattern LOG_KEY = Pattern.compile("(?<!\\S)([A-Za-z][A-Za-z0-9_]*)=(?!=)");
 
-        /** 値の中のログのキー（{@code "... via={} station={}"} の {@code via}・{@code station}）を、現れた順に返す。 */
+        /// 値の中のログのキー（`"... via={} station={}"` の `via`・`station`）を、現れた順に返す。
         List<String> logKeys() {
             List<String> keys = new ArrayList<>();
             Matcher matcher = LOG_KEY.matcher(value);
@@ -365,7 +353,7 @@ class GlossaryCodeConsistencyTest {
             return keys;
         }
 
-        /** コメントと文字リテラルを飛ばして、文字列リテラルを現れた順に取り出す。値はエスケープを戻したもの。 */
+        /// コメントと文字リテラルを飛ばして、文字列リテラルを現れた順に取り出す。値はエスケープを戻したもの。
         static List<StringLiteral> extract(String source) {
             List<StringLiteral> literals = new ArrayList<>();
             int line = 1;
@@ -401,7 +389,7 @@ class GlossaryCodeConsistencyTest {
             return literals;
         }
 
-        /** 閉じる引用符の位置（エスケープされたものは飛ばす）。見つからなければ末尾。 */
+        /// 閉じる引用符の位置（エスケープされたものは飛ばす）。見つからなければ末尾。
         private static int closing(String source, int from, String quote) {
             int i = from;
             while (i < source.length()) {
@@ -848,7 +836,7 @@ class GlossaryCodeConsistencyTest {
                     .hasMessageContaining("config:letsgofishing.spots.no-such-key");
         }
 
-        /** 使わない語の YAML（{@code avoid:} の要素 1 つ）。{@code option} は {@code scope: all} などの追加の項目。 */
+        /// 使わない語の YAML（`avoid:` の要素 1 つ）。`option` は `scope: all` などの追加の項目。
         private static String avoid(String word, String option) {
             return "\n      - word: \"" + word + "\"\n        note: 理由" + (option == null ? "" : "\n        " + option);
         }
@@ -888,7 +876,7 @@ class GlossaryCodeConsistencyTest {
         }
     }
 
-    /** ソースから文字列リテラルを取り出すしかた（ログのソース名とエラーコードの照合の材料）。 */
+    /// ソースから文字列リテラルを取り出すしかた（ログのソース名とエラーコードの照合の材料）。
     @Nested
     class 文字列リテラルの取り出し {
 

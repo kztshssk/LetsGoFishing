@@ -43,13 +43,11 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * 海洋予報のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる。ネットワークには出ない。
- *
- * <p>失敗の分類そのもの（{@link ExternalFailures}）の細かな場合分けは {@link OpenMeteoWeatherClientTest} で確かめている。ここでは海洋予報のクライアントが同じ分類を通ることを確かめる。
- *
- * <p>根拠: marine-conditions 要件 3.1、3.2、3.4、8.5
- */
+/// 海洋予報のクライアントを [MockRestServiceServer] と実データの見本で確かめる。ネットワークには出ない。
+///
+/// 失敗の分類そのもの（[ExternalFailures]）の細かな場合分けは [OpenMeteoWeatherClientTest] で確かめている。ここでは海洋予報のクライアントが同じ分類を通ることを確かめる。
+///
+/// 根拠: marine-conditions 要件 3.1、3.2、3.4、8.5
 class OpenMeteoMarineClientTest {
 
     private static final String BASE_URL = "https://marine.test";
@@ -361,7 +359,7 @@ class OpenMeteoMarineClientTest {
                 .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
     }
 
-    /** 1 時間分の正しい hourly と、指定した最上位の項目（格子点の座標）を持つ応答。 */
+    /// 1 時間分の正しい hourly と、指定した最上位の項目（格子点の座標）を持つ応答。
     private static String oneHour(String topLevel) {
         return """
                 {%s,"hourly":{

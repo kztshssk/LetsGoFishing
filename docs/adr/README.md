@@ -43,7 +43,7 @@
 | [0018](0018-architecture-docs-as-code-modulith-documenter.md) | モジュール構成の図を Spring Modulith の Documenter でコードから生成する | 採用（実装前）。CI の差分確認の範囲は 0023 で置き換え済み | architecture.md、deployment.md |
 | [0019](0019-ubiquitous-language-glossary.md) | ユビキタス言語を、コンテキストごとの YAML の用語集で管理し、日本語を正とする | 採用（実装前） | naming.md |
 | [0020](0020-tickets-by-relation-to-spec.md) | チケットの種別を spec の受け入れ条件との関係で分け、種別ごとに spec を通すかを決める | 採用（実装前） | tickets.md |
-| [0021](0021-google-java-style-with-deviations.md) | Google Java Style を土台にし、違うところと Javadoc の規約を明記する | 採用 | coding-style.md、tech.md |
+| [0021](0021-google-java-style-with-deviations.md) | Google Java Style を土台にし、違うところと Javadoc の規約を明記する | 採用。Javadoc の書き方は 0034 で置き換え済み | coding-style.md、tech.md |
 | [0022](0022-one-worktree-per-ticket.md) | 並行して進めるチケットは、1 チケット = 1 ブランチ = 1 worktree にする | 採用（実装前） | tickets.md |
 | [0023](0023-compare-architecture-docs-without-svg.md) | 構成図の差分確認では、PlantUML と Canvas だけを比べ、SVG は比べない | 採用 | deployment.md |
 | [0024](0024-compile-time-static-analysis.md) | コンパイルで Error Prone・NullAway・-Xlint を動かし、指摘でビルドを落とす | 採用 | tech.md、coding-style.md |
@@ -56,3 +56,4 @@
 | [0031](0031-step-count-with-cloc.md) | ステップ数を cloc で数え、git の履歴からいつでも計算し直す（保存せず、閾値でビルドを落とさない） | 採用（実装前） | tech.md、deployment.md |
 | [0032](0032-checkstyle-magic-number-only.md) | Checkstyle を MagicNumber だけで本番のコードに動かし、マジックナンバーでビルドを落とす | 採用 | tech.md、coding-style.md |
 | [0033](0033-requirement-ids-out-of-first-sentence.md) | Javadoc の根拠の要件 ID が 4 つ以上並ぶときは、最初の 1 文に書かず最後の段落に書く | 採用 | coding-style.md |
+| [0034](0034-all-javadoc-in-markdown.md) | Javadoc をすべて Markdown の書き方（`///`、JEP 467）で書く | 採用 | coding-style.md |

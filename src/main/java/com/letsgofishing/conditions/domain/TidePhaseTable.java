@@ -3,15 +3,13 @@ package com.letsgofishing.conditions.domain;
 import com.letsgofishing.conditions.TidePhase;
 import java.util.List;
 
-/**
- * 月齢と潮回りの対応表（marine-conditions 要件 6.2、6.3）。対応表はこのクラスだけが持つ。
- *
- * <p>同じ表を {@code docs/architecture/conditions-data-format.md} の「潮回り」の節に載せている。表を変えるときは文書も同じ変更で直す
- * （単体テストで一致を確かめている）。
- */
+/// 月齢と潮回りの対応表（marine-conditions 要件 6.2、6.3）。対応表はこのクラスだけが持つ。
+///
+/// 同じ表を `docs/architecture/conditions-data-format.md` の「潮回り」の節に載せている。表を変えるときは文書も同じ変更で直す
+/// （単体テストで一致を確かめている）。
 public final class TidePhaseTable {
 
-    /** 月齢（整数に切り捨て）0〜29 の潮回り。添字が月齢。 */
+    /// 月齢（整数に切り捨て）0〜29 の潮回り。添字が月齢。
     private static final List<TidePhase> BY_MOON_AGE = List.of(
             TidePhase.OOSHIO, // 0
             TidePhase.OOSHIO, // 1
@@ -46,12 +44,10 @@ public final class TidePhaseTable {
 
     private TidePhaseTable() {}
 
-    /**
-     * 月齢から潮回りを引く。月齢を整数に切り捨てて表で引き、29 以上は大潮とする。
-     *
-     * @param moonAgeDays 月齢（日）。0 以上の有限の値
-     * @throws IllegalArgumentException 月齢が負、または有限の数でないとき
-     */
+    /// 月齢から潮回りを引く。月齢を整数に切り捨てて表で引き、29 以上は大潮とする。
+    ///
+    /// @param moonAgeDays 月齢（日）。0 以上の有限の値
+    /// @throws IllegalArgumentException 月齢が負、または有限の数でないとき
     public static TidePhase of(double moonAgeDays) {
         if (!Double.isFinite(moonAgeDays) || moonAgeDays < 0) {
             throw new IllegalArgumentException("moonAgeDays must be a finite non-negative number: " + moonAgeDays);

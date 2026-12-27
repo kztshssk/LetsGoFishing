@@ -13,21 +13,17 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
-/**
- * 気象庁の潮位表（1 行 136 文字・1 行 1 日の固定長テキスト）を解析する。
- *
- * <p>値は空白で分割せず、列の位置で切り出す（負の値が隣とつながることがあるため）。列の位置（0 始まり、終わりを含まない）は次のとおり。
- *
- * <ul>
- *   <li>{@code [0,72)}: 0〜23 時の毎時潮位（cm）。3 文字 × 24
- *   <li>{@code [72,78)}: 年月日（YYMMDD、各 2 文字で空白埋め）
- *   <li>{@code [78,80)}: 地点記号
- *   <li>{@code [80,108)}: 満潮 4 組。1 組は時刻（HHMM、時・分が各 2 文字で空白埋め）4 文字 ＋ 潮位 3 文字
- *   <li>{@code [108,136)}: 干潮 4 組。形は満潮と同じ
- * </ul>
- *
- * <p>満干の時刻が {@code 9999} か潮位が {@code 999} の組は空き枠として除く（marine-conditions 要件 4.6）。毎時潮位の {@code 999} は値なしにし、その日を不完全とする。
- */
+/// 気象庁の潮位表（1 行 136 文字・1 行 1 日の固定長テキスト）を解析する。
+///
+/// 値は空白で分割せず、列の位置で切り出す（負の値が隣とつながることがあるため）。列の位置（0 始まり、終わりを含まない）は次のとおり。
+///
+/// - `[0,72)`: 0〜23 時の毎時潮位（cm）。3 文字 × 24
+/// - `[72,78)`: 年月日（YYMMDD、各 2 文字で空白埋め）
+/// - `[78,80)`: 地点記号
+/// - `[80,108)`: 満潮 4 組。1 組は時刻（HHMM、時・分が各 2 文字で空白埋め）4 文字 ＋ 潮位 3 文字
+/// - `[108,136)`: 干潮 4 組。形は満潮と同じ
+///
+/// 満干の時刻が `9999` か潮位が `999` の組は空き枠として除く（marine-conditions 要件 4.6）。毎時潮位の `999` は値なしにし、その日を不完全とする。
 public final class TideTableParser {
 
     private static final int LINE_LENGTH = 136;
@@ -54,14 +50,12 @@ public final class TideTableParser {
 
     private TideTableParser() {}
 
-    /**
-     * 1 地点・1 年分の潮位表を解析する。
-     *
-     * @param text 潮位表のテキスト（改行区切り。末尾の改行はあってもなくてもよい）
-     * @param stationCode 期待する地点記号
-     * @return 日ごとの毎時潮位と満干
-     * @throws IllegalArgumentException 形式の誤り（行が 136 文字でない、数値でない、存在しない日付・時刻、地点記号や年の違い、同じ日の重複、行がない）
-     */
+    /// 1 地点・1 年分の潮位表を解析する。
+    ///
+    /// @param text 潮位表のテキスト（改行区切り。末尾の改行はあってもなくてもよい）
+    /// @param stationCode 期待する地点記号
+    /// @return 日ごとの毎時潮位と満干
+    /// @throws IllegalArgumentException 形式の誤り（行が 136 文字でない、数値でない、存在しない日付・時刻、地点記号や年の違い、同じ日の重複、行がない）
     public static TideTableYear parse(String text, String stationCode) {
         List<String> lines = text.lines().toList();
         if (lines.isEmpty()) {

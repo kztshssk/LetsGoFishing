@@ -20,14 +20,12 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/**
- * アプリを止めて起動し直しても、保存した予報と失敗の記録を読めることを確かめる（marine-conditions 要件 7.7）。
- *
- * <p>同じ PostgreSQL のコンテナに対してアプリのコンテキストを 2 回起動する。
- */
+/// アプリを止めて起動し直しても、保存した予報と失敗の記録を読めることを確かめる（marine-conditions 要件 7.7）。
+///
+/// 同じ PostgreSQL のコンテナに対してアプリのコンテキストを 2 回起動する。
 class ForecastCacheRestartTest {
 
-    /** compose.yaml の services.postgres.image と揃える。 */
+    /// compose.yaml の services.postgres.image と揃える。
     private static final PostgreSQLContainer POSTGRES =
             new PostgreSQLContainer(DockerImageName.parse("postgres:17.12"));
 

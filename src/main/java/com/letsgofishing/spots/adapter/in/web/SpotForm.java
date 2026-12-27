@@ -18,16 +18,14 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * 新規・編集のフォームの値と入力の検証（spot-registry 要件 2.1、2.3〜2.8、2.11〜2.14。design.md「SpotFormController と SpotForm」のフォームの項目）。
- *
- * <p>上限と範囲は公開 API の {@link SpotConstraints} を参照し、ドメインの不変条件とそろえる。名前の重複（spot-registry 要件 2.2）は業務ルールなので
- * {@code ManageSpotsUseCase.isNameAvailable} で判定する。名前と観測地点コードの前後の空白は {@code SpotFormController} の
- * {@code @InitBinder} で除き、空を {@code null} にしてから検証する。
- *
- * <p>型の不一致（整数でない方位、列挙にない種別、数値でない緯度・経度）は Spring のデータバインドがエラーにし、文言は
- * {@code typeMismatch.spotForm.*} のキーで引く。入力した値はエラーの拒否値としてフォームに戻る。
- */
+/// 新規・編集のフォームの値と入力の検証（spot-registry 要件 2.1、2.3〜2.8、2.11〜2.14。design.md「SpotFormController と SpotForm」のフォームの項目）。
+///
+/// 上限と範囲は公開 API の [SpotConstraints] を参照し、ドメインの不変条件とそろえる。名前の重複（spot-registry 要件 2.2）は業務ルールなので
+/// `ManageSpotsUseCase.isNameAvailable` で判定する。名前と観測地点コードの前後の空白は `SpotFormController` の
+/// `@InitBinder` で除き、空を `null` にしてから検証する。
+///
+/// 型の不一致（整数でない方位、列挙にない種別、数値でない緯度・経度）は Spring のデータバインドがエラーにし、文言は
+/// `typeMismatch.spotForm.*` のキーで引く。入力した値はエラーの拒否値としてフォームに戻る。
 // 入力の検証の前は項目が空でありうるので @Nullable を付ける。Bean Validation の @NotNull は「空なら検証エラー」の意味で、型の null の注釈ではない
 @SuppressWarnings("MultipleNullnessAnnotations")
 public class SpotForm {
@@ -69,7 +67,7 @@ public class SpotForm {
     @Pattern(regexp = SpotConstraints.TIDE_STATION_CODE_PATTERN, message = "{spots.tide-station-code.invalid}")
     private @Nullable String tideStationCode;
 
-    /** 新規のフォーム。比較対象の初期値は有効にし、方位は既定値の欄を1つにする（spot-registry 要件 1.5、3.7）。 */
+    /// 新規のフォーム。比較対象の初期値は有効にし、方位は既定値の欄を1つにする（spot-registry 要件 1.5、3.7）。
     static SpotForm forNew() {
         SpotForm form = new SpotForm();
         form.seawardBearingsDeg = new ArrayList<>(List.of(SpotConstraints.DEFAULT_BEARING_DEG));
@@ -77,7 +75,7 @@ public class SpotForm {
         return form;
     }
 
-    /** 編集のフォーム。現在の値を入れる。方位は値の小さい順のすべてを入れる（spot-registry 要件 5.1）。 */
+    /// 編集のフォーム。現在の値を入れる。方位は値の小さい順のすべてを入れる（spot-registry 要件 5.1）。
     static SpotForm from(SpotView spot) {
         SpotForm form = new SpotForm();
         form.name = spot.name();
@@ -91,11 +89,9 @@ public class SpotForm {
         return form;
     }
 
-    /**
-     * 検証を通った値を登録・編集の入力にする。方位は送られた順のまま渡す（値の小さい順に並べるのはドメイン）。
-     *
-     * @throws NullPointerException 必須の項目が未入力（検証を通っていない）
-     */
+    /// 検証を通った値を登録・編集の入力にする。方位は送られた順のまま渡す（値の小さい順に並べるのはドメイン）。
+    ///
+    /// @throws NullPointerException 必須の項目が未入力（検証を通っていない）
     SpotDraft toDraft() {
         return new SpotDraft(
                 Objects.requireNonNull(name, "name"),
@@ -108,11 +104,9 @@ public class SpotForm {
                 tideStationCode);
     }
 
-    /**
-     * 方位のリストの末尾を、長さが size になるまで null で埋める。size 以上の長さならそのまま。
-     *
-     * <p>検証エラーの再表示で、型の不一致で伸びなかった末尾の欄を描くために使う（{@code SpotFormController}）。
-     */
+    /// 方位のリストの末尾を、長さが size になるまで null で埋める。size 以上の長さならそのまま。
+    ///
+    /// 検証エラーの再表示で、型の不一致で伸びなかった末尾の欄を描くために使う（`SpotFormController`）。
     void padSeawardBearingsDeg(int size) {
         if (size == 0) {
             return;

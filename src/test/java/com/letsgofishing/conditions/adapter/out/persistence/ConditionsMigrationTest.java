@@ -20,23 +20,22 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * conditions の保存領域（V2 のキャッシュの表、V3 の観測地点マスタ、V4 の列名と制約名の変更）を、Flyway で作った PostgreSQL 17 に対して確かめる（marine-conditions 要件 4.7、7.7。ubiquitous-language のmarine-conditions 要件 5.4、5.5）。
- *
- * <p>制約の違反を 1 つのテストで続けて確かめるため、テストのトランザクションは使わない（違反でトランザクションが中断されるため）。
- *
- * <p>観測地点の期待値は、気象庁の「潮位表掲載地点一覧表（2026年）」（https://www.data.jma.go.jp/kaiyou/db/tide/suisan/station.php）から取った。
- */
+/// conditions の保存領域（V2 のキャッシュの表、V3 の観測地点マスタ、V4 の列名と制約名の変更）を、Flyway で作った PostgreSQL 17 に対して確かめる（marine-conditions 要件
+/// 4.7、7.7。ubiquitous-language のmarine-conditions 要件 5.4、5.5）。
+///
+/// 制約の違反を 1 つのテストで続けて確かめるため、テストのトランザクションは使わない（違反でトランザクションが中断されるため）。
+///
+/// 観測地点の期待値は、気象庁の「潮位表掲載地点一覧表（2026年）」（https://www.data.jma.go.jp/kaiyou/db/tide/suisan/station.php）から取った。
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import(TestcontainersConfiguration.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 class ConditionsMigrationTest {
 
-    /** 2026 年版の掲載地点一覧表の地点数（番号 1〜239）。 */
+    /// 2026 年版の掲載地点一覧表の地点数（番号 1〜239）。
     private static final int STATIONS_IN_2026_LIST = 239;
 
-    /** V3 まで適用した状態から V4 を適用して値が保たれるかを確かめるための、別のスキーマ。 */
+    /// V3 まで適用した状態から V4 を適用して値が保たれるかを確かめるための、別のスキーマ。
     private static final String UPGRADE_SCHEMA = "v4_upgrade_check";
 
     @Autowired

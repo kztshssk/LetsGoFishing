@@ -30,20 +30,18 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * 外部 API 用の {@link RestClient} が、設定の時間切れで打ち切ることを確かめる（marine-conditions 要件 8.3）。
- *
- * <p>{@code MockRestServiceServer} は要求の工場を差し替えるため時間切れを試せない。ここではループバックの HTTP サーバーで、
- * 応答の開始が遅い場合と、本文の途中で止まる場合のそれぞれで、時間切れの値の範囲で打ち切ることを確かめる。外部のネットワークには出ない。
- */
+/// 外部 API 用の [RestClient] が、設定の時間切れで打ち切ることを確かめる（marine-conditions 要件 8.3）。
+///
+/// `MockRestServiceServer` は要求の工場を差し替えるため時間切れを試せない。ここではループバックの HTTP サーバーで、
+/// 応答の開始が遅い場合と、本文の途中で止まる場合のそれぞれで、時間切れの値の範囲で打ち切ることを確かめる。外部のネットワークには出ない。
 class ConditionsRestClientTest {
 
     private static final Duration TIMEOUT = Duration.ofMillis(500);
 
-    /** サーバーが止まる時間。時間切れより十分長くする。 */
+    /// サーバーが止まる時間。時間切れより十分長くする。
     private static final long STALL_MILLIS = 5_000;
 
-    /** 打ち切りまでの許容の上限（時間切れ + ゆとり）。接続と読み取りの時間切れが積み重なれば超える。 */
+    /// 打ち切りまでの許容の上限（時間切れ + ゆとり）。接続と読み取りの時間切れが積み重なれば超える。
     private static final Duration UPPER_BOUND = Duration.ofSeconds(2);
 
     private HttpServer server;

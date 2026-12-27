@@ -2,13 +2,11 @@ package com.letsgofishing.core.web;
 
 import java.util.Objects;
 
-/**
- * 共通ヘッダーのナビゲーションのリンク。各モジュールは自分の config でこの型の Bean を登録する。
- *
- * @param label 表示名
- * @param path アプリ内のパス（{@code /} で始まる）
- * @param order 並び順（小さいほど左）
- */
+/// 共通ヘッダーのナビゲーションのリンク。各モジュールは自分の config でこの型の Bean を登録する。
+///
+/// @param label 表示名
+/// @param path アプリ内のパス（`/` で始まる）
+/// @param order 並び順（小さいほど左）
 public record NavigationItem(String label, String path, int order) {
 
     public NavigationItem {

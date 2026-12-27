@@ -6,14 +6,13 @@ import com.letsgofishing.core.Coordinates;
 import java.time.LocalDate;
 import java.util.regex.Pattern;
 
-/**
- * 条件データの要求の検証。違反は {@link InvalidConditionsQueryException} にする。
- *
- * <p>検査の順序は、期間の順序（marine-conditions 要件 1.4）→ 期間の範囲（marine-conditions 要件 1.3）→ 座標（marine-conditions 要件 1.5）→ 地点コード（marine-conditions 要件 1.6）で、最初の違反で例外にする。
- */
+/// 条件データの要求の検証。違反は [InvalidConditionsQueryException] にする。
+///
+/// 検査の順序は、期間の順序（marine-conditions 要件 1.4）→ 期間の範囲（marine-conditions 要件 1.3）→ 座標（marine-conditions 要件 1.5）→
+/// 地点コード（marine-conditions 要件 1.6）で、最初の違反で例外にする。
 public final class ConditionsQueryRule {
 
-    /** 今日から何日後までの日を受け付けるか。 */
+    /// 今日から何日後までの日を受け付けるか。
     static final int MAX_DAYS_AHEAD = 3;
 
     // 日本周辺の範囲（両端を含む）。spots に依存しないため、spots の SpotConstraints と同じ値を本モジュールで持つ
@@ -26,13 +25,11 @@ public final class ConditionsQueryRule {
 
     private ConditionsQueryRule() {}
 
-    /**
-     * 要求を検証する。
-     *
-     * @param query 条件データの要求
-     * @param today 今日（Asia/Tokyo の暦日）。ユースケースが {@code Clock} から求めて渡す
-     * @throws InvalidConditionsQueryException 要求が不正
-     */
+    /// 要求を検証する。
+    ///
+    /// @param query 条件データの要求
+    /// @param today 今日（Asia/Tokyo の暦日）。ユースケースが `Clock` から求めて渡す
+    /// @throws InvalidConditionsQueryException 要求が不正
     public static void validate(ConditionsQuery query, LocalDate today) {
         LocalDate start = query.startDate();
         LocalDate end = query.endDate();

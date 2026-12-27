@@ -18,17 +18,15 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
-/**
- * Open-Meteo の海洋予報の取得（{@link MarineForecastFetcher} の実装）。波・うねりと海面高度を 1 回の呼び出しでまとめて取り、
- * 応答が示す格子点の座標とともに系列に変える（marine-conditions 要件 3.1、3.2）。
- *
- * <p>値なし（null）はそのまま保ち、0 や番兵値にしない。全時刻が値なしの応答も、格子点と全項目 null の系列として取得できたものにする（marine-conditions 要件 3.4）。
- * 想定外の形式（格子点の座標がないか範囲外、必須の項目がない、配列の長さが合わない、時刻が読めない）はソース全体を
- * {@code MALFORMED_RESPONSE} にする（marine-conditions 要件 8.5）。失敗は例外にせず {@link FetchResult.Failed} で返す（marine-conditions 要件 8.2）。
- */
+/// Open-Meteo の海洋予報の取得（[MarineForecastFetcher] の実装）。波・うねりと海面高度を 1 回の呼び出しでまとめて取り、
+/// 応答が示す格子点の座標とともに系列に変える（marine-conditions 要件 3.1、3.2）。
+///
+/// 値なし（null）はそのまま保ち、0 や番兵値にしない。全時刻が値なしの応答も、格子点と全項目 null の系列として取得できたものにする（marine-conditions 要件 3.4）。
+/// 想定外の形式（格子点の座標がないか範囲外、必須の項目がない、配列の長さが合わない、時刻が読めない）はソース全体を
+/// `MALFORMED_RESPONSE` にする（marine-conditions 要件 8.5）。失敗は例外にせず [FetchResult.Failed] で返す（marine-conditions 要件 8.2）。
 public class OpenMeteoMarineClient implements MarineForecastFetcher {
 
-    /** ログに出すソース名。 */
+    /// ログに出すソース名。
     static final String SOURCE = "open-meteo-marine";
 
     private static final String HOURLY_VARIABLES = "wave_height,wave_direction,wave_period,"
@@ -37,12 +35,10 @@ public class OpenMeteoMarineClient implements MarineForecastFetcher {
     private final String baseUrl;
     private final ExternalCall call;
 
-    /**
-     * @param restClient 時間切れを付けた外部 API 用の RestClient（{@code ConditionsConfig}）
-     * @param baseUrl 接続先（{@code letsgofishing.conditions.marine-base-url}）
-     * @param timeout 接続と読み取りの時間切れ（{@code letsgofishing.conditions.http-timeout}）
-     * @param clock 取得時刻の基準
-     */
+    /// @param restClient 時間切れを付けた外部 API 用の RestClient（`ConditionsConfig`）
+    /// @param baseUrl 接続先（`letsgofishing.conditions.marine-base-url`）
+    /// @param timeout 接続と読み取りの時間切れ（`letsgofishing.conditions.http-timeout`）
+    /// @param clock 取得時刻の基準
     public OpenMeteoMarineClient(RestClient restClient, String baseUrl, Duration timeout, Clock clock) {
         this.baseUrl = Objects.requireNonNull(baseUrl, "baseUrl must not be null");
         this.call = new ExternalCall(restClient, SOURCE, timeout, clock);
@@ -73,7 +69,7 @@ public class OpenMeteoMarineClient implements MarineForecastFetcher {
                 target);
     }
 
-    /** 応答をドメインの系列に変える。格子点の座標や必須の項目がない、配列の長さが合わない、時刻が読めないときは形式の誤り。 */
+    /// 応答をドメインの系列に変える。格子点の座標や必須の項目がない、配列の長さが合わない、時刻が読めないときは形式の誤り。
     static MarineSeries toSeries(MarineForecast response) {
         Coordinates gridPoint = gridPoint(response);
         MarineHourly hourly = OpenMeteoParsing.required(response.hourly(), "hourly");
@@ -111,7 +107,7 @@ public class OpenMeteoMarineClient implements MarineForecastFetcher {
         }
     }
 
-    /** 応答の最上位の {@code latitude}・{@code longitude}（値を返した格子点、marine-conditions 要件 3.2）。 */
+    /// 応答の最上位の `latitude`・`longitude`（値を返した格子点、marine-conditions 要件 3.2）。
     private static Coordinates gridPoint(MarineForecast response) {
         double latitude = OpenMeteoParsing.required(response.latitude(), "latitude");
         double longitude = OpenMeteoParsing.required(response.longitude(), "longitude");

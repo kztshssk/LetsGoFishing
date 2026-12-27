@@ -18,11 +18,9 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.transaction.CannotCreateTransactionException;
 
-/**
- * 観測地点マスタのアダプタが、DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束に変えることを確かめる（marine-conditions 要件 5.2、8.2、error-handling.md）。
- *
- * <p>{@code findAll} は DB の失敗を {@link java.util.Optional#empty()}、空のマスタを空の一覧として区別する。{@code findByCode} は区別しない。
- */
+/// 観測地点マスタのアダプタが、DB の失敗を例外にせず、WARN を 1 回出して出力 port の約束に変えることを確かめる（marine-conditions 要件 5.2、8.2、error-handling.md）。
+///
+/// `findAll` は DB の失敗を [java.util.Optional#empty()]、空のマスタを空の一覧として区別する。`findByCode` は区別しない。
 class TideStationAdapterFailureTest {
 
     private final TideStationJpaRepository jpaRepository = mock(TideStationJpaRepository.class);

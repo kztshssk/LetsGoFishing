@@ -9,11 +9,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@code spot} テーブルの行（V1__create_spot.sql）。アダプタの外に出さず、ドメインとの変換は {@link SpotPersistenceAdapter} で行う。
- *
- * <p>識別子はアプリで決めるので、保存は Spring Data の merge（読み出してから INSERT か UPDATE）になる。
- */
+/// `spot` テーブルの行（V1__create_spot.sql）。アダプタの外に出さず、ドメインとの変換は [SpotPersistenceAdapter] で行う。
+///
+/// 識別子はアプリで決めるので、保存は Spring Data の merge（読み出してから INSERT か UPDATE）になる。
 @Entity
 @Table(name = "spot")
 class SpotJpaEntity {
@@ -36,18 +34,16 @@ class SpotJpaEntity {
     @Column(name = "longitude", nullable = false)
     private double longitude;
 
-    /** {@code SpotType} の定数名。 */
+    /// `SpotType` の定数名。
     @Column(name = "spot_type", nullable = false, length = SPOT_TYPE_LENGTH)
     private String spotType;
 
-    /**
-     * 改訂前の方位の列。読み出しには使わず、旧バージョンのタスクが読めるように最も小さい方位を書く（V5__add_spot_seaward_bearings.sql）。
-     * 列が smallint なので short で持つ（ddl-auto=validate で型を照合する）。
-     */
+    /// 改訂前の方位の列。読み出しには使わず、旧バージョンのタスクが読めるように最も小さい方位を書く（V5__add_spot_seaward_bearings.sql）。
+    /// 列が smallint なので short で持つ（ddl-auto=validate で型を照合する）。
     @Column(name = "seaward_bearing_deg", nullable = false)
     private short seawardBearingDeg;
 
-    /** 方位の並び（値の小さい順）。列が smallint[] なので short[] で持つ（V5__add_spot_seaward_bearings.sql）。 */
+    /// 方位の並び（値の小さい順）。列が smallint[] なので short[] で持つ（V5__add_spot_seaward_bearings.sql）。
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "seaward_bearings_deg", nullable = false)
     private short[] seawardBearingsDeg;
@@ -61,7 +57,7 @@ class SpotJpaEntity {
     @Column(name = "tide_station_code", length = 2)
     private @Nullable String tideStationCode;
 
-    /** JPA のための構築子。 */
+    /// JPA のための構築子。
     protected SpotJpaEntity() {}
 
     SpotJpaEntity(

@@ -16,14 +16,12 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-/**
- * アプリを止めて起動し直しても、保存した潮位表・掲載なし・失敗の記録を読めることを確かめる（marine-conditions 要件 7.4、7.5、7.7）。
- *
- * <p>同じ PostgreSQL のコンテナに対してアプリのコンテキストを 2 回起動する。
- */
+/// アプリを止めて起動し直しても、保存した潮位表・掲載なし・失敗の記録を読めることを確かめる（marine-conditions 要件 7.4、7.5、7.7）。
+///
+/// 同じ PostgreSQL のコンテナに対してアプリのコンテキストを 2 回起動する。
 class TideTableCacheRestartTest {
 
-    /** compose.yaml の services.postgres.image と揃える。 */
+    /// compose.yaml の services.postgres.image と揃える。
     private static final PostgreSQLContainer POSTGRES =
             new PostgreSQLContainer(DockerImageName.parse("postgres:17.12"));
 

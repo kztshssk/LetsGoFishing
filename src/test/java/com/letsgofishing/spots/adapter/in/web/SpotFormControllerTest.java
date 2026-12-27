@@ -42,11 +42,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequestBuilder;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/**
- * 新規・編集のフォームの表示、入力の検証、保存と保存の失敗の扱い。地図の動き（Leaflet）は E2E テストで確かめる。
- *
- * <p>根拠: spot-registry 要件 1.3〜1.8、2.1〜2.9、3.2、5.1〜5.4
- */
+/// 新規・編集のフォームの表示、入力の検証、保存と保存の失敗の扱い。地図の動き（Leaflet）は E2E テストで確かめる。
+///
+/// 根拠: spot-registry 要件 1.3〜1.8、2.1〜2.9、3.2、5.1〜5.4
 @WebMvcTest(SpotFormController.class)
 @Import(CoreConfig.class)
 @ExtendWith(OutputCaptureExtension.class)
@@ -599,7 +597,7 @@ class SpotFormControllerTest {
         assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(1);
     }
 
-    /** 方位の増減のボタン。記号は見た目だけで、読み上げは番号付きの aria-label で伝える。 */
+    /// 方位の増減のボタン。記号は見た目だけで、読み上げは番号付きの aria-label で伝える。
     private static String stepButton(int step, String label, String symbol) {
         return "<button type=\"button\" class=\"bearing-row-step\" data-bearing-step=\"" + step + "\" aria-label=\""
                 + label + "\" hidden>" + symbol + "</button>";
@@ -742,18 +740,18 @@ class SpotFormControllerTest {
         verify(manageSpots, never()).register(any());
     }
 
-    /** まとまりのエラーは方位のまとまりの先頭（最初の欄より前）に1回だけ出す。 */
+    /// まとまりのエラーは方位のまとまりの先頭（最初の欄より前）に1回だけ出す。
     private static void assertGroupError(String html, String message) {
         assertThat(html).containsSubsequence("id=\"seaward-bearings\"", message, "name=\"seawardBearingsDeg[");
         assertThat(countOccurrences(html, ">" + message + "<")).isEqualTo(1);
     }
 
-    /** index 番目の方位の欄（エラーなし）が value を持つことを表す正規表現。 */
+    /// index 番目の方位の欄（エラーなし）が value を持つことを表す正規表現。
     private static String bearingInput(int index, String value) {
         return "<input (?![^>]*field-invalid)" + bearingInputAttributes(index, value);
     }
 
-    /** index 番目の方位の欄（エラーあり）が value を持つことを表す正規表現。 */
+    /// index 番目の方位の欄（エラーあり）が value を持つことを表す正規表現。
     private static String invalidBearingInput(int index, String value) {
         return "<input (?=[^>]*field-invalid)" + bearingInputAttributes(index, value);
     }
@@ -914,7 +912,7 @@ class SpotFormControllerTest {
                 null);
     }
 
-    /** 正しい値をそろえた要求。overrides（項目名と値の組）で一部の項目を置き換えて誤りにする。値が null の項目は送らない。 */
+    /// 正しい値をそろえた要求。overrides（項目名と値の組）で一部の項目を置き換えて誤りにする。値が null の項目は送らない。
     private MockMvcRequestBuilder validPost(String uri, @Nullable String... overrides) {
         Map<String, String> params = new LinkedHashMap<>();
         params.put("name", "相模湾の堤防");

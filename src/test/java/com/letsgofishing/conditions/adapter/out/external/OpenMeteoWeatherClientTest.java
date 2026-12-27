@@ -47,11 +47,9 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * 気象予報のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる。ネットワークには出ない。
- *
- * <p>根拠: marine-conditions 要件 2.1〜2.3、8.3、8.5、10.4
- */
+/// 気象予報のクライアントを [MockRestServiceServer] と実データの見本で確かめる。ネットワークには出ない。
+///
+/// 根拠: marine-conditions 要件 2.1〜2.3、8.3、8.5、10.4
 class OpenMeteoWeatherClientTest {
 
     private static final String BASE_URL = "https://weather.test";

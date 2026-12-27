@@ -1,6 +1,6 @@
 # ADR-0021: Google Java Style を土台にし、違うところと Javadoc の規約を明記する
 
-- **ステータス**: 採用
+- **ステータス**: 採用。Javadoc の書き方（新しく作るファイルだけ `///`）は ADR-0034 で置き換え済み
 - **日付**: 2026-12-20
 - **関係する steering**: `.kiro/steering/coding-style.md`（新規）、`.kiro/steering/tech.md` の「コード品質」
 

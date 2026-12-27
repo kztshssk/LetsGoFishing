@@ -12,18 +12,14 @@ import jakarta.transaction.Transactional;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
-/**
- * {@link ManageSpotsUseCase} の実装。1回の呼び出しを1つのトランザクションにする。
- *
- * <ul>
- *   <li>名前の重複は前後の空白を除いた完全一致で判定する。編集では自分自身を除く。判定と保存の間に別の利用者が同じ名前を保存したときは、保存先の一意制約による
- *       {@link DuplicateSpotNameException} をそのまま上げる
- *   <li>メモと観測地点コードの正規化（空白だけなら null）は {@link Spot#register} と {@link Spot#revise} が行う
- *   <li>業務例外はそのまま上げ、技術の例外（{@code SpotStorageException}）は扱わない
- * </ul>
- *
- * <p>Bean は {@code config} で生成する。{@code @Transactional} の代理（CGLIB）のため、クラスと公開メソッドを {@code final} にしない。
- */
+/// [ManageSpotsUseCase] の実装。1回の呼び出しを1つのトランザクションにする。
+///
+/// - 名前の重複は前後の空白を除いた完全一致で判定する。編集では自分自身を除く。判定と保存の間に別の利用者が同じ名前を保存したときは、保存先の一意制約による
+///   [DuplicateSpotNameException] をそのまま上げる
+/// - メモと観測地点コードの正規化（空白だけなら null）は [Spot#register] と [Spot#revise] が行う
+/// - 業務例外はそのまま上げ、技術の例外（`SpotStorageException`）は扱わない
+///
+/// Bean は `config` で生成する。`@Transactional` の代理（CGLIB）のため、クラスと公開メソッドを `final` にしない。
 @Transactional
 public class ManageSpotsService implements ManageSpotsUseCase {
 
@@ -62,16 +58,12 @@ public class ManageSpotsService implements ManageSpotsUseCase {
         }
     }
 
-    /**
-     * {@inheritDoc}
-     *
-     * <p>入力の検証に通らなかったフォームからも呼ばれるので、例外にしない。
-     *
-     * <ul>
-     *   <li>空（空白だけを含む）なら true。空は入力の検証が指摘するので、重複の指摘を重ねない
-     *   <li>長すぎる名前も業務ルールを検査せず（{@link SpotName#restore}）、使われているかだけを判定する
-     * </ul>
-     */
+    /// {@inheritDoc}
+    ///
+    /// 入力の検証に通らなかったフォームからも呼ばれるので、例外にしない。
+    ///
+    /// - 空（空白だけを含む）なら true。空は入力の検証が指摘するので、重複の指摘を重ねない
+    /// - 長すぎる名前も業務ルールを検査せず（[SpotName#restore]）、使われているかだけを判定する
     @Override
     public boolean isNameAvailable(String name, @Nullable SpotId excluding) {
         if (name == null || name.isBlank()) {

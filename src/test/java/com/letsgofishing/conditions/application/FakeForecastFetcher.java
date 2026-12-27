@@ -7,26 +7,22 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * テスト用の、予報の取得の出力 port のフェイクの共通部分。
- *
- * <ul>
- *   <li>{@link #willReturn} で積んだ結果を、呼ばれた順に 1 つずつ返す
- *   <li>積んだ結果がないのに呼ばれたら {@link IllegalStateException}（取得しないはずの場面で取得したことを見逃さないため）
- *   <li>呼ばれた引数を {@link #calls()} に記録する
- * </ul>
- *
- * @param <T> 系列の型
- */
+/// テスト用の、予報の取得の出力 port のフェイクの共通部分。
+///
+/// - [#willReturn] で積んだ結果を、呼ばれた順に 1 つずつ返す
+/// - 積んだ結果がないのに呼ばれたら [IllegalStateException]（取得しないはずの場面で取得したことを見逃さないため）
+/// - 呼ばれた引数を [#calls()] に記録する
+///
+/// @param <T> 系列の型
 abstract class FakeForecastFetcher<T> {
 
-    /** 1 回の呼び出しの引数。 */
+    /// 1 回の呼び出しの引数。
     record Call(Coordinates location, LocalDate startDate, LocalDate endDate) {}
 
     private final Deque<FetchResult<T>> scripted = new ArrayDeque<>();
     private final List<Call> calls = new ArrayList<>();
 
-    /** 次の呼び出しで返す結果を積む。 */
+    /// 次の呼び出しで返す結果を積む。
     @SafeVarargs
     final FakeForecastFetcher<T> willReturn(FetchResult<T>... results) {
         // 可変引数の配列を別の可変引数に渡さない（-Xlint:varargs）
@@ -36,7 +32,7 @@ abstract class FakeForecastFetcher<T> {
         return this;
     }
 
-    /** これまでの呼び出し（古い順）。 */
+    /// これまでの呼び出し（古い順）。
     final List<Call> calls() {
         return List.copyOf(calls);
     }

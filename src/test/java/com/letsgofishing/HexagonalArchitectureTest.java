@@ -15,27 +15,23 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Optional;
 import org.jmolecules.archunit.JMoleculesArchitectureRules;
 
-/**
- * jMolecules + ArchUnit による規約の検査（steering の architecture.md「規約の検査」）。
- *
- * <p>どのルールも、後から追加するモジュールにそのまま効くように、モジュール名を固定せずに書く。
- */
+/// jMolecules + ArchUnit による規約の検査（steering の architecture.md「規約の検査」）。
+///
+/// どのルールも、後から追加するモジュールにそのまま効くように、モジュール名を固定せずに書く。
 @AnalyzeClasses(packages = HexagonalArchitectureTest.BASE_PACKAGE, importOptions = ImportOption.DoNotIncludeTests.class)
 class HexagonalArchitectureTest {
 
     static final String BASE_PACKAGE = "com.letsgofishing";
 
-    /** 機能モジュールではない共有の土台。どのモジュールからも使ってよい。 */
+    /// 機能モジュールではない共有の土台。どのモジュールからも使ってよい。
     static final String SHARED_MODULE = "core";
 
-    /** ヘキサゴナルの依存の向き（jMolecules の注釈に基づく）。 */
+    /// ヘキサゴナルの依存の向き（jMolecules の注釈に基づく）。
     @ArchTest
     static final ArchRule hexagonal =
             JMoleculesArchitectureRules.ensureHexagonal().allowEmptyShould(true);
 
-    /**
-     * domain と application は素の Java にする。SLF4J、JSpecify、jakarta.transaction.Transactional、jMolecules の注釈は使ってよい。
-     */
+    /// domain と application は素の Java にする。SLF4J、JSpecify、jakarta.transaction.Transactional、jMolecules の注釈は使ってよい。
     @ArchTest
     static final ArchRule domainAndApplicationArePlainJava = noClasses()
             .that()
@@ -53,7 +49,7 @@ class HexagonalArchitectureTest {
             .as("domain と application は Spring・JPA・Jackson・HTTP クライアント・AWS SDK に依存しない")
             .allowEmptyShould(true);
 
-    /** 他の機能モジュールの型は、自分の {@code adapter.out.<そのモジュール名>} の中だけで使う。 */
+    /// 他の機能モジュールの型は、自分の `adapter.out.<そのモジュール名>` の中だけで使う。
     @ArchTest
     static final ArchRule otherModulesOnlyFromOutputAdapter = classes()
             .that()
@@ -89,7 +85,7 @@ class HexagonalArchitectureTest {
         };
     }
 
-    /** ベースパッケージ直下のパッケージ名をモジュール名とみなす。core と、ベースパッケージ外・直下の型は対象外。 */
+    /// ベースパッケージ直下のパッケージ名をモジュール名とみなす。core と、ベースパッケージ外・直下の型は対象外。
     private static Optional<String> featureModuleOf(JavaClass javaClass) {
         String packageName = javaClass.getPackageName();
         String prefix = BASE_PACKAGE + ".";

@@ -45,7 +45,7 @@ class TideTableParserTest {
         return hourly(values);
     }
 
-    /** 1 行（136 文字）を組み立てる。 */
+    /// 1 行（136 文字）を組み立てる。
     private static String line(String hourly, String date, String station, String highs, String lows) {
         return hourly + date + station + highs + lows;
     }

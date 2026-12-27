@@ -18,7 +18,7 @@ class NearestStationSelectorTest {
 
     private static final Coordinates ORIGIN = new Coordinates(35.0, 139.0);
 
-    /** 指定座標から真北へ km 離れた観測地点（子午線上の大圏距離は 半径 × 緯度差）。 */
+    /// 指定座標から真北へ km 離れた観測地点（子午線上の大圏距離は 半径 × 緯度差）。
     private static TideStation northOf(String code, double km) {
         double latitude = ORIGIN.latitude() + Math.toDegrees(km / GeoDistance.EARTH_RADIUS_KM);
         return new TideStation(code, "地点" + code, new Coordinates(latitude, ORIGIN.longitude()));

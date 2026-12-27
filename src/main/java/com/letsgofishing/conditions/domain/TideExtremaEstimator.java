@@ -10,15 +10,11 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/**
- * 毎時の潮位の系列から、極大・極小で満潮・干潮を推定する（marine-conditions 要件 5.4。代替の潮位のときに使う）。
- *
- * <ul>
- *   <li>前後の時刻より高い（低い）時刻を極大（極小）とする。同じ値が続く平らな区間は、区間の前後と比べ、区間の最初の時刻を採る
- *   <li>系列の両端と、前後に値なしがある時刻は、比べられないので極値にしない
- *   <li>満潮・干潮はそれぞれ 1 日最大 4 回。超える分は時刻の遅いものを除く
- * </ul>
- */
+/// 毎時の潮位の系列から、極大・極小で満潮・干潮を推定する（marine-conditions 要件 5.4。代替の潮位のときに使う）。
+///
+/// - 前後の時刻より高い（低い）時刻を極大（極小）とする。同じ値が続く平らな区間は、区間の前後と比べ、区間の最初の時刻を採る
+/// - 系列の両端と、前後に値なしがある時刻は、比べられないので極値にしない
+/// - 満潮・干潮はそれぞれ 1 日最大 4 回。超える分は時刻の遅いものを除く
 public final class TideExtremaEstimator {
 
     private static final int MAX_EVENTS_PER_DAY = 4;
@@ -27,12 +23,10 @@ public final class TideExtremaEstimator {
 
     private TideExtremaEstimator() {}
 
-    /**
-     * 推定した満潮と干潮。
-     *
-     * @param highs 満潮（時刻の昇順）
-     * @param lows 干潮（時刻の昇順）
-     */
+    /// 推定した満潮と干潮。
+    ///
+    /// @param highs 満潮（時刻の昇順）
+    /// @param lows 干潮（時刻の昇順）
     public record Extrema(List<TideEvent> highs, List<TideEvent> lows) {
 
         public Extrema {
@@ -41,13 +35,11 @@ public final class TideExtremaEstimator {
         }
     }
 
-    /**
-     * 満潮と干潮を推定する。
-     *
-     * @param firstDate 系列の最初の値の日付。最初の値はその日の 0 時（Asia/Tokyo）
-     * @param hourlyTideCm 1 時間ごとの潮位（cm）。値なしを含んでよい
-     * @return 推定した満潮と干潮。時刻は Asia/Tokyo
-     */
+    /// 満潮と干潮を推定する。
+    ///
+    /// @param firstDate 系列の最初の値の日付。最初の値はその日の 0 時（Asia/Tokyo）
+    /// @param hourlyTideCm 1 時間ごとの潮位（cm）。値なしを含んでよい
+    /// @return 推定した満潮と干潮。時刻は Asia/Tokyo
     public static Extrema estimate(LocalDate firstDate, List<@Nullable Double> hourlyTideCm) {
         LocalDateTime start = firstDate.atStartOfDay();
         List<TideEvent> highs = new ArrayList<>();

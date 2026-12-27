@@ -28,31 +28,29 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
-/**
- * 潮位表の取得の方針。
- *
- * <p>フェイクの取得は、結果を決めていない地点・年で呼ばれると例外を投げる。「取得しない」場面では結果を決めないことで、取得しなかったことを確かめる。
- *
- * <p>根拠: design「TideTableSource」「潮汐の決め方」、marine-conditions 要件 4.1、4.2、4.3、4.4、7.4、7.5
- */
+/// 潮位表の取得の方針。
+///
+/// フェイクの取得は、結果を決めていない地点・年で呼ばれると例外を投げる。「取得しない」場面では結果を決めないことで、取得しなかったことを確かめる。
+///
+/// 根拠: design「TideTableSource」「潮汐の決め方」、marine-conditions 要件 4.1、4.2、4.3、4.4、7.4、7.5
 class TideTableSourceTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 15);
     private static final ZonedDateTime NOW = TODAY.atTime(9, 0).atZone(TOKYO);
 
-    /** 控える期間 5 分、掲載なしの記録 24 時間、上限距離 50 km（既定値）。 */
+    /// 控える期間 5 分、掲載なしの記録 24 時間、上限距離 50 km（既定値）。
     private static final ConditionsSettings SETTINGS = new ConditionsSettings(
             Duration.ofHours(2), Duration.ofHours(12), Duration.ofMinutes(5), Duration.ofHours(24), 5, 50);
 
     private static final TideStation MERA = TideStation.ofDegreesMinutes("MR", "布良", 34, 55, 139, 50);
     private static final TideStation TOKYO_STATION = TideStation.ofDegreesMinutes("TK", "東京", 35, 39, 139, 46);
 
-    /** 布良の近く。 */
+    /// 布良の近く。
     private static final Coordinates NEAR_MERA = new Coordinates(34.92, 139.83);
-    /** 東京の近く。 */
+    /// 東京の近く。
     private static final Coordinates NEAR_TOKYO = new Coordinates(35.6, 139.8);
-    /** どの地点からも 50 km より遠い（八丈島の南の沖）。 */
+    /// どの地点からも 50 km より遠い（八丈島の南の沖）。
     private static final Coordinates OFFSHORE = new Coordinates(32.0, 140.0);
 
     private final FakeTideTableFetcher fetcher = new FakeTideTableFetcher();
@@ -64,12 +62,12 @@ class TideTableSourceTest {
         return new TideTableSource(fetcher, cache, stations, SETTINGS, Clock.fixed(now.toInstant(), TOKYO));
     }
 
-    /** 布良（指定）の今日〜2 日後を要求する。 */
+    /// 布良（指定）の今日〜2 日後を要求する。
     private TideTableResult getMera(ZonedDateTime now) {
         return sourceAt(now).get(NEAR_MERA, "MR", TODAY, TODAY.plusDays(2));
     }
 
-    /** 指定の日を毎時潮位 100 cm、満干なしで載せた潮位表のテキスト（1 日 136 文字の行）。 */
+    /// 指定の日を毎時潮位 100 cm、満干なしで載せた潮位表のテキスト（1 日 136 文字の行）。
     private static String table(String stationCode, LocalDate... dates) {
         return Arrays.stream(dates)
                 .map(date -> "100".repeat(24)
@@ -79,14 +77,14 @@ class TideTableSourceTest {
                 .collect(Collectors.joining("\n", "", "\n"));
     }
 
-    /** 2026-12-13〜2026-12-31 を載せた布良の潮位表。 */
+    /// 2026-12-13〜2026-12-31 を載せた布良の潮位表。
     private static String mera2026() {
         return table(
                 "MR",
                 LocalDate.of(2026, 12, 13).datesUntil(LocalDate.of(2027, 1, 1)).toArray(LocalDate[]::new));
     }
 
-    /** 2027-01-01〜2027-01-05 を載せた布良の潮位表。 */
+    /// 2027-01-01〜2027-01-05 を載せた布良の潮位表。
     private static String mera2027() {
         return table(
                 "MR",

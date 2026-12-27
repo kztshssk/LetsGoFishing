@@ -11,7 +11,7 @@ import org.slf4j.MDC;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/** 要求 ID のフィルタの単体テスト（steering の error-handling.md「ログ」）。 */
+/// 要求 ID のフィルタの単体テスト（steering の error-handling.md「ログ」）。
 class RequestIdFilterTest {
 
     private final RequestIdFilter filter = new RequestIdFilter();

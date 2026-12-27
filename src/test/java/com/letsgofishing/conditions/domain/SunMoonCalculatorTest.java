@@ -23,11 +23,9 @@ class SunMoonCalculatorTest {
 
     private static final Duration TOLERANCE = Duration.ofMinutes(2);
 
-    /**
-     * 東京の日の出・日の入り（日本標準時、分単位）。出典: 国立天文台 暦計算室「日の出入り（東京）」
-     * https://eco.mtk.nao.ac.jp/koyomi/dni/2026/s1312.html （2026 年 12 月）、
-     * https://eco.mtk.nao.ac.jp/koyomi/dni/2026/s1306.html （2026 年 6 月）。2026-12-15 に確認した。
-     */
+    /// 東京の日の出・日の入り（日本標準時、分単位）。出典: 国立天文台 暦計算室「日の出入り（東京）」
+    /// https://eco.mtk.nao.ac.jp/koyomi/dni/2026/s1312.html （2026 年 12 月）、
+    /// https://eco.mtk.nao.ac.jp/koyomi/dni/2026/s1306.html （2026 年 6 月）。2026-12-15 に確認した。
     @ParameterizedTest
     @CsvSource({
         "2026-12-01, 06:32, 16:28",
@@ -73,11 +71,9 @@ class SunMoonCalculatorTest {
         assertThat(times.sunset()).isNull();
     }
 
-    /**
-     * 朔の日の正午（Asia/Tokyo）の月齢。朔の時刻の出典: 国立天文台 暦計算室「令和 8 年（2026）暦要項 朔弦望」
-     * https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html （中央標準時）。2026-12-15 に確認した。
-     * 期待値は、その朔の時刻から正午までの経過日数。
-     */
+    /// 朔の日の正午（Asia/Tokyo）の月齢。朔の時刻の出典: 国立天文台 暦計算室「令和 8 年（2026）暦要項 朔弦望」
+    /// https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou263.html （中央標準時）。2026-12-15 に確認した。
+    /// 期待値は、その朔の時刻から正午までの経過日数。
     @ParameterizedTest
     @CsvSource({
         // 朔 1 月 19 日 4 時 52 分

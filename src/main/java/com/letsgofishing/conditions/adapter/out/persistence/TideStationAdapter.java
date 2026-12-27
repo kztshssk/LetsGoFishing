@@ -10,16 +10,13 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 
-/**
- * 出力 port {@link TideStationRepository} の JPA による実装。{@code tide_station} テーブルだけを読む（marine-conditions 要件 4.7）。
- *
- * <ul>
- *   <li>表は気象庁の一覧表の表記どおりの度・分で持ち、{@link TideStation#ofDegreesMinutes} で度に換算して返す
- *   <li>表は毎回読む（約 240 件）。運用者が表を更新すれば、プログラムを変えずにすぐ反映される
- *   <li><b>DB の失敗は例外にしない</b>: {@link DataAccessException}（と、接続できずにトランザクションを始められないときの {@link TransactionException}）を捕まえて WARN を 1 回出し、{@link #findAll()} は
- *       {@link Optional#empty()}（空のマスタの空の一覧と区別する）、{@link #findByCode} は空にする（marine-conditions 要件 5.2、8.2、error-handling.md）
- * </ul>
- */
+/// 出力 port [TideStationRepository] の JPA による実装。`tide_station` テーブルだけを読む（marine-conditions 要件 4.7）。
+///
+/// - 表は気象庁の一覧表の表記どおりの度・分で持ち、[TideStation#ofDegreesMinutes] で度に換算して返す
+/// - 表は毎回読む（約 240 件）。運用者が表を更新すれば、プログラムを変えずにすぐ反映される
+/// - **DB の失敗は例外にしない**: [DataAccessException]（と、接続できずにトランザクションを始められないときの [TransactionException]）を捕まえて WARN を 1 回出し、
+///   [#findAll()] は
+///   [Optional#empty()]（空のマスタの空の一覧と区別する）、[#findByCode] は空にする（marine-conditions 要件 5.2、8.2、error-handling.md）
 @Component
 public class TideStationAdapter implements TideStationRepository {
 

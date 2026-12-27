@@ -18,25 +18,22 @@ import java.util.Optional;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
-/**
- * 予報の取得の方針（保存期間、控える期間、許容期間）を、気象と海洋で共通に扱う。
- *
- * <p>順に次のとおり判定する（design「予報の取得の方針（CachedForecastSource）」の図）。
- *
- * <ol>
- *   <li>保存期間内の保存結果があれば、取得せずにそれを使う（{@code OK}）。「保存結果がある」は、保存した 4 日分が要求の期間をすべて含む場合に限る
- *   <li>失敗の直後で控える期間内なら取得せず、古い保存結果か値なしにする（理由 {@link SourceProblem#BACKING_OFF}）
- *   <li>外部から取得する。成功したら保存して使う（{@code OK}）。失敗したら失敗時刻と、次に問い合わせてよい時刻を記録する
- *   <li>許容期間内の保存結果が要求の期間の 1 日以上を含めば、それを古い結果として使う（{@code OK}、{@code stale = true}）。含まれない日の時刻は値なしになる
- *   <li>どれもなければ値なし（{@code MISSING}）
- * </ol>
- *
- * <p>要求の中ではリトライしない。キャッシュの読み書きの失敗は出力 port が「なし」「何もしない」に変えるので、ここでは扱わない（error-handling.md）。トランザクションを持たず、外部の呼び出しはキャッシュの読み書きの外で行う。
- *
- * <p>根拠: marine-conditions 要件 7.1、7.2、7.3、7.6、8.1、8.2
- *
- * @param <T> {@link WeatherSeries} か {@link MarineSeries}
- */
+/// 予報の取得の方針（保存期間、控える期間、許容期間）を、気象と海洋で共通に扱う。
+///
+/// 順に次のとおり判定する（design「予報の取得の方針（CachedForecastSource）」の図）。
+///
+/// 1. 保存期間内の保存結果があれば、取得せずにそれを使う（`OK`）。「保存結果がある」は、保存した 4 日分が要求の期間をすべて含む場合に限る
+/// 1. 失敗の直後で控える期間内なら取得せず、古い保存結果か値なしにする（理由 [SourceProblem#BACKING_OFF]）
+/// 1. 外部から取得する。成功したら保存して使う（`OK`）。失敗したら失敗時刻と、次に問い合わせてよい時刻を記録する
+/// 1. 許容期間内の保存結果が要求の期間の 1 日以上を含めば、それを古い結果として使う（`OK`、`stale = true`）。含まれない日の時刻は値なしになる
+/// 1. どれもなければ値なし（`MISSING`）
+///
+/// 要求の中ではリトライしない。キャッシュの読み書きの失敗は出力 port が「なし」「何もしない」に変えるので、ここでは扱わない（error-handling.md）。トランザクションを持たず、
+/// 外部の呼び出しはキャッシュの読み書きの外で行う。
+///
+/// 根拠: marine-conditions 要件 7.1、7.2、7.3、7.6、8.1、8.2
+///
+/// @param <T> [WeatherSeries] か [MarineSeries]
 public final class CachedForecastSource<T> {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -71,14 +68,12 @@ public final class CachedForecastSource<T> {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
-    /**
-     * 気象予報の取得の方針。
-     *
-     * @param fetcher 気象予報の取得
-     * @param cache 予報の保存
-     * @param settings 保存期間・許容期間・控える期間
-     * @param clock 現在時刻
-     */
+    /// 気象予報の取得の方針。
+    ///
+    /// @param fetcher 気象予報の取得
+    /// @param cache 予報の保存
+    /// @param settings 保存期間・許容期間・控える期間
+    /// @param clock 現在時刻
     public static CachedForecastSource<WeatherSeries> weather(
             WeatherForecastFetcher fetcher, ForecastCache cache, ConditionsSettings settings, Clock clock) {
         Objects.requireNonNull(fetcher, "fetcher must not be null");
@@ -93,14 +88,12 @@ public final class CachedForecastSource<T> {
                 clock);
     }
 
-    /**
-     * 海洋予報の取得の方針。
-     *
-     * @param fetcher 海洋予報の取得
-     * @param cache 予報の保存
-     * @param settings 保存期間・許容期間・控える期間
-     * @param clock 現在時刻
-     */
+    /// 海洋予報の取得の方針。
+    ///
+    /// @param fetcher 海洋予報の取得
+    /// @param cache 予報の保存
+    /// @param settings 保存期間・許容期間・控える期間
+    /// @param clock 現在時刻
     public static CachedForecastSource<MarineSeries> marine(
             MarineForecastFetcher fetcher, ForecastCache cache, ConditionsSettings settings, Clock clock) {
         Objects.requireNonNull(fetcher, "fetcher must not be null");
@@ -115,17 +108,15 @@ public final class CachedForecastSource<T> {
                 clock);
     }
 
-    /**
-     * 要求の期間をまかなえる系列と取得状態を返す。値がなければ {@code series} は null。
-     *
-     * <p>系列は保存した 4 日分のまま返す。要求の期間の時刻は、組み立てが系列から切り出す（古い結果に含まれない日の時刻は値なしになる）。
-     *
-     * @param window 取得するときの窓（今日〜3 日後）。保存のキーもこの座標から作る
-     * @param startDate 要求の期間の初日（含む）
-     * @param endDate 要求の期間の最終日（含む）
-     * @return 系列と取得状態
-     * @throws IllegalArgumentException 初日が最終日より後のとき
-     */
+    /// 要求の期間をまかなえる系列と取得状態を返す。値がなければ `series` は null。
+    ///
+    /// 系列は保存した 4 日分のまま返す。要求の期間の時刻は、組み立てが系列から切り出す（古い結果に含まれない日の時刻は値なしになる）。
+    ///
+    /// @param window 取得するときの窓（今日〜3 日後）。保存のキーもこの座標から作る
+    /// @param startDate 要求の期間の初日（含む）
+    /// @param endDate 要求の期間の最終日（含む）
+    /// @return 系列と取得状態
+    /// @throws IllegalArgumentException 初日が最終日より後のとき
     public SourcedSeries<T> get(ForecastWindow window, LocalDate startDate, LocalDate endDate) {
         Objects.requireNonNull(window, "window must not be null");
         Objects.requireNonNull(startDate, "startDate must not be null");
@@ -172,7 +163,7 @@ public final class CachedForecastSource<T> {
         return lastFailedAt != null && now.isBefore(lastFailedAt.plus(settings.failureBackoff()));
     }
 
-    /** 控える期間の終わり。{@code Retry-After} が控える期間より長ければそちらを使う。 */
+    /// 控える期間の終わり。`Retry-After` が控える期間より長ければそちらを使う。
     private ZonedDateTime retryNotBefore(ZonedDateTime now, @Nullable Duration retryAfter) {
         Duration backoff = settings.failureBackoff();
         if (retryAfter != null && retryAfter.compareTo(backoff) > 0) {
@@ -181,7 +172,7 @@ public final class CachedForecastSource<T> {
         return now.plus(backoff);
     }
 
-    /** 許容期間内で要求の期間の 1 日以上を含む保存結果があれば古い結果、なければ値なし。 */
+    /// 許容期間内で要求の期間の 1 日以上を含む保存結果があれば古い結果、なければ値なし。
     private SourcedSeries<T> staleOrMissing(
             ForecastWindow window,
             CachedForecast.@Nullable Saved<T> saved,

@@ -11,12 +11,10 @@ import org.springframework.modulith.docs.Documenter.CanvasOptions;
 import org.springframework.modulith.docs.Documenter.DiagramOptions;
 import org.springframework.modulith.docs.Documenter.Options;
 
-/**
- * モジュール構成の図と Application Module Canvas を、コードから生成する（ADR-0018）。
- *
- * <p>ソースツリー（{@code docs/architecture/generated/}）を書き換えるため、通常の {@code ./gradlew test} ではタグで除外し、
- * {@code ./gradlew architectureDocs} だけで実行する。出力先はタスクがシステムプロパティ {@value #OUTPUT_DIR_PROPERTY} で渡す。
- */
+/// モジュール構成の図と Application Module Canvas を、コードから生成する（ADR-0018）。
+///
+/// ソースツリー（`docs/architecture/generated/`）を書き換えるため、通常の `./gradlew test` ではタグで除外し、
+/// `./gradlew architectureDocs` だけで実行する。出力先はタスクがシステムプロパティ {@value #OUTPUT_DIR_PROPERTY} で渡す。
 @Tag("architecture-docs")
 class ArchitectureDocumentationTest {
 

@@ -3,7 +3,7 @@
 [目的: Java のコードを、外部の規約を土台にして同じ基準で書く。Javadoc には役割・約束・理由を書き、実装の言い換えを書かない]
 
 > Java のコードを書く・直すときだけ読む（既定の steering ではない）。
-> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0021](../../docs/adr/0021-google-java-style-with-deviations.md)、[ADR-0033](../../docs/adr/0033-requirement-ids-out-of-first-sentence.md)、[ADR-0024](../../docs/adr/0024-compile-time-static-analysis.md)、[ADR-0032](../../docs/adr/0032-checkstyle-magic-number-only.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
+> 判断の理由・比較した案・見直す条件は ADR を正本とする（[ADR-0021](../../docs/adr/0021-google-java-style-with-deviations.md)、[ADR-0033](../../docs/adr/0033-requirement-ids-out-of-first-sentence.md)、[ADR-0034](../../docs/adr/0034-all-javadoc-in-markdown.md)、[ADR-0024](../../docs/adr/0024-compile-time-static-analysis.md)、[ADR-0032](../../docs/adr/0032-checkstyle-magic-number-only.md)）。判断を変えるときは、先に ADR を書いてからこのファイルを同期する。
 
 ## 土台
 
@@ -46,8 +46,8 @@
 
 ### 書き方
 
-- 新しく作るファイルは Markdown の書き方（`///`、JEP 467）で書く
-- 既にあるファイルは、触っても `/** */` のまま書く。1 つのファイルの中で書き方を混ぜない
+- Javadoc はすべて Markdown の書き方（`///`、JEP 467）で書く。`/** */` は使わない（ADR-0034）
+- `///` の 1 行は 120 文字以内にする（palantir-java-format が長い `///` の行を折り返すと、次の行の `///` が落ちる）
 - `///` では、コード上の名前を `` `X` ``、参照を `[X#y()]`、手順を `1.`、場合分けを `-` で書く。段落は空行で分ける
 
 ```java
@@ -72,7 +72,7 @@ public interface ForecastCache {
 
 - コンパイルで doclint（`-Xdoclint:all,-missing`、`-Werror`）が動き、書いた Javadoc の誤り（壊れた参照、HTML の誤り、存在しない `@param`）でビルドが落ちる
 - 書き忘れは検査しない。上の「書く範囲」に従って人と AI が判断する
-- `/** */` の中で `<` を文字として書くと HTML のタグとして読まれる。コード上の名前は `{@code ...}` で囲む
+- コード上の名前と `<` を含む文字列は `` `X` `` で囲む（囲まない `<` は HTML のタグとして読まれることがある）
 
 ## 静的解析
 

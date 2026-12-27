@@ -21,30 +21,24 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * 観測地点を決め、期間に必要な年の気象庁の潮位表を保存結果か外部から得て解析する。
- *
- * <p>観測地点の決め方（design「潮汐の決め方」）:
- *
- * <ul>
- *   <li>地点コードの指定があればそれを使う（{@code SPECIFIED}）。マスタにあれば名称・座標・距離を付け、なければ（マスタの読み出しの失敗を含む）地点記号だけで使う
- *   <li>指定がなければ、上限距離の内の最寄りの地点（{@code NEAREST}）。なければ地点なし（{@code NO_STATION_NEARBY}）。マスタを読めなければ地点なし（{@code
- *       UPSTREAM_ERROR}）
- * </ul>
- *
- * <p>年ごと（期間が年をまたげば 2 年分）に、次の順で潮位表を得る。
- *
- * <ol>
- *   <li>保存した本文があれば、取得せずにそれを使う（地点・年ごとに 1 回だけ取得する）。読めない本文は保存結果なしとして扱う
- *   <li>掲載なしの記録が記録期間（既定 24 時間）の内なら取得しない（{@link SourceProblem#NOT_PUBLISHED}）
- *   <li>失敗の直後で控える期間の内なら取得しない（{@link SourceProblem#BACKING_OFF}）
- *   <li>外部から取得する。解析できた本文は保存して使う。404 は掲載なしとして記録する。その他の失敗と形式の誤り（{@link SourceProblem#MALFORMED_RESPONSE}）は失敗時刻を記録する
- * </ol>
- *
- * <p>期間ちょうどで期間切れとする。要求の中ではリトライしない。キャッシュと観測地点マスタの読み書きの失敗は出力 port が「なし」「何もしない」に変える（error-handling.md）。
- *
- * <p>根拠: marine-conditions 要件 4.1、4.2、4.3、4.4、7.4、7.5
- */
+/// 観測地点を決め、期間に必要な年の気象庁の潮位表を保存結果か外部から得て解析する。
+///
+/// 観測地点の決め方（design「潮汐の決め方」）:
+///
+/// - 地点コードの指定があればそれを使う（`SPECIFIED`）。マスタにあれば名称・座標・距離を付け、なければ（マスタの読み出しの失敗を含む）地点記号だけで使う
+/// - 指定がなければ、上限距離の内の最寄りの地点（`NEAREST`）。なければ地点なし（`NO_STATION_NEARBY`）。マスタを読めなければ地点なし（
+///   `UPSTREAM_ERROR`）
+///
+/// 年ごと（期間が年をまたげば 2 年分）に、次の順で潮位表を得る。
+///
+/// 1. 保存した本文があれば、取得せずにそれを使う（地点・年ごとに 1 回だけ取得する）。読めない本文は保存結果なしとして扱う
+/// 1. 掲載なしの記録が記録期間（既定 24 時間）の内なら取得しない（[SourceProblem#NOT_PUBLISHED]）
+/// 1. 失敗の直後で控える期間の内なら取得しない（[SourceProblem#BACKING_OFF]）
+/// 1. 外部から取得する。解析できた本文は保存して使う。404 は掲載なしとして記録する。その他の失敗と形式の誤り（[SourceProblem#MALFORMED_RESPONSE]）は失敗時刻を記録する
+///
+/// 期間ちょうどで期間切れとする。要求の中ではリトライしない。キャッシュと観測地点マスタの読み書きの失敗は出力 port が「なし」「何もしない」に変える（error-handling.md）。
+///
+/// 根拠: marine-conditions 要件 4.1、4.2、4.3、4.4、7.4、7.5
 public final class TideTableSource {
 
     private static final Logger log = LoggerFactory.getLogger(TideTableSource.class);
@@ -57,13 +51,11 @@ public final class TideTableSource {
     private final ConditionsSettings settings;
     private final Clock clock;
 
-    /**
-     * @param fetcher 潮位表の取得
-     * @param cache 潮位表の保存
-     * @param stations 観測地点マスタ
-     * @param settings 掲載なしの記録期間・控える期間・上限距離
-     * @param clock 現在時刻
-     */
+    /// @param fetcher 潮位表の取得
+    /// @param cache 潮位表の保存
+    /// @param stations 観測地点マスタ
+    /// @param settings 掲載なしの記録期間・控える期間・上限距離
+    /// @param clock 現在時刻
     public TideTableSource(
             TideTableFetcher fetcher,
             TideTableCache cache,
@@ -77,16 +69,14 @@ public final class TideTableSource {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
-    /**
-     * 観測地点と、期間に必要な年の潮位表を返す。
-     *
-     * @param location 要求の座標（最寄りの地点の選択と距離の起点）
-     * @param stationCode 指定の地点コード。なければ null（検証済みであること）
-     * @param startDate 要求の期間の初日（含む）
-     * @param endDate 要求の期間の最終日（含む）
-     * @return 地点の情報、選ばれ方、得られた年の潮位表、得られなかった理由（最初の年のもの）、取得時刻（最も古いもの）
-     * @throws IllegalArgumentException 初日が最終日より後のとき
-     */
+    /// 観測地点と、期間に必要な年の潮位表を返す。
+    ///
+    /// @param location 要求の座標（最寄りの地点の選択と距離の起点）
+    /// @param stationCode 指定の地点コード。なければ null（検証済みであること）
+    /// @param startDate 要求の期間の初日（含む）
+    /// @param endDate 要求の期間の最終日（含む）
+    /// @return 地点の情報、選ばれ方、得られた年の潮位表、得られなかった理由（最初の年のもの）、取得時刻（最も古いもの）
+    /// @throws IllegalArgumentException 初日が最終日より後のとき
     public TideTableResult get(
             Coordinates location, @Nullable String stationCode, LocalDate startDate, LocalDate endDate) {
         Objects.requireNonNull(location, "location must not be null");
@@ -143,7 +133,7 @@ public final class TideTableSource {
         return new TideTableResult(null, StationSelection.NONE, List.of(), problem, null);
     }
 
-    /** 1 地点・1 年分の潮位表の結果。 */
+    /// 1 地点・1 年分の潮位表の結果。
     private sealed interface YearResult {
 
         record Table(TideTableYear year, ZonedDateTime fetchedAt) implements YearResult {}
@@ -195,7 +185,7 @@ public final class TideTableSource {
         };
     }
 
-    /** 解析する。形式の誤り（別の年の潮位表を含む）なら WARN を出して空。 */
+    /// 解析する。形式の誤り（別の年の潮位表を含む）なら WARN を出して空。
     private static Optional<TideTableYear> parse(String text, String stationCode, int year, String via) {
         try {
             TideTableYear parsed = TideTableParser.parse(text, stationCode);

@@ -7,7 +7,7 @@ import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.assertions.PlaywrightAssertions;
 import org.junit.jupiter.api.Test;
 
-/** 釣り場の登録・一覧の画面を、ブラウザで操作して確かめる（ADR-0017、design.md「テスト戦略」の「E2E テスト」）。 */
+/// 釣り場の登録・一覧の画面を、ブラウザで操作して確かめる（ADR-0017、design.md「テスト戦略」の「E2E テスト」）。
 class SpotRegistryE2ETest extends E2ETestBase {
 
     private static final String OSM_ATTRIBUTION = "© OpenStreetMap contributors";

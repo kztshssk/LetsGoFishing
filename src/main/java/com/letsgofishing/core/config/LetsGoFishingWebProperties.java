@@ -6,11 +6,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-/**
- * 画面の共通の設定（{@code letsgofishing.web.*}）。
- *
- * @param homePath トップページ（{@code /}）の遷移先。アプリ内のパスに限る（{@code //} で始まる別のホストへの遷移は認めない）
- */
+/// 画面の共通の設定（`letsgofishing.web.*`）。
+///
+/// @param homePath トップページ（`/`）の遷移先。アプリ内のパスに限る（`//` で始まる別のホストへの遷移は認めない）
 @Validated
 @ConfigurationProperties("letsgofishing.web")
 public record LetsGoFishingWebProperties(

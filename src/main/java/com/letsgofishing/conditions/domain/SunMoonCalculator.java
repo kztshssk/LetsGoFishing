@@ -10,16 +10,12 @@ import org.jspecify.annotations.Nullable;
 import org.shredzone.commons.suncalc.MoonPhase;
 import org.shredzone.commons.suncalc.SunTimes;
 
-/**
- * 日の出・日の入りと月齢を、外部ソースに依存せずに求める。計算は commons-suncalc で行う。
- *
- * <ul>
- *   <li>日の出・日の入りは、その日の 0 時（Asia/Tokyo）から 24 時間の範囲で探す。見つからなければ値なし
- *   <li>月齢は、その日の正午（Asia/Tokyo）の直前の朔からの経過日数
- * </ul>
- *
- * <p>根拠: marine-conditions 要件 6.1、6.2、6.4、6.5
- */
+/// 日の出・日の入りと月齢を、外部ソースに依存せずに求める。計算は commons-suncalc で行う。
+///
+/// - 日の出・日の入りは、その日の 0 時（Asia/Tokyo）から 24 時間の範囲で探す。見つからなければ値なし
+/// - 月齢は、その日の正午（Asia/Tokyo）の直前の朔からの経過日数
+///
+/// 根拠: marine-conditions 要件 6.1、6.2、6.4、6.5
 public final class SunMoonCalculator {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
@@ -33,16 +29,14 @@ public final class SunMoonCalculator {
 
     private SunMoonCalculator() {}
 
-    /**
-     * その日の日の出と日の入り。
-     *
-     * @param sunrise 日の出（Asia/Tokyo）。その日に日の出がなければ値なし
-     * @param sunset 日の入り（Asia/Tokyo）。その日に日の入りがなければ値なし
-     */
+    /// その日の日の出と日の入り。
+    ///
+    /// @param sunrise 日の出（Asia/Tokyo）。その日に日の出がなければ値なし
+    /// @param sunset 日の入り（Asia/Tokyo）。その日に日の入りがなければ値なし
     public record SunriseSunset(
             @Nullable ZonedDateTime sunrise, @Nullable ZonedDateTime sunset) {}
 
-    /** 指定座標・日付の日の出と日の入りを求める。 */
+    /// 指定座標・日付の日の出と日の入りを求める。
     public static SunriseSunset sunTimes(Coordinates coordinates, LocalDate date) {
         SunTimes times = SunTimes.compute()
                 .on(date.atStartOfDay(TOKYO))
@@ -52,7 +46,7 @@ public final class SunMoonCalculator {
         return new SunriseSunset(inTokyo(times.getRise()), inTokyo(times.getSet()));
     }
 
-    /** その日の正午（Asia/Tokyo）の月齢（直前の朔からの経過日数）を求める。 */
+    /// その日の正午（Asia/Tokyo）の月齢（直前の朔からの経過日数）を求める。
     public static double moonAgeDays(LocalDate date) {
         ZonedDateTime noon = date.atTime(LocalTime.NOON).atZone(TOKYO);
         ZonedDateTime newMoon = nextNewMoon(noon.minusDays(SEARCH_DAYS_BACK));

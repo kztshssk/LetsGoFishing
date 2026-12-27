@@ -3,11 +3,9 @@ package com.letsgofishing.core.web;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * 各モジュールが登録した {@link NavigationItem} を並び順に集めたもの。共通レイアウトが {@code ${@navigationRegistry.items()}} で参照する。
- *
- * <p>core は機能モジュールに依存できないので、機能モジュールの画面へのリンクはここに Bean として集める。
- */
+/// 各モジュールが登録した [NavigationItem] を並び順に集めたもの。共通レイアウトが `${@navigationRegistry.items()}` で参照する。
+///
+/// core は機能モジュールに依存できないので、機能モジュールの画面へのリンクはここに Bean として集める。
 public final class NavigationRegistry {
 
     private final List<NavigationItem> items;
@@ -19,7 +17,7 @@ public final class NavigationRegistry {
                 .toList();
     }
 
-    /** 並び順の昇順の、変更できない一覧。 */
+    /// 並び順の昇順の、変更できない一覧。
     public List<NavigationItem> items() {
         return items;
     }

@@ -10,14 +10,13 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * {@code forecast_cache} テーブルの Spring Data のリポジトリ。アダプタの外では使わない。
- *
- * <p>書き込みは PostgreSQL の upsert（{@code INSERT ... ON CONFLICT DO UPDATE}）で 1 文にする。保存結果の列と失敗の記録の列をそれぞれ独立して上書きし、片方の書き込みで他方を消さない。同じキーを同時に書いても主キーの違反にならず、後勝ちになる。
- */
+/// `forecast_cache` テーブルの Spring Data のリポジトリ。アダプタの外では使わない。
+///
+/// 書き込みは PostgreSQL の upsert（`INSERT ... ON CONFLICT DO UPDATE`）で 1 文にする。保存結果の列と失敗の記録の列をそれぞれ独立して上書きし、片方の書き込みで他方を消さない。
+/// 同じキーを同時に書いても主キーの違反にならず、後勝ちになる。
 interface ForecastCacheJpaRepository extends JpaRepository<ForecastCacheJpaEntity, ForecastCacheJpaEntity.Key> {
 
-    /** 保存結果（初日、取得時刻、系列の JSON）だけを上書きする。失敗の記録の列は変えない。 */
+    /// 保存結果（初日、取得時刻、系列の JSON）だけを上書きする。失敗の記録の列は変えない。
     @Modifying
     @Transactional
     @Query(value = """
@@ -34,7 +33,7 @@ interface ForecastCacheJpaRepository extends JpaRepository<ForecastCacheJpaEntit
             @Param("fetchedAt") Instant fetchedAt,
             @Param("payload") String payload);
 
-    /** 失敗の記録（失敗の時刻、次に問い合わせてよい時刻）だけを上書きする。保存結果の列は変えない。 */
+    /// 失敗の記録（失敗の時刻、次に問い合わせてよい時刻）だけを上書きする。保存結果の列は変えない。
     @Modifying
     @Transactional
     @Query(value = """

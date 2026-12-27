@@ -18,11 +18,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * 人が読む用語集の文書（{@code docs/glossary/*.md}）が、正本の YAML から生成した内容と一致することを確かめる（ubiquitous-language 要件 2.3、2.4）。
- *
- * <p>ずれていれば、{@code ./gradlew generateGlossaryDocs} の実行を案内して失敗する。このテストはファイルを書き換えない。
- */
+/// 人が読む用語集の文書（`docs/glossary/*.md`）が、正本の YAML から生成した内容と一致することを確かめる（ubiquitous-language 要件 2.3、2.4）。
+///
+/// ずれていれば、`./gradlew generateGlossaryDocs` の実行を案内して失敗する。このテストはファイルを書き換えない。
 class GlossaryDocumentsUpToDateTest {
 
     @Test
@@ -32,7 +30,7 @@ class GlossaryDocumentsUpToDateTest {
         assertUpToDate(GlossaryLoader.GLOSSARY_DIR, expected);
     }
 
-    /** ずれが 1 つでもあれば、すべてのずれと、生成のタスクの実行の案内を示す {@link AssertionError} を投げる。 */
+    /// ずれが 1 つでもあれば、すべてのずれと、生成のタスクの実行の案内を示す [AssertionError] を投げる。
     static void assertUpToDate(Path dir, Map<String, String> expected) {
         List<String> differences = differences(dir, expected);
         if (!differences.isEmpty()) {
@@ -42,10 +40,8 @@ class GlossaryDocumentsUpToDateTest {
         }
     }
 
-    /**
-     * 生成するはずの文書（ファイル名と内容）と、ディレクトリにある Markdown を比べ、ずれを並べる。改行は {@code \r\n} を {@code \n} にそろえて比べる
-     * （checkout の設定で改行が変わっても誤検出しない）。正本に対応しない Markdown が残っていることもずれとする。
-     */
+    /// 生成するはずの文書（ファイル名と内容）と、ディレクトリにある Markdown を比べ、ずれを並べる。改行は `\r\n` を `\n` にそろえて比べる
+    /// （checkout の設定で改行が変わっても誤検出しない）。正本に対応しない Markdown が残っていることもずれとする。
     static List<String> differences(Path dir, Map<String, String> expected) {
         List<String> differences = new ArrayList<>();
         for (Map.Entry<String, String> document : new TreeMap<>(expected).entrySet()) {
@@ -111,7 +107,7 @@ class GlossaryDocumentsUpToDateTest {
         }
     }
 
-    /** ずれの判定そのものを、一時ディレクトリで確かめる。 */
+    /// ずれの判定そのものを、一時ディレクトリで確かめる。
     @Nested
     class ずれの判定 {
 

@@ -71,7 +71,7 @@ class TidePhaseTableTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
-    /** 文書の「潮回り」の節にある表（| 月齢（切り捨て） | 潮回り |）を読む。 */
+    /// 文書の「潮回り」の節にある表（| 月齢（切り捨て） | 潮回り |）を読む。
     private static Map<Integer, TidePhase> documentedTable() throws IOException {
         List<String> lines = Files.readAllLines(DOCUMENT, StandardCharsets.UTF_8);
         int start = lines.indexOf(lines.stream()

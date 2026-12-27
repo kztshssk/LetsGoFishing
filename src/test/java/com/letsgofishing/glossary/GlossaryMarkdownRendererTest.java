@@ -22,11 +22,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * 用語集の Markdown の生成（{@link GlossaryMarkdownRenderer}）を、小さなモデルで確かめる。
- *
- * <p>根拠: ubiquitous-language 要件 1.7、1.9、2.1、2.4
- */
+/// 用語集の Markdown の生成（[GlossaryMarkdownRenderer]）を、小さなモデルで確かめる。
+///
+/// 根拠: ubiquitous-language 要件 1.7、1.9、2.1、2.4
 class GlossaryMarkdownRendererTest {
 
     private static final GlossaryFile CONDITIONS = new GlossaryFile(

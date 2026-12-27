@@ -19,17 +19,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
-/**
- * 外部 API への 1 回の GET。成功も失敗も値（{@link FetchResult}）で返し、ログをここで 1 回だけ出す（error-handling.md「ログ」）。
- *
- * <ul>
- *   <li>成功: INFO（ソース名、件数、かかった時間、座標と期間）
- *   <li>想定内のステータス（潮位表の 404 = 掲載なし）: INFO（ソース名、HTTP ステータス、かかった時間、対象）。本文は読まない
- *   <li>失敗: WARN（ソース名、理由、HTTP ステータス、かかった時間、座標と期間）。応答の本文は出さない
- * </ul>
- *
- * <p>リトライはしない（ADR-0009）。想定外の例外（バグ）は捕まえずにそのまま上げる。3 つの外部 API のクライアントで共有する。
- */
+/// 外部 API への 1 回の GET。成功も失敗も値（[FetchResult]）で返し、ログをここで 1 回だけ出す（error-handling.md「ログ」）。
+///
+/// - 成功: INFO（ソース名、件数、かかった時間、座標と期間）
+/// - 想定内のステータス（潮位表の 404 = 掲載なし）: INFO（ソース名、HTTP ステータス、かかった時間、対象）。本文は読まない
+/// - 失敗: WARN（ソース名、理由、HTTP ステータス、かかった時間、座標と期間）。応答の本文は出さない
+///
+/// リトライはしない（ADR-0009）。想定外の例外（バグ）は捕まえずにそのまま上げる。3 つの外部 API のクライアントで共有する。
 final class ExternalCall {
 
     private static final Logger log = LoggerFactory.getLogger(ExternalCall.class);
@@ -39,12 +35,10 @@ final class ExternalCall {
     private final Duration timeout;
     private final Clock clock;
 
-    /**
-     * @param restClient 時間切れを付けた RestClient（{@code ConditionsConfig}）
-     * @param source ログに出すソース名
-     * @param timeout 設定の時間切れ（本文の途中での打ち切りの判定に使う）
-     * @param clock 取得時刻と {@code Retry-After} の基準
-     */
+    /// @param restClient 時間切れを付けた RestClient（`ConditionsConfig`）
+    /// @param source ログに出すソース名
+    /// @param timeout 設定の時間切れ（本文の途中での打ち切りの判定に使う）
+    /// @param clock 取得時刻と `Retry-After` の基準
     ExternalCall(RestClient restClient, String source, Duration timeout, Clock clock) {
         this.restClient = Objects.requireNonNull(restClient, "restClient must not be null");
         this.source = Objects.requireNonNull(source, "source must not be null");
@@ -52,33 +46,29 @@ final class ExternalCall {
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
-    /**
-     * GET で取得し、応答の本文を値に変える。2xx 以外のステータスはすべて失敗にする。
-     *
-     * @param uri 要求の URI
-     * @param bodyType 本文を受ける型
-     * @param mapper 本文を値に変える。形式の誤りは {@link MalformedResponseException} で知らせる
-     * @param count 成功のログに出す件数
-     * @param target ログに出す対象（座標と期間など）
-     * @return 取得できた値、またはできなかった理由
-     */
+    /// GET で取得し、応答の本文を値に変える。2xx 以外のステータスはすべて失敗にする。
+    ///
+    /// @param uri 要求の URI
+    /// @param bodyType 本文を受ける型
+    /// @param mapper 本文を値に変える。形式の誤りは [MalformedResponseException] で知らせる
+    /// @param count 成功のログに出す件数
+    /// @param target ログに出す対象（座標と期間など）
+    /// @return 取得できた値、またはできなかった理由
     <B, T> FetchResult<T> get(
             URI uri, Class<B> bodyType, Function<B, T> mapper, ToIntFunction<T> count, String target) {
         return get(uri, bodyType, mapper, count, target, status -> null);
     }
 
-    /**
-     * GET で取得し、応答の本文を値に変える。2xx 以外でも想定内のステータス（潮位表の 404 = 掲載なしなど）は
-     * {@code expectedStatus} で値に変え、本文を読まずに INFO を 1 回出す。
-     *
-     * @param uri 要求の URI
-     * @param bodyType 本文を受ける型
-     * @param mapper 本文を値に変える。形式の誤りは {@link MalformedResponseException} で知らせる
-     * @param count 成功のログに出す件数
-     * @param target ログに出す対象（座標と期間など）
-     * @param expectedStatus 2xx 以外のステータスを値に変える。想定外のステータスなら null（失敗として分類する）
-     * @return 取得できた値（想定内のステータスの値を含む）、またはできなかった理由
-     */
+    /// GET で取得し、応答の本文を値に変える。2xx 以外でも想定内のステータス（潮位表の 404 = 掲載なしなど）は
+    /// `expectedStatus` で値に変え、本文を読まずに INFO を 1 回出す。
+    ///
+    /// @param uri 要求の URI
+    /// @param bodyType 本文を受ける型
+    /// @param mapper 本文を値に変える。形式の誤りは [MalformedResponseException] で知らせる
+    /// @param count 成功のログに出す件数
+    /// @param target ログに出す対象（座標と期間など）
+    /// @param expectedStatus 2xx 以外のステータスを値に変える。想定外のステータスなら null（失敗として分類する）
+    /// @return 取得できた値（想定内のステータスの値を含む）、またはできなかった理由
     <B, T> FetchResult<T> get(
             URI uri,
             Class<B> bodyType,
@@ -150,7 +140,7 @@ final class ExternalCall {
         return new FetchResult.Failed<>(problem, failure.retryAfter());
     }
 
-    /** 例外の種類だけを出す（ステータスの例外のメッセージには応答の本文が入りうるため）。形式の誤りは自前の説明を出す。 */
+    /// 例外の種類だけを出す（ステータスの例外のメッセージには応答の本文が入りうるため）。形式の誤りは自前の説明を出す。
     // 原因の連鎖が自分を指すかは同一性で判定する（Throwable は equals を同一性のまま使う）
     @SuppressWarnings("ReferenceEquality")
     private static String detail(Exception e) {
@@ -171,16 +161,16 @@ final class ExternalCall {
         return Duration.ofNanos(System.nanoTime() - start).toMillis();
     }
 
-    /** 応答の本文、想定内のステータスの値、またはステータスでの失敗のどれか 1 つ。 */
+    /// 応答の本文、想定内のステータスの値、またはステータスでの失敗のどれか 1 つ。
     private sealed interface Outcome<B, T> {
 
-        /** 2xx の応答の本文。本文が空なら null（呼び出し側で形式の誤りにする）。 */
+        /// 2xx の応答の本文。本文が空なら null（呼び出し側で形式の誤りにする）。
         record Body<B, T>(@Nullable B body) implements Outcome<B, T> {}
 
-        /** 想定内のステータス（潮位表の 404 = 掲載なしなど）を変えた値。 */
+        /// 想定内のステータス（潮位表の 404 = 掲載なしなど）を変えた値。
         record ExpectedStatus<B, T>(T value) implements Outcome<B, T> {}
 
-        /** 想定外のステータスでの失敗。 */
+        /// 想定外のステータスでの失敗。
         record StatusFailure<B, T>(Failure failure) implements Outcome<B, T> {}
     }
 }

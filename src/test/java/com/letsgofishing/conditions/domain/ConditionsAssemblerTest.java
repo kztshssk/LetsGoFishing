@@ -63,7 +63,7 @@ class ConditionsAssemblerTest {
         return new ConditionsQuery(LOCATION, start, end, null);
     }
 
-    /** 窓の初日 0 時から 4 日分の気象。値は時刻の通し番号から作る。skipped の時刻は系列に含めない。 */
+    /// 窓の初日 0 時から 4 日分の気象。値は時刻の通し番号から作る。skipped の時刻は系列に含めない。
     private static WeatherSeries weather(LocalDate windowStart, LocalDateTime... skipped) {
         List<LocalDateTime> skip = List.of(skipped);
         List<WeatherSeries.Hour> hours = new ArrayList<>();
@@ -76,7 +76,7 @@ class ConditionsAssemblerTest {
         return new WeatherSeries(hours);
     }
 
-    /** 窓の初日 0 時から 4 日分の海洋予報。海面高度は seaLevelM(通し番号)。 */
+    /// 窓の初日 0 時から 4 日分の海洋予報。海面高度は seaLevelM(通し番号)。
     private static MarineSeries marine(
             Coordinates gridPoint, LocalDate windowStart, IntFunction<@Nullable Double> seaLevelM) {
         List<MarineSeries.Hour> hours = new ArrayList<>();
@@ -87,7 +87,7 @@ class ConditionsAssemblerTest {
         return new MarineSeries(gridPoint, hours);
     }
 
-    /** 半日周潮の形の海面高度（m）。peakHour の時刻に極大 0.5 m。 */
+    /// 半日周潮の形の海面高度（m）。peakHour の時刻に極大 0.5 m。
     private static IntFunction<@Nullable Double> tideWave(int peakHour) {
         return i -> 0.5 * Math.cos(2 * Math.PI * (i - peakHour) / 12.42);
     }
@@ -96,7 +96,7 @@ class ConditionsAssemblerTest {
         return marine(new Coordinates(34.90, 139.83), TODAY, seaLevelM);
     }
 
-    /** 潮位表の 1 日分。毎時潮位は TABLE_TIDE_BASE_CM ＋ 時、満潮 2 回・干潮 2 回。 */
+    /// 潮位表の 1 日分。毎時潮位は TABLE_TIDE_BASE_CM ＋ 時、満潮 2 回・干潮 2 回。
     private static TideTableYear.Day tableDay(LocalDate date) {
         List<@Nullable Integer> tideCm = new ArrayList<>();
         for (int hour = 0; hour < 24; hour++) {

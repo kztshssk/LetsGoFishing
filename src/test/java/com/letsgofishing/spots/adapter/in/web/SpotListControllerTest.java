@@ -29,11 +29,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-/**
- * 釣り場の一覧画面と、比較対象の切り替え・削除の検査。地図の描画（Leaflet）は E2E テストで確かめる。
- *
- * <p>根拠: spot-registry 要件 4.1、4.4、4.5、4.6、5.4、6.1〜6.4
- */
+/// 釣り場の一覧画面と、比較対象の切り替え・削除の検査。地図の描画（Leaflet）は E2E テストで確かめる。
+///
+/// 根拠: spot-registry 要件 4.1、4.4、4.5、4.6、5.4、6.1〜6.4
 @WebMvcTest(SpotListController.class)
 @Import(CoreConfig.class)
 class SpotListControllerTest {

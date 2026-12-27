@@ -13,20 +13,18 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.validation.annotation.Validated;
 
-/**
- * 条件データの設定（{@code letsgofishing.conditions.*}）。誤りがあれば起動を失敗させる（error-handling.md「設定の誤りは起動時に止める」）。
- *
- * @param forecastTtl 気象・波の予報の保存期間。1 時間以上 3 時間以下（marine-conditions 要件 7.2）
- * @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間。保存期間より長い（marine-conditions 要件 7.6）
- * @param failureBackoff 取得に失敗した後、同じソースに問い合わせを控える期間
- * @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（marine-conditions 要件 7.5）
- * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、marine-conditions 要件 3.3）
- * @param stationMaxDistanceKm 最寄りの潮位観測地点として選ぶ上限の距離（km、marine-conditions 要件 4.3）
- * @param httpTimeout 外部 API の接続と読み取りの時間切れ（marine-conditions 要件 8.3）
- * @param weatherBaseUrl Open-Meteo の気象予報の接続先。テストでは差し替える（marine-conditions 要件 10.4）
- * @param marineBaseUrl Open-Meteo の海洋予報の接続先（marine-conditions 要件 10.4）
- * @param jmaBaseUrl 気象庁の潮位表の接続先（marine-conditions 要件 10.4）
- */
+/// 条件データの設定（`letsgofishing.conditions.*`）。誤りがあれば起動を失敗させる（error-handling.md「設定の誤りは起動時に止める」）。
+///
+/// @param forecastTtl 気象・波の予報の保存期間。1 時間以上 3 時間以下（marine-conditions 要件 7.2）
+/// @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間。保存期間より長い（marine-conditions 要件 7.6）
+/// @param failureBackoff 取得に失敗した後、同じソースに問い合わせを控える期間
+/// @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（marine-conditions 要件 7.5）
+/// @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、marine-conditions 要件 3.3）
+/// @param stationMaxDistanceKm 最寄りの潮位観測地点として選ぶ上限の距離（km、marine-conditions 要件 4.3）
+/// @param httpTimeout 外部 API の接続と読み取りの時間切れ（marine-conditions 要件 8.3）
+/// @param weatherBaseUrl Open-Meteo の気象予報の接続先。テストでは差し替える（marine-conditions 要件 10.4）
+/// @param marineBaseUrl Open-Meteo の海洋予報の接続先（marine-conditions 要件 10.4）
+/// @param jmaBaseUrl 気象庁の潮位表の接続先（marine-conditions 要件 10.4）
 @Validated
 @ConfigurationProperties("letsgofishing.conditions")
 public record ConditionsProperties(
@@ -60,16 +58,16 @@ public record ConditionsProperties(
     // 予報を保存しておく期間の上限（marine-conditions 要件 7.2）
     private static final int FORECAST_TTL_UPPER_BOUND_HOURS = 3;
 
-    /** 接続先は http か https の絶対 URL に限る。 */
+    /// 接続先は http か https の絶対 URL に限る。
     private static final String HTTP_URL = "https?://.+";
 
-    /** 許容期間は保存期間より長い（同じか短いと、古い予報を使う余地がない）。どちらかが未設定なら、その項目の検証に任せる。 */
+    /// 許容期間は保存期間より長い（同じか短いと、古い予報を使う余地がない）。どちらかが未設定なら、その項目の検証に任せる。
     @AssertTrue(message = "stale-allowance must be longer than forecast-ttl")
     public boolean isStaleAllowanceLongerThanForecastTtl() {
         return forecastTtl == null || staleAllowance == null || staleAllowance.compareTo(forecastTtl) > 0;
     }
 
-    /** ユースケースに渡す素の Java の設定値に変える。時間切れと接続先はアダプタの組み立てだけで使うので含めない。 */
+    /// ユースケースに渡す素の Java の設定値に変える。時間切れと接続先はアダプタの組み立てだけで使うので含めない。
     public ConditionsSettings toSettings() {
         return new ConditionsSettings(
                 forecastTtl,

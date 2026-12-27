@@ -11,17 +11,13 @@ import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
-/**
- * テスト用の、メモリ上の {@link ForecastCache}。
- *
- * <ul>
- *   <li>種類と保存のキーごとに 1 件を持つ（{@code forecast_cache} の主キーと同じ）
- *   <li>保存は保存結果だけを上書きし、失敗の記録はそのまま残す。失敗の記録は失敗の記録だけを上書きし、保存結果はそのまま残す
- *   <li>{@link #failing()} で DB の失敗を真似る。port の約束どおり、読み出しは なし、書き込みは何もしない
- *   <li>書き込みの回数を {@link #writes()} で数える
- *   <li>気象と海洋を並行に取得するテストで共有するので、読み書きを同期する
- * </ul>
- */
+/// テスト用の、メモリ上の [ForecastCache]。
+///
+/// - 種類と保存のキーごとに 1 件を持つ（`forecast_cache` の主キーと同じ）
+/// - 保存は保存結果だけを上書きし、失敗の記録はそのまま残す。失敗の記録は失敗の記録だけを上書きし、保存結果はそのまま残す
+/// - [#failing()] で DB の失敗を真似る。port の約束どおり、読み出しは なし、書き込みは何もしない
+/// - 書き込みの回数を [#writes()] で数える
+/// - 気象と海洋を並行に取得するテストで共有するので、読み書きを同期する
 final class InMemoryForecastCache implements ForecastCache {
 
     private record RowKey(ForecastKind kind, ForecastKey key) {}
@@ -30,13 +26,13 @@ final class InMemoryForecastCache implements ForecastCache {
     private boolean failing;
     private int writes;
 
-    /** 以降の読み書きを DB の失敗として扱う。 */
+    /// 以降の読み書きを DB の失敗として扱う。
     synchronized InMemoryForecastCache failing() {
         this.failing = true;
         return this;
     }
 
-    /** 失敗した書き込みを除く、書き込みの回数。 */
+    /// 失敗した書き込みを除く、書き込みの回数。
     synchronized int writes() {
         return writes;
     }

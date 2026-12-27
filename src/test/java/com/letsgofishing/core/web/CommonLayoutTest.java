@@ -17,13 +17,11 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 
-/**
- * 共通レイアウト、ナビゲーション、出典、トップページの検査。
- *
- * <p>後続の機能の画面に見立てた、テスト用の画面（{@code templates/test/*.html}）を共通レイアウトで描いて確かめる。DB は使わない。
- *
- * <p>根拠: spot-registry 要件 8.1、8.2、8.7、8.8、8.10
- */
+/// 共通レイアウト、ナビゲーション、出典、トップページの検査。
+///
+/// 後続の機能の画面に見立てた、テスト用の画面（`templates/test/*.html`）を共通レイアウトで描いて確かめる。DB は使わない。
+///
+/// 根拠: spot-registry 要件 8.1、8.2、8.7、8.8、8.10
 @WebMvcTest(controllers = HomeController.class)
 @Import({CoreConfig.class, CommonLayoutTest.TestPages.class, CommonLayoutTest.TestNavigation.class})
 class CommonLayoutTest {
@@ -164,7 +162,7 @@ class CommonLayoutTest {
         return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 
-    /** 後続の機能のモジュールに見立てて、ナビゲーションの項目を並び順とは逆の順で登録する。 */
+    /// 後続の機能のモジュールに見立てて、ナビゲーションの項目を並び順とは逆の順で登録する。
     @TestConfiguration(proxyBeanMethods = false)
     static class TestNavigation {
 
@@ -179,7 +177,7 @@ class CommonLayoutTest {
         }
     }
 
-    /** 共通レイアウトを使うテスト用の画面。 */
+    /// 共通レイアウトを使うテスト用の画面。
     @Controller
     static class TestPages {
 

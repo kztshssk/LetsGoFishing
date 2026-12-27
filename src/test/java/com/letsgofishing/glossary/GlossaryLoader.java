@@ -35,18 +35,14 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
-/**
- * 用語集の正本（{@code <dir>/*.yaml}）を読み、スキーマ（{@code <dir>/schema.json}）で検査してから、モデル（{@link Glossary}）にする（ubiquitous-language 要件 1.2、1.4、2.2）。
- *
- * <ul>
- *   <li>YAML は jackson-dataformat-yaml（内部は snakeyaml-engine）で YAML 1.2 として読む。{@code NO}・{@code ON} は真偽値にならず文字列のまま
- *   <li>重複したキーは {@link StreamReadFeature#STRICT_DUPLICATE_DETECTION} で誤りにする（後の値で黙って上書きしない）
- *   <li>誤りは最初の 1 件で止めず、すべてのファイルの誤りを、ファイル名・用語の日本語・項目を並べた 1 つの {@link AssertionError} にまとめる
- * </ul>
- */
+/// 用語集の正本（`<dir>/*.yaml`）を読み、スキーマ（`<dir>/schema.json`）で検査してから、モデル（[Glossary]）にする（ubiquitous-language 要件 1.2、1.4、2.2）。
+///
+/// - YAML は jackson-dataformat-yaml（内部は snakeyaml-engine）で YAML 1.2 として読む。`NO`・`ON` は真偽値にならず文字列のまま
+/// - 重複したキーは [StreamReadFeature#STRICT_DUPLICATE_DETECTION] で誤りにする（後の値で黙って上書きしない）
+/// - 誤りは最初の 1 件で止めず、すべてのファイルの誤りを、ファイル名・用語の日本語・項目を並べた 1 つの [AssertionError] にまとめる
 final class GlossaryLoader {
 
-    /** 用語集の正本と生成した文書を置くディレクトリ。テストの作業ディレクトリ（プロジェクトの直下）からの相対パス。 */
+    /// 用語集の正本と生成した文書を置くディレクトリ。テストの作業ディレクトリ（プロジェクトの直下）からの相対パス。
     static final Path GLOSSARY_DIR = Path.of("docs/glossary");
 
     static final String SCHEMA_FILE = "schema.json";
@@ -57,7 +53,7 @@ final class GlossaryLoader {
 
     private GlossaryLoader() {}
 
-    /** ディレクトリの YAML をファイル名の順にすべて読む。誤りが 1 つでもあれば、すべての誤りを示す {@link AssertionError} を投げる。 */
+    /// ディレクトリの YAML をファイル名の順にすべて読む。誤りが 1 つでもあれば、すべての誤りを示す [AssertionError] を投げる。
     static List<GlossaryFile> loadAll(Path dir) {
         Schema schema = loadSchema(dir.resolve(SCHEMA_FILE));
         List<String> errors = new ArrayList<>();
@@ -129,10 +125,8 @@ final class GlossaryLoader {
         return file;
     }
 
-    /**
-     * スキーマの誤りを「ファイル名 用語「日本語」の 項目: 内容（値）」の形にする。誤りの位置（JSON Pointer の {@code /terms/{i}/...}）を用語の
-     * {@code ja} に読み替える。
-     */
+    /// スキーマの誤りを「ファイル名 用語「日本語」の 項目: 内容（値）」の形にする。誤りの位置（JSON Pointer の `/terms/{i}/...`）を用語の
+    /// `ja` に読み替える。
     private static String describe(String fileName, JsonNode root, Error error) {
         NodePath location = error.getInstanceLocation();
         List<Object> elements = new ArrayList<>();

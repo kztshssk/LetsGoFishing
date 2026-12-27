@@ -18,11 +18,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/**
- * 一覧の地図、比較対象の切り替え、削除の流れを、ブラウザで操作して確かめる（design.md「テスト戦略」の「E2E テスト」の一覧の地図、比較対象の切り替えと削除）。
- *
- * <p>互いに離れた3つの釣り場（北海道・関東・九州）を入れておき、全マーカーが収まる範囲の表示を意味のあるものにする。
- */
+/// 一覧の地図、比較対象の切り替え、削除の流れを、ブラウザで操作して確かめる（design.md「テスト戦略」の「E2E テスト」の一覧の地図、比較対象の切り替えと削除）。
+///
+/// 互いに離れた3つの釣り場（北海道・関東・九州）を入れておき、全マーカーが収まる範囲の表示を意味のあるものにする。
 class SpotListE2ETest extends E2ETestBase {
 
     private static final String HOKKAIDO = "E2E の堤防 北海道";
@@ -181,7 +179,7 @@ class SpotListE2ETest extends E2ETestBase {
         assertThat(blockedRequests()).isEmpty();
     }
 
-    /** 一覧を開き、地図にマーカーが置かれるのを待つ。 */
+    /// 一覧を開き、地図にマーカーが置かれるのを待つ。
     private Locator openList(int expectedMarkers) {
         open("/spots");
         Locator map = page.locator("#spot-list-map[data-map-ready=\"true\"]");
