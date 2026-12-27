@@ -290,6 +290,54 @@
 ### リスク
 - 既存の運用者の設定が、更新後に起動しなくなることがある（日中が短い設定）。それが要件 9.6 の目的なので、`docs/operations/comparison-settings.md` に検証と直し方を書いて対処する
 
+## 改訂の設計（2026-12-27、風速の危険度・体感温度・複数の方位、/kiro-spec-design）
+
+### 概要
+- 種類: 既存の spec の拡張（軽い調査）。新しいライブラリ・外部の接続・DB の変更はない。設定キーは `scoring.wind-speed` を `scoring.wind-danger` に置き換え、`scoring.wind-direction` に 2 つ足す
+- 参照したスキルと指針: kiro-spec-design の `design-discovery-light.md`（拡張点と既存の型）、`design-synthesis.md`、`design-review-gate.md`、`design-principles.md`（設計に意味のある値を書かず意図を書く）
+- 入力: requirements.md の改訂（2026-12-27）、brief.md「追加の検討」（2026-12-25 discovery）、要件の段階で利用者が決めた 4 点（危険度で風速の採点を置き換える、最大瞬間風速は段階ごとのしきい値で高いほうを採る、強い追い風は風速で判定する、採用の順は点数・関係・値）
+
+### 調査
+- 上流はどちらも提供済み: conditions の `HourlyConditions#temperatureC`（marine-conditions の改訂、地上 2 m の気温）、spots の `SpotView#seawardBearingsDeg`（1〜4 つ、値の小さい順、重複なし）。comparison は `SpotSourceAdapter` で移行用の `seawardBearingDeg()` を呼んでいる唯一の箇所（`SpotSourceAdapter.java:37`）
+- 風向の関係は `ComparisonAssembler`（セルの表示）と `ReferenceScorer`（採点）が別々に `WindRelationRule.judge` を呼んでいる。方位が 1 つなら同じ結果だが、複数の方位では「どの方位を採るか」を 2 か所で決めると食い違いうる
+- `Judgement.WindDirection` は `belowMinWindSpeed` の真偽値を持つ。強い追い風を真偽値で足すと、同時に起こらない 2 つの真偽値が並ぶ（#75 で取得状態などから同じ形を取り除いた）
+- 改訂前の風速のしきい値（3・5・7・10 m/s 未満の 5 段）は、brief の危険度の 5 段階と段の数が同じ。点数をそのまま段階に当てられる
+- Spring Boot の `@ConfigurationProperties` は既定で未知のキーを無視する（`ignoreUnknownFields`）。運用者の設定に `wind-speed` が残っても起動は止まらない
+
+### 判断: 採用した方位は `WindSideSelector` 1 か所で決め、表示と採点の両方が使う
+- 選択肢: (A) `ReferenceScorer` が採用し、`ComparisonAssembler` は根拠から関係を読む、(B) 新しい部品 `WindSideSelector` を両方から呼ぶ、(C) `WindRelationRule` に複数の方位の判定を足す
+- 採用: B。A は風速が欠けて風向だけあるとき、風向の項目がデータなしになり関係が得られない（3.2 は関係を表示する）。C は 1 つの方位との関係（角度の規則）と、点数を比べて選ぶ規則（重み・強い追い風・同点の順）という変更理由の違うものを 1 つにする
+- 風速が欠けたときは全方位を 0 点として同じ順で選ぶ。点数がないので、関係の順（追い風・横風・向かい風）と値の順だけで決まる
+
+### 判断: 危険度は `ThresholdScale` を使わず `WindDangerScale` を作る
+- `ThresholdScale` は「値 → 点数」だけで、段階そのものを返さない。危険度は段階名を表示し（12.6、12.7）、2 つ目のしきい値（最大瞬間風速）を持つ
+- 一般化: 段階は列挙 `WindDangerLevel`（宣言の順が低い順）にし、しきい値・点数は段階をキーにする。段階の数を増やすのは列挙と設定の `record` を変えるときだけで、判定の処理は変えない
+- しきい値は「その段階に入る下限」（以上）で持つ。brief の表が「4〜5 m/s は釣行の目安上限」のように下限で段階を決めているため。境目ちょうどは上の段階（`ThresholdScale` の「ちょうどは次の段」と同じ向き）
+
+### 判断: 既定値
+- 風速の下限 4・6・8・10 m/s: brief の表（0〜3・4〜5・6〜7・8〜9・10 以上）。予報の風速は小数なので「4 以上」で切る（3.9 は安全・快適）。改訂前（3・5・7・10 未満）から境目が 1 m/s ずつ上がる。採点の結果が変わることは要件 5.2 の改訂の意図どおり
+- 最大瞬間風速の下限 6・8・10・15 m/s: brief の例（平均 6・最大瞬間 10 → 要警戒・撤収検討）を満たし、最大瞬間風速が平均の 1.5〜2 倍近くになる（brief）ことから、平均が段階の下限にあるだけで常に引き上がらないよう、各段階の風速の下限より大きくした。「極めて危険・即中止」は突風だけで即中止にする強さとして 15 にした
+- 点数 15・5・−5・−20・−35: 改訂前の風速の 5 段の点数をそのまま当てた（スコアの水準を大きく変えない）
+- 強い追い風 8 m/s・−10: brief の「要警戒・撤収検討」（落水の危険が高まる）の下限にそろえた。6〜7 m/s の追い風は投げやすさの利点があり、減点に切り替えるのは落水の危険からにする。点数は向かい風の既定と同じ大きさ
+- いずれも運用者が設定で変えられる（9.1）。実際の釣行の感覚と合わなければ設定で直す
+
+### 判断: 体感温度は整数にして domain で丸める
+- 要件 13.2 の四捨五入を、画面の数値の書式（Thymeleaf の `#numbers.formatDecimal` は `DecimalFormat` の丸めに依存する）ではなく domain の `BigDecimal` の `HALF_UP`（0 から遠い側）で行う。負の体感温度（−2.5 → −3）でも日本語の「四捨五入」の普通の読みに合う
+- 係数（1 ℃ / (m/s)）は要件 13.1 が決めた値なので設定にしない
+
+### 判断: `Judgement.WindDirection` の真偽値を列挙 `WindPointsReason` に置き換える
+- 下限未満と強い追い風は同時に起こらない（強い追い風の風速は下限以上を設定の検査で守る）。1 つの列挙にすれば、画面の説明の分岐も列挙の網羅になる
+
+### 単純化
+- 体感温度・危険度のための採点項目は足さない（体感温度は採点しない 13.5、危険度は風速の項目の点数の決め方）。根拠は今までどおり 7 項目
+- 方位が 2 つ以上のときだけ併記する判断は画面に置き、domain は常に採用した方位を返す（行に方位の並びを持たせ、テンプレートが件数で分ける）
+- `WindRelationRule` は変えない
+
+### リスク
+- 既定値の変更で、同じ条件のスコアが改訂前と変わる（風速 3〜4 m/s で +15 になるなど）。要件の改訂の意図どおりだが、利用者には改訂の後にスコアの水準が少し変わることを伝える
+- 運用者の `config/comparison.yml` の `wind-speed` は黙って無視される。`docs/operations/comparison-settings.md` に書き換え方を書く
+- spots の方位の改訂と同じリリースで出す必要がある（spot-registry design「移行の段階」）
+
 ## 参照（設計）
 - [htmx: hx-replace-url](https://htmx.org/attributes/hx-replace-url/)、[htmx: History Support](https://htmx.org/docs/#history)、[htmx: Lazy Loading](https://htmx.org/examples/lazy-load/)
 - [Spring Boot: Externalized Configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html)
