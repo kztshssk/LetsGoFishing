@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.MDC;
 
 /**
- * {@link MarineConditionsUseCase} の実装。要求を検証し、気象・海洋予報・潮位表の取得を並行に行って結果を組み立てる（要件 1.1、1.7、6.5、8.2、8.4、9.4）。
+ * {@link MarineConditionsUseCase} の実装。要求を検証し、気象・海洋予報・潮位表の取得を並行に行って結果を組み立てる（marine-conditions 要件 1.1、1.7、6.5、8.2、8.4、9.4）。
  *
  * <ul>
  *   <li>今日（Asia/Tokyo）は {@link Clock} から要求ごとに 1 回だけ求め、検証と取得の窓に同じ日を使う

@@ -12,7 +12,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 外部ソースの実データの見本（{@code src/test/resources/conditions/}）が、ネットワークに出ずにクラスパスから読め、
- * research.md に記録した形をしていることを確かめる（要件 10.4）。解析そのものは解析器とクライアントのテストで扱う。
+ * research.md に記録した形をしていることを確かめる（marine-conditions 要件 10.4）。解析そのものは解析器とクライアントのテストで扱う。
  */
 class ConditionsFixturesTest {
 

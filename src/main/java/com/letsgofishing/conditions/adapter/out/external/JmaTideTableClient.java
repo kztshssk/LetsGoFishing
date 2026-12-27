@@ -13,15 +13,15 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 /**
- * 気象庁の潮位表のテキストの取得（{@link TideTableFetcher} の実装）。1 地点・1 年分の固定長テキストを取る（要件 4.4）。
+ * 気象庁の潮位表のテキストの取得（{@link TideTableFetcher} の実装）。1 地点・1 年分の固定長テキストを取る（marine-conditions 要件 4.4）。
  *
  * <ul>
  *   <li>200 → 本文をそのまま {@link TideTableFetch.Found}（解析と形式の誤りの判定は {@code TideTableSource} の責務）
  *   <li>404 → 掲載なし {@link TideTableFetch.NotPublished}（想定内なので INFO を 1 回）
- *   <li>それ以外（429、その他の 4xx・5xx、時間切れ、接続の失敗、空の本文）→ {@link TideTableFetch.Failed}（WARN を 1 回、要件 8.5）
+ *   <li>それ以外（429、その他の 4xx・5xx、時間切れ、接続の失敗、空の本文）→ {@link TideTableFetch.Failed}（WARN を 1 回、marine-conditions 要件 8.5）
  * </ul>
  *
- * <p>失敗は例外にせず値で返す（要件 8.2）。接続先は設定値で差し替えられる（要件 10.4）。本文は ASCII だけ（research.md「確かめた結果（タスク 1.3）」）。
+ * <p>失敗は例外にせず値で返す（marine-conditions 要件 8.2）。接続先は設定値で差し替えられる（marine-conditions 要件 10.4）。本文は ASCII だけ（research.md「確かめた結果（タスク 1.3）」）。
  */
 public class JmaTideTableClient implements TideTableFetcher {
 

@@ -17,7 +17,7 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
-/** {@code letsgofishing.conditions.*} の既定値と起動時の検証（要件 7.2、8.3、10.4）。DB は使わない。 */
+/** {@code letsgofishing.conditions.*} の既定値と起動時の検証（marine-conditions 要件 7.2、8.3、10.4）。DB は使わない。 */
 class ConditionsPropertiesTest {
 
     /** 永続化アダプタ（出力 port）と時計は別のモジュール・アダプタの Bean なので、ここでは代わりを置く。 */

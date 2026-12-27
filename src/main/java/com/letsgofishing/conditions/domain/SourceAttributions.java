@@ -5,7 +5,7 @@ import java.net.URI;
 import java.util.List;
 
 /**
- * 本機能が使うソースの出典（要件 9.2、9.3）。表示文とリンクはこのクラスだけが持つ。
+ * 本機能が使うソースの出典（marine-conditions 要件 9.2、9.3）。表示文とリンクはこのクラスだけが持つ。
  *
  * <p>出典を変えるときは、spot-comparison と spot-registry の共通フッターの文言を確かめ直す（design.md「再検証が必要になる変更」）。
  */
@@ -22,7 +22,7 @@ public final class SourceAttributions {
             URI.create("https://www.data.jma.go.jp/kaiyou/db/tide/suisan/index.php"),
             "政府標準利用規約 2.0");
 
-    /** 本機能が使い得るすべてのソースの出典（要件 9.4）。 */
+    /** 本機能が使い得るすべてのソースの出典（marine-conditions 要件 9.4）。 */
     public static final List<Attribution> ALL = List.of(OPEN_METEO, JMA_TIDE_TABLE);
 
     private SourceAttributions() {}

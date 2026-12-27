@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/// URL の選択の解釈と、無効な値の既定値への置き換えを確かめる（spot-comparison 要件 2.1、2.2、2.8、2.9）。
+/// URL の選択の解釈と、無効な値の既定値への置き換えを確かめる。
+///
+/// 根拠: spot-comparison 要件 2.1、2.2、2.8、2.9
 class SelectionResolverTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 21);

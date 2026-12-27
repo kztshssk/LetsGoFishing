@@ -18,9 +18,11 @@ import org.springframework.util.ClassUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
- * 共通レイアウト、ナビゲーション、出典、トップページの検査（要件 8.1、8.2、8.7、8.8、8.10）。
+ * 共通レイアウト、ナビゲーション、出典、トップページの検査。
  *
  * <p>後続の機能の画面に見立てた、テスト用の画面（{@code templates/test/*.html}）を共通レイアウトで描いて確かめる。DB は使わない。
+ *
+ * <p>根拠: spot-registry 要件 8.1、8.2、8.7、8.8、8.10
  */
 @WebMvcTest(controllers = HomeController.class)
 @Import({CoreConfig.class, CommonLayoutTest.TestPages.class, CommonLayoutTest.TestNavigation.class})
@@ -115,14 +117,14 @@ class CommonLayoutTest {
                 .contains("export function createBaseMap(")
                 .contains("export function showJapan(")
                 .contains("export const JAPAN_BOUNDS")
-                // OSM の標準のタイル（最大ズーム 19）と出典（要件 8.3）
+                // OSM の標準のタイル（最大ズーム 19）と出典（spot-registry 要件 8.3）
                 .contains("\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\"")
                 .contains("maxZoom: 19")
                 .contains("<a href=\"https://www.openstreetmap.org/copyright\">© OpenStreetMap contributors</a>")
-                // 日本全体（緯度 20〜46、経度 122〜154。要件 4.4）
+                // 日本全体（緯度 20〜46、経度 122〜154。spot-registry 要件 4.4）
                 .contains("[20, 122]")
                 .contains("[46, 154]")
-                // 表示に必要なタイルだけを取得し、先読みやオフライン保存はしない（要件 8.4）
+                // 表示に必要なタイルだけを取得し、先読みやオフライン保存はしない（spot-registry 要件 8.4）
                 .doesNotContainIgnoringCase("prefetch")
                 .doesNotContainIgnoringCase("offline")
                 .doesNotContain("keepBuffer");

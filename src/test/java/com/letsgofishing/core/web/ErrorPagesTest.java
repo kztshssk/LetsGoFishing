@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 /**
- * 存在しない画面と想定外の失敗の画面の検査（要件 8.9、steering の error-handling.md「画面への出し方」「ログ」）。
+ * 存在しない画面と想定外の失敗の画面の検査（spot-registry 要件 8.9、steering の error-handling.md「画面への出し方」「ログ」）。
  *
  * <p>存在しない URL の 404 はサーブレットコンテナのエラーの転送（Spring Boot の {@code BasicErrorController}）で描かれ、MockMvc
  * では再現できないため、実際のサーバーを起動して HTTP で確かめる。

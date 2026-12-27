@@ -28,7 +28,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
     void 地図のクリックで位置が入りドラッグで更新され保存すると一覧に出る() {
         openNewForm();
 
-        // 地図のクリックで緯度・経度が入り、マーカーが置かれる（要件 1.1）
+        // 地図のクリックで緯度・経度が入り、マーカーが置かれる（spot-registry 要件 1.1）
         map.click();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "true");
         PlaywrightAssertions.assertThat(latitude).not().hasValue("");
@@ -36,7 +36,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         String clickedLatitude = latitude.inputValue();
         String clickedLongitude = longitude.inputValue();
 
-        // マーカーのドラッグで緯度・経度が更新される（要件 1.2）
+        // マーカーのドラッグで緯度・経度が更新される（spot-registry 要件 1.2）
         BoundingBox icon = markerIcon().boundingBox();
         double startX = icon.x + icon.width / 2;
         double startY = icon.y + icon.height / 2;
@@ -50,7 +50,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         assertThat(Double.parseDouble(latitude.inputValue())).isGreaterThan(Double.parseDouble(clickedLatitude));
         assertThat(Double.parseDouble(longitude.inputValue())).isGreaterThan(Double.parseDouble(clickedLongitude));
 
-        // 残りの項目を入れて保存すると、一覧に出る（要件 1.3）
+        // 残りの項目を入れて保存すると、一覧に出る（spot-registry 要件 1.3）
         String name = "E2E の磯 登録";
         page.locator("#name").fill(name);
         page.locator("#type").selectOption("ROCKY");
@@ -70,7 +70,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
     void 方位の入力で矢印が変わり方位指定のモードで真南をクリックすると180前後が入る() {
         openNewForm();
 
-        // 位置が未指定のまま方位指定を選ぶと、案内が出てモードに入らず、方位は変わらない（要件 3.5）
+        // 位置が未指定のまま方位指定を選ぶと、案内が出てモードに入らず、方位は変わらない（spot-registry 要件 3.5）
         bearing.fill("45");
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "false");
         pickButton.click();
@@ -85,7 +85,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(page.locator("#bearing-pick-guidance")).isHidden();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "45");
 
-        // 数値の入力で矢印の角度が変わり、0〜359 の整数でなければ矢印は消える（要件 3.3）
+        // 数値の入力で矢印の角度が変わり、0〜359 の整数でなければ矢印は消える（spot-registry 要件 3.3）
         bearing.fill("90");
         PlaywrightAssertions.assertThat(map).hasAttribute("data-arrow-degs", "90");
         bearing.fill("400");
@@ -94,7 +94,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
         String placedLatitude = latitude.inputValue();
         String placedLongitude = longitude.inputValue();
 
-        // 方位指定のモードで、位置の真南の地点をクリックすると 180 前後が入り、モードを抜ける（要件 3.4）
+        // 方位指定のモードで、位置の真南の地点をクリックすると 180 前後が入り、モードを抜ける（spot-registry 要件 3.4）
         pickButton.click();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-picking", "0");
         PlaywrightAssertions.assertThat(pickButton).hasAttribute("aria-pressed", "true");
@@ -132,7 +132,7 @@ class SpotRegistrationE2ETest extends E2ETestBase {
                 () -> page.locator("#spot-form button[type=submit]").click());
         assertThat(response.status()).isEqualTo(422);
 
-        // 入力の誤りの再表示でも、地図は入力した位置と方位で描き直される（要件 2.9）
+        // 入力の誤りの再表示でも、地図は入力した位置と方位で描き直される（spot-registry 要件 2.9）
         PlaywrightAssertions.assertThat(page.locator(".form-errors-summary")).containsText("入力に誤りがあります");
         assertThat(page.url()).endsWith("/spots");
         waitForFormMap();

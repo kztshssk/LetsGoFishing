@@ -17,7 +17,7 @@ import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * spots の画面で、対象の釣り場がないことを 404 にするハンドラ（要件 4.5、5.4、steering の error-handling.md「業務ルールの違反」）。
+ * spots の画面で、対象の釣り場がないことを 404 にするハンドラ（spot-registry 要件 4.5、5.4、steering の error-handling.md「業務ルールの違反」）。
  *
  * <p>{@link SpotNotFoundException} と、パスの {@code {id}} が UUID として読めないこと（{@link MethodArgumentTypeMismatchException}）を扱う。
  * htmx の要求には比較対象の欄と同じ形の「見つかりません」の部分 HTML を、それ以外には共通レイアウトの中の {@code spots/not-found} を返す。

@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  *   <li>{@code [108,136)}: 干潮 4 組。形は満潮と同じ
  * </ul>
  *
- * <p>満干の時刻が {@code 9999} か潮位が {@code 999} の組は空き枠として除く（要件 4.6）。毎時潮位の {@code 999} は値なしにし、その日を不完全とする。
+ * <p>満干の時刻が {@code 9999} か潮位が {@code 999} の組は空き枠として除く（marine-conditions 要件 4.6）。毎時潮位の {@code 999} は値なしにし、その日を不完全とする。
  */
 public final class TideTableParser {
 

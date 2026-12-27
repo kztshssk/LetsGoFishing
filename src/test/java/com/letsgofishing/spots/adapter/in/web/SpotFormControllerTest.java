@@ -43,7 +43,9 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester.MockMvcRequest
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /**
- * 新規・編集のフォームの表示、入力の検証、保存と保存の失敗の扱い（要件 1.3〜1.8、2.1〜2.9、3.2、5.1〜5.4）。地図の動き（Leaflet）は E2E テストで確かめる。
+ * 新規・編集のフォームの表示、入力の検証、保存と保存の失敗の扱い。地図の動き（Leaflet）は E2E テストで確かめる。
+ *
+ * <p>根拠: spot-registry 要件 1.3〜1.8、2.1〜2.9、3.2、5.1〜5.4
  */
 @WebMvcTest(SpotFormController.class)
 @Import(CoreConfig.class)
@@ -140,7 +142,7 @@ class SpotFormControllerTest {
         MvcTestResult result = mvc.get().uri("/spots/{id}/edit", ID_A).exchange();
 
         assertThat(result).hasStatusOk();
-        // 地図は入力欄の値（35.1, 139.6, 225）からマーカーと矢印を戻す（要件 5.1）
+        // 地図は入力欄の値（35.1, 139.6, 225）からマーカーと矢印を戻す（spot-registry 要件 5.1）
         assertThat(body(result))
                 .contains("value=\"35.1\"")
                 .contains("value=\"139.6\"")
@@ -154,7 +156,7 @@ class SpotFormControllerTest {
                 validPost("/spots", "seawardBearingsDeg[0]", "400").exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-        // 再表示でも入力した位置と方位の欄の値から地図の状態を作る（要件 2.9）
+        // 再表示でも入力した位置と方位の欄の値から地図の状態を作る（spot-registry 要件 2.9）
         assertThat(body(result)).contains("value=\"35.1\"").contains("value=\"400\"");
         assertFormMapWired(body(result));
     }
@@ -163,13 +165,13 @@ class SpotFormControllerTest {
     void 新規の画面の地図だけに現在地を求める印を付ける() {
         given(findSpots.findById(new SpotId(ID_A))).willReturn(Optional.of(savedSpotA()));
 
-        // 位置が未指定の新規の画面は地図の初期範囲で開く（要件 9.1）
+        // 位置が未指定の新規の画面は地図の初期範囲で開く（spot-registry 要件 9.1）
         assertThat(body(mvc.get().uri("/spots/new").exchange()))
                 .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"true\"", "></div>");
         // 新規の検証エラーの再表示も新規の画面（位置があればスクリプトが位置で開く）
         assertThat(body(validPost("/spots", "seawardBearingsDeg[0]", "400").exchange()))
                 .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"true\"", "></div>");
-        // 編集の画面では現在地を求めない（要件 9.8）
+        // 編集の画面では現在地を求めない（spot-registry 要件 9.8）
         assertThat(body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange()))
                 .containsSubsequence("id=\"spot-form-map\"", "data-locate-current=\"false\"", "></div>");
     }
@@ -179,7 +181,7 @@ class SpotFormControllerTest {
         String geo = staticText("/js/spots/geo.js");
         assertThat(geo)
                 .contains("export function initialBearingDeg(from, to)")
-                // 大圏の初期方位を整数に丸めて 0〜359 に収める（要件 3.1、3.4）
+                // 大圏の初期方位を整数に丸めて 0〜359 に収める（spot-registry 要件 3.1、3.4）
                 .contains("Math.atan2(")
                 .contains("Math.round(")
                 .contains("% 360) + 360) % 360");
@@ -189,14 +191,14 @@ class SpotFormControllerTest {
                 .contains("export function initSpotFormMap(")
                 .contains("from \"/js/core/base-map.js\"")
                 .contains("import { initialBearingDeg } from \"/js/spots/geo.js\"")
-                // 方位の欄の管理は部品に任せ、その通知で欄ごとの矢印を描き直す（要件 3.3、3.10、3.15）
+                // 方位の欄の管理は部品に任せ、その通知で欄ごとの矢印を描き直す（spot-registry 要件 3.3、3.10、3.15）
                 .contains("import { initBearingInputs } from \"/js/spots/bearing-inputs.js\"")
                 .contains("initBearingInputs(")
-                // クリックで置き、ドラッグで動かす（要件 1.1、1.2）
+                // クリックで置き、ドラッグで動かす（spot-registry 要件 1.1、1.2）
                 .contains("draggable: true")
                 .contains("\"dragend\"")
                 .contains("toFixed(6)")
-                // 方位の矢印は回転させた DivIcon（要件 3.3）
+                // 方位の矢印は回転させた DivIcon（spot-registry 要件 3.3）
                 .contains("L.divIcon(")
                 .contains("rotate(")
                 // E2E テストのための地図の状態
@@ -204,7 +206,7 @@ class SpotFormControllerTest {
                 .contains("dataset.arrowDegs")
                 .contains("dataset.picking")
                 .doesNotContain("dataset.arrowDeg =")
-                // 位置が未指定で印があるときだけ地図の初期範囲で開く（要件 9.1、9.8）
+                // 位置が未指定で印があるときだけ地図の初期範囲で開く（spot-registry 要件 9.1、9.8）
                 .contains("import { applyInitialMapExtent } from \"/js/spots/initial-map-extent.js\"")
                 .contains("dataset.locateCurrent === \"true\"")
                 // 利用者の入力を HTML として解釈させない
@@ -218,7 +220,7 @@ class SpotFormControllerTest {
     void 方位の増減の計算と方位の欄の部品のスクリプトを配信する() {
         String geo = staticText("/js/spots/geo.js");
         assertThat(geo)
-                // 0〜359 の整数ならそれを、そうでなければ既定値を起点に増減し、0〜359 で一周させる（要件 3.13、3.14）
+                // 0〜359 の整数ならそれを、そうでなければ既定値を起点に増減し、0〜359 で一周させる（spot-registry 要件 3.13、3.14）
                 .contains("export function stepBearingDeg(text, deltaDeg, defaultDeg)")
                 .contains("% 360) + 360) % 360");
 
@@ -226,7 +228,7 @@ class SpotFormControllerTest {
         assertThat(bearingInputs)
                 .contains("export function initBearingInputs(group, { onChange })")
                 .contains("import { stepBearingDeg } from \"/js/spots/geo.js\"")
-                // まとまりの要素から既定値・上限の数・ラベルの文言を読む（要件 3.8、3.9、3.12）
+                // まとまりの要素から既定値・上限の数・ラベルの文言を読む（spot-registry 要件 3.8、3.9、3.12）
                 .contains("dataset.defaultBearingDeg")
                 .contains("dataset.maxCount")
                 .contains("dataset.rowLabel")
@@ -234,7 +236,7 @@ class SpotFormControllerTest {
                 .contains("dataset.increaseLabel")
                 .contains("dataset.pickLabel")
                 .contains("dataset.removeLabel")
-                // 行の追加はひな形の写し、削除と増減はボタンで行う（要件 3.8、3.10、3.13）
+                // 行の追加はひな形の写し、削除と増減はボタンで行う（spot-registry 要件 3.8、3.10、3.13）
                 .contains("[data-bearing-row-template]")
                 .contains("[data-bearing-add]")
                 .contains("[data-bearing-remove]")
@@ -242,7 +244,7 @@ class SpotFormControllerTest {
                 // 欄の名前と id を 0 からの連続した添字に振り直す
                 .contains("`seawardBearingsDeg[${index}]`")
                 .contains("`seawardBearingsDeg${index}`")
-                // 件数で追加（上限で無効）と削除（1つで無効）のボタンを決める（要件 3.9、3.11）
+                // 件数で追加（上限で無効）と削除（1つで無効）のボタンを決める（spot-registry 要件 3.9、3.11）
                 .contains(".disabled = ")
                 .contains("onChange()")
                 .contains("rows()")
@@ -254,7 +256,7 @@ class SpotFormControllerTest {
         assertThat(html)
                 .containsSubsequence(
                         "id=\"spot-form-map\"",
-                        // 地図のスクリプトは方位のまとまりの行ごとの欄と地図での指定のボタンを使う（要件 3.4、3.15）
+                        // 地図のスクリプトは方位のまとまりの行ごとの欄と地図での指定のボタンを使う（spot-registry 要件 3.4、3.15）
                         "data-bearing-group=\"seaward-bearings\"",
                         "data-pick-guidance=\"bearing-pick-guidance\"",
                         "data-picking-hint=\"bearing-picking-hint\"",
@@ -491,7 +493,7 @@ class SpotFormControllerTest {
     void 新規のフォームは180の方位の欄を1つだけ出し既定値と上限の数をまとまりに書く() {
         String html = body(mvc.get().uri("/spots/new").exchange());
 
-        // 新規の画面は 180 の欄が 1 つ（要件 3.7）
+        // 新規の画面は 180 の欄が 1 つ（spot-registry 要件 3.7）
         assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(1);
         assertThat(html)
                 .containsPattern(bearingInput(0, "180"))
@@ -514,7 +516,7 @@ class SpotFormControllerTest {
 
         String html = body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange());
 
-        // 編集の画面にすべての方位が値の小さい順に戻る（要件 5.1）
+        // 編集の画面にすべての方位が値の小さい順に戻る（spot-registry 要件 5.1）
         assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(3);
         assertThat(html)
                 .containsPattern(bearingInput(0, "90"))
@@ -537,7 +539,7 @@ class SpotFormControllerTest {
 
         String html = body(mvc.get().uri("/spots/{id}/edit", ID_A).exchange());
 
-        // 欄ごとに、見出し（入力欄の名前）、増減の4つ（入力欄の両側）、地図での指定、削除のボタン（要件 3.12、3.15）
+        // 欄ごとに、見出し（入力欄の名前）、増減の4つ（入力欄の両側）、地図での指定、削除のボタン（spot-registry 要件 3.12、3.15）
         for (int i = 0; i < 2; i++) {
             int n = i + 1;
             assertThat(html)
@@ -565,7 +567,7 @@ class SpotFormControllerTest {
     void 方位のまとまりに追加のボタンと値を空けた行のひな形と番号を振り直すための文言を置く() {
         String html = body(mvc.get().uri("/spots/new").exchange());
 
-        // 追加の値（180）と上限（4）、見出しと aria-label の文言（{0} は方位の番号、{1} は増減の角度）をまとまりに書く（要件 3.8、3.9）
+        // 追加の値（180）と上限（4）、見出しと aria-label の文言（{0} は方位の番号、{1} は増減の角度）をまとまりに書く（spot-registry 要件 3.8、3.9）
         assertThat(html)
                 .containsSubsequence(
                         "id=\"seaward-bearings\"",
@@ -610,7 +612,7 @@ class SpotFormControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         String html = body(result);
-        // 末尾の欄の型の不一致でも、その欄が入力した値のまま描かれる（要件 2.6、2.9）
+        // 末尾の欄の型の不一致でも、その欄が入力した値のまま描かれる（spot-registry 要件 2.6、2.9）
         assertThat(html)
                 .containsPattern(bearingInput(0, "90"))
                 .containsPattern(invalidBearingInput(1, "abc"))
@@ -644,7 +646,7 @@ class SpotFormControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         String html = body(result);
-        // 入力した方位は1つあるので、まとまりのエラー（要件 2.11）ではなく欄のエラー（要件 2.6）にする
+        // 入力した方位は1つあるので、まとまりのエラー（spot-registry 要件 2.11）ではなく欄のエラー（spot-registry 要件 2.6）にする
         assertThat(html).containsPattern(invalidBearingInput(0, "abc")).doesNotContain(BEARINGS_REQUIRED);
         assertThat(countOccurrences(html, ">海側の方位は0〜359の整数で入力してください<")).isEqualTo(1);
     }
@@ -655,7 +657,7 @@ class SpotFormControllerTest {
                 validPost("/spots", "seawardBearingsDeg[0]", null).exchange();
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
-        // 要件 2.11
+        // spot-registry 要件 2.11
         assertThat(body(result)).containsSubsequence("id=\"seaward-bearings\"", BEARINGS_REQUIRED, "</fieldset>");
         assertThat(countOccurrences(body(result), ">" + BEARINGS_REQUIRED + "<"))
                 .isEqualTo(1);
@@ -680,7 +682,7 @@ class SpotFormControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         String html = body(result);
-        // 要件 2.12
+        // spot-registry 要件 2.12
         assertGroupError(html, "海側の方位は4つまで指定できます");
         assertThat(countOccurrences(html, "name=\"seawardBearingsDeg[")).isEqualTo(5);
         verify(manageSpots, never()).register(any());
@@ -693,7 +695,7 @@ class SpotFormControllerTest {
 
         assertThat(result).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
         String html = body(result);
-        // 要件 2.13、2.9
+        // spot-registry 要件 2.13、2.9
         assertGroupError(html, "同じ値の海側の方位があります");
         assertThat(html).containsPattern(bearingInput(0, "90")).containsPattern(bearingInput(1, "90"));
         verify(manageSpots, never()).register(any());
@@ -704,7 +706,7 @@ class SpotFormControllerTest {
         MvcTestResult result = validPost("/spots", "seawardBearingsDeg[0]", "95", "seawardBearingsDeg[1]", "85")
                 .exchange();
 
-        // 値の異なる方位は近くても受け付ける（要件 2.14）。値の小さい順に並べるのはドメイン
+        // 値の異なる方位は近くても受け付ける（spot-registry 要件 2.14）。値の小さい順に並べるのはドメイン
         assertThat(result).hasStatus(HttpStatus.SEE_OTHER);
         ArgumentCaptor<SpotDraft> draft = ArgumentCaptor.forClass(SpotDraft.class);
         verify(manageSpots).register(draft.capture());

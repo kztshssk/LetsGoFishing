@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 /**
- * 予報の取得の方針（design「予報の取得の方針（CachedForecastSource）」、要件 7.1、7.2、7.3、7.6、8.1）。
+ * 予報の取得の方針（design「予報の取得の方針（CachedForecastSource）」、marine-conditions 要件 7.1、7.2、7.3、7.6、8.1）。
  *
  * <p>フェイクの取得は、結果を積んでいないのに呼ばれると例外を投げる。「取得しない」場面では結果を積まないことで、取得しなかったことを確かめる。
  */

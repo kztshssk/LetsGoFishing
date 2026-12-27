@@ -25,7 +25,7 @@ public sealed interface CachedTideTable {
     }
 
     /**
-     * 潮位表が掲載されていなかった（{@code NOT_PUBLISHED}、要件 7.5）。
+     * 潮位表が掲載されていなかった（{@code NOT_PUBLISHED}、marine-conditions 要件 7.5）。
      *
      * @param checkedAt 掲載なしを確かめた時刻
      */

@@ -20,9 +20,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * 用語集のモデルから、人が読む Markdown を作る（要件 1.7、1.9、2.1、2.4）。
+ * 用語集のモデルから、人が読む Markdown を作る。
  *
  * <p>純粋な関数で、同じ入力から同じ出力を作る（生成日時を入れない）。改行は {@code \n}、末尾の改行は 1 つ。
+ *
+ * <p>根拠: ubiquitous-language 要件 1.7、1.9、2.1、2.4
  */
 final class GlossaryMarkdownRenderer {
 

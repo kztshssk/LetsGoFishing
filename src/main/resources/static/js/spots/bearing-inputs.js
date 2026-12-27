@@ -1,4 +1,4 @@
-// 方位の欄の管理（要件 2.9、3.7〜3.15）。DOM だけを扱い、Leaflet には依存しない。
+// 方位の欄の管理（spot-registry 要件 2.9、3.7〜3.15）。DOM だけを扱い、Leaflet には依存しない。
 // フォームの地図のスクリプト（spots/spot-form-map.js）が初期化し、欄の値の変化の通知で矢印を描き直す。
 //
 // 方位のまとまり（#seaward-bearings）の作り（spots/form.html）:
@@ -12,7 +12,7 @@
 // サーバーが描いた操作のボタンは、スクリプトが動くまで hidden になっている。初期化で表示する。
 // 追加・削除のたびに、欄の名前と id を seawardBearingsDeg[0] / seawardBearingsDeg0 から連続した添字に振り直し、
 // 見出しと aria-label の番号も振り直す（送る値の順は画面の並び順）。
-// 追加のボタンは上限の数で、削除のボタンは欄が1つのときに無効にする（要件 3.9、3.11）。
+// 追加のボタンは上限の数で、削除のボタンは欄が1つのときに無効にする（spot-registry 要件 3.9、3.11）。
 
 import { stepBearingDeg } from "/js/spots/geo.js";
 
@@ -65,7 +65,7 @@ export function initBearingInputs(group, { onChange }) {
         row.querySelector("[data-bearing-remove]").setAttribute("aria-label", formatLabel(labels.remove, number));
     }
 
-    /** すべての行の番号を振り直し、件数で追加と削除のボタンの有効・無効を決める（要件 3.9、3.11）。 */
+    /** すべての行の番号を振り直し、件数で追加と削除のボタンの有効・無効を決める（spot-registry 要件 3.9、3.11）。 */
     function refresh() {
         const rows = rowElements();
         rows.forEach(numberRow);
@@ -75,7 +75,7 @@ export function initBearingInputs(group, { onChange }) {
         }
     }
 
-    /** 値を 180° にした欄の行をひな形から写して末尾に足し、その欄に移る（要件 3.8）。 */
+    /** 値を 180° にした欄の行をひな形から写して末尾に足し、その欄に移る（spot-registry 要件 3.8）。 */
     function addRow() {
         if (rowElements().length >= maxCount) {
             return;
@@ -88,7 +88,7 @@ export function initBearingInputs(group, { onChange }) {
         onChange();
     }
 
-    /** 行を取り除き、同じ位置（末尾を消したときは新しい末尾）の欄に移る（要件 3.10）。 */
+    /** 行を取り除き、同じ位置（末尾を消したときは新しい末尾）の欄に移る（spot-registry 要件 3.10）。 */
     function removeRow(row) {
         const rows = rowElements();
         if (rows.length <= 1) {
@@ -102,7 +102,7 @@ export function initBearingInputs(group, { onChange }) {
         onChange();
     }
 
-    /** 欄の値をボタンの角度だけ増減し、0〜359 で一周させる。使えない値なら既定値を起点にする（要件 3.13、3.14）。 */
+    /** 欄の値をボタンの角度だけ増減し、0〜359 で一周させる。使えない値なら既定値を起点にする（spot-registry 要件 3.13、3.14）。 */
     function stepRow(row, deltaDeg) {
         const input = inputOf(row);
         input.value = String(stepBearingDeg(input.value, deltaDeg, defaultDeg));

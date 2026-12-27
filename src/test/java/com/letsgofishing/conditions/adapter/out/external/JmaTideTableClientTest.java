@@ -37,7 +37,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 /**
- * 気象庁の潮位表のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる（要件 4.4、8.5）。ネットワークには出ない。
+ * 気象庁の潮位表のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる（marine-conditions 要件 4.4、8.5）。ネットワークには出ない。
  *
  * <p>本文の解析（形式の誤り）は {@code TideTableSource} の責務なので、ここでは本文をそのまま受け取ることだけを確かめる。
  * 失敗の分類そのものの細かな場合分けは {@link OpenMeteoWeatherClientTest} で確かめている。

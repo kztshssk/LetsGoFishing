@@ -18,21 +18,21 @@ class SpotRegistryE2ETest extends E2ETestBase {
 
         Locator map = page.locator("#spot-list-map[data-map-ready=\"true\"]");
         map.waitFor();
-        // タイルは差し止めた空の画像で読み込まれる（要件 8.4）
+        // タイルは差し止めた空の画像で読み込まれる（spot-registry 要件 8.4）
         map.locator("img.leaflet-tile-loaded").first().waitFor();
 
-        // 地図の上の出典（要件 8.3）
+        // 地図の上の出典（spot-registry 要件 8.3）
         PlaywrightAssertions.assertThat(map.locator(".leaflet-control-attribution"))
                 .containsText(OSM_ATTRIBUTION);
 
-        // フッターの3つの出典（要件 8.2）
+        // フッターの3つの出典（spot-registry 要件 8.2）
         Locator footer = page.locator("footer.site-footer");
         PlaywrightAssertions.assertThat(footer).containsText(OSM_ATTRIBUTION);
         PlaywrightAssertions.assertThat(footer).containsText("Weather data by Open-Meteo.com");
         PlaywrightAssertions.assertThat(footer).containsText("CC BY 4.0");
         PlaywrightAssertions.assertThat(footer).containsText("出典：気象庁ホームページ（潮位表）を加工して作成");
 
-        // タイルは OSM の標準のタイルサーバーへ要求され、すべて差し止められた。ほかの外部には出ていない（要件 8.4）
+        // タイルは OSM の標準のタイルサーバーへ要求され、すべて差し止められた。ほかの外部には出ていない（spot-registry 要件 8.4）
         assertThat(stubbedTileRequests())
                 .isNotEmpty()
                 .allSatisfy(url -> assertThat(url).startsWith("https://tile.openstreetmap.org/"));

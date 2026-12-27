@@ -10,7 +10,7 @@ import java.util.Set;
 /// （spot-registry 要件 2.11〜2.14、3.6、3.16、design「Spot と値オブジェクト」）。
 ///
 /// 生成時に値の小さい順に並べ、変更できないリストで持つ。渡したリストを後で変えても並びは変わらない。
-/// 重複は等しい値だけで判定し、値の近さ（85° と 95° など）は問わない（要件 2.14）。
+/// 重複は等しい値だけで判定し、値の近さ（85° と 95° など）は問わない（spot-registry 要件 2.14）。
 ///
 /// @param values 方位。値の小さい順に並べ直して持つ
 public record SeawardBearings(List<SeawardBearing> values) {

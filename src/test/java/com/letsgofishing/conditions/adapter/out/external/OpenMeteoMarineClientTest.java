@@ -44,9 +44,11 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 海洋予報のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる（要件 3.1、3.2、3.4、8.5）。ネットワークには出ない。
+ * 海洋予報のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる。ネットワークには出ない。
  *
  * <p>失敗の分類そのもの（{@link ExternalFailures}）の細かな場合分けは {@link OpenMeteoWeatherClientTest} で確かめている。ここでは海洋予報のクライアントが同じ分類を通ることを確かめる。
+ *
+ * <p>根拠: marine-conditions 要件 3.1、3.2、3.4、8.5
  */
 class OpenMeteoMarineClientTest {
 
@@ -169,7 +171,7 @@ class OpenMeteoMarineClientTest {
 
     @Test
     void 全時刻が値なしの応答も取得できたものとして格子点と全項目nullの系列にする() {
-        // 陸の格子点などで海洋予報が値を返さない場合。要件 3.4 に従い「値なし」として返し、問題（MISSING）にはしない
+        // 陸の格子点などで海洋予報が値を返さない場合。marine-conditions 要件 3.4 に従い「値なし」として返し、問題（MISSING）にはしない
         respondJson("""
                 {"latitude":35.0,"longitude":139.75,"hourly":{
                   "time":["2026-12-15T00:00","2026-12-15T01:00"],

@@ -36,7 +36,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
- * 用語集の正本（{@code <dir>/*.yaml}）を読み、スキーマ（{@code <dir>/schema.json}）で検査してから、モデル（{@link Glossary}）にする（要件 1.2、1.4、2.2）。
+ * 用語集の正本（{@code <dir>/*.yaml}）を読み、スキーマ（{@code <dir>/schema.json}）で検査してから、モデル（{@link Glossary}）にする（ubiquitous-language 要件 1.2、1.4、2.2）。
  *
  * <ul>
  *   <li>YAML は jackson-dataformat-yaml（内部は snakeyaml-engine）で YAML 1.2 として読む。{@code NO}・{@code ON} は真偽値にならず文字列のまま

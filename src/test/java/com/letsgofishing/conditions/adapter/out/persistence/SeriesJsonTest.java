@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** 予報の系列と JSON の文字列の変換を確かめる。値なし（null）を保ち、形の合わない JSON は読めないものとして扱う（要件 7.1、7.7）。 */
+/** 予報の系列と JSON の文字列の変換を確かめる。値なし（null）を保ち、形の合わない JSON は読めないものとして扱う（marine-conditions 要件 7.1、7.7）。 */
 class SeriesJsonTest {
 
     private static final LocalDateTime MIDNIGHT = LocalDateTime.of(2026, 12, 15, 0, 0);

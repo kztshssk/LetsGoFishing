@@ -11,9 +11,9 @@ import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 予報の保存と読み出し、失敗の記録の出力 port。種類と保存のキーごとに 1 件を持つ（要件 7.1、7.7）。
+ * 予報の保存と読み出し、失敗の記録の出力 port。種類と保存のキーごとに 1 件を持つ（marine-conditions 要件 7.1、7.7）。
  *
- * <p><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、DB の失敗で要求全体を失敗させない（error-handling.md、要件 8.2）。実装は DB
+ * <p><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、DB の失敗で要求全体を失敗させない（error-handling.md、marine-conditions 要件 8.2）。実装は DB
  * の失敗を捕まえて WARN を 1 回出し、読み出しは「なし」（{@link Optional#empty()}）、書き込みは何もしない。読めない保存結果（形の変わった JSON など）も「なし」として扱う。
  */
 @SecondaryPort

@@ -7,7 +7,7 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 外部ソースからの取得の結果。取得できた／できなかった（理由付き）の 2 つだけで、外部の障害を例外でなく値で返す（error-handling.md、要件 8.2）。
+ * 外部ソースからの取得の結果。取得できた／できなかった（理由付き）の 2 つだけで、外部の障害を例外でなく値で返す（error-handling.md、marine-conditions 要件 8.2）。
  *
  * <p>sealed なので、{@code default} のない switch では両方の場合を扱わないとコンパイルできない。
  *

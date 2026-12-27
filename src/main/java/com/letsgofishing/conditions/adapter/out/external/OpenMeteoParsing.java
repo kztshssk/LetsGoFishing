@@ -7,7 +7,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** Open-Meteo の要求の座標の書き方と、応答の検証の共通部分。海洋予報のクライアント（4.2）も使う。 */
+/** Open-Meteo の要求の座標の書き方と、応答の検証の共通部分。海洋予報のクライアント（{@link OpenMeteoMarineClient}）も使う。 */
 final class OpenMeteoParsing {
 
     private OpenMeteoParsing() {}

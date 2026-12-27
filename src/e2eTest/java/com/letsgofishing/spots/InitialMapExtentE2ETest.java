@@ -72,12 +72,12 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         grantGeolocation(YOKOHAMA_LATITUDE, YOKOHAMA_LONGITUDE);
         preparePage();
 
-        // 新規登録の画面（要件 9.1、9.3）
+        // 新規登録の画面（spot-registry 要件 9.1、9.3）
         Locator formMap = openMap("/spots/new", "spot-form-map");
         PlaywrightAssertions.assertThat(formMap).hasAttribute(STATE, "applied");
         assertShowsKanagawa("spot-form-map");
 
-        // 0件の一覧（要件 4.4、9.1、9.3）
+        // 0件の一覧（spot-registry 要件 4.4、9.1、9.3）
         Locator listMap = openMap("/spots", "spot-list-map");
         PlaywrightAssertions.assertThat(listMap).hasAttribute("data-marker-count", "0");
         PlaywrightAssertions.assertThat(listMap).hasAttribute(STATE, "applied");
@@ -97,7 +97,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         assertThat(geolocationRequestCount()).isEqualTo(1);
         assertShowsJapan(mapBounds("spot-form-map"));
 
-        // ほかの操作は妨げられない（要件 9.4）
+        // ほかの操作は妨げられない（spot-registry 要件 9.4）
         map.click();
         PlaywrightAssertions.assertThat(map).hasAttribute("data-has-marker", "true");
         String name = "E2E の堤防 現在地なし";
@@ -123,7 +123,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(map).hasAttribute(STATE, "outside");
         assertShowsJapan(mapBounds("spot-form-map"));
 
-        // サーバーに問い合わせた上で、どの区域にも属さなかった（要件 9.6）
+        // サーバーに問い合わせた上で、どの区域にも属さなかった（spot-registry 要件 9.6）
         assertThat(extentRequests).hasSize(1);
         assertThat(blockedRequests()).isEmpty();
     }
@@ -144,7 +144,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         page.clock().runFor(9_000);
         PlaywrightAssertions.assertThat(map).hasAttribute(STATE, "locating");
 
-        // 地図を表示してから 10 秒で打ち切る（要件 9.5）
+        // 地図を表示してから 10 秒で打ち切る（spot-registry 要件 9.5）
         page.clock().runFor(1_000);
         PlaywrightAssertions.assertThat(map).hasAttribute(STATE, "timed-out");
         Extent before = mapBounds("spot-form-map");
@@ -167,7 +167,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(map).hasAttribute("data-marker-count", "0");
         PlaywrightAssertions.assertThat(map).hasAttribute(STATE, "locating");
 
-        // 現在地を取得する前に地図を操作する（要件 9.7）
+        // 現在地を取得する前に地図を操作する（spot-registry 要件 9.7）
         map.click();
         PlaywrightAssertions.assertThat(map).hasAttribute(STATE, "cancelled");
         Extent before = mapBounds("spot-list-map");
@@ -188,13 +188,13 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         holdGeolocation();
         preparePage();
 
-        // 1件以上の一覧（要件 9.8、4.2）
+        // 1件以上の一覧（spot-registry 要件 9.8、4.2）
         Locator listMap = openMap("/spots", "spot-list-map");
         PlaywrightAssertions.assertThat(listMap).hasAttribute("data-marker-count", "1");
         PlaywrightAssertions.assertThat(listMap).not().hasAttribute(STATE, Pattern.compile(".*"));
         assertThat(geolocationRequestCount()).isZero();
 
-        // 編集の画面（要件 9.8、5.1）
+        // 編集の画面（spot-registry 要件 9.8、5.1）
         Locator formMap = openMap("/spots/" + id.value() + "/edit", "spot-form-map");
         PlaywrightAssertions.assertThat(formMap).hasAttribute("data-has-marker", "true");
         PlaywrightAssertions.assertThat(formMap).not().hasAttribute(STATE, Pattern.compile(".*"));
@@ -243,7 +243,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         return ((Number) value).doubleValue();
     }
 
-    /// 地図が神奈川県の全体を収め、日本全体より狭い範囲を写していることを確かめる（要件 9.3）。
+    /// 地図が神奈川県の全体を収め、日本全体より狭い範囲を写していることを確かめる（spot-registry 要件 9.3）。
     private void assertShowsKanagawa(String mapId) {
         // fitBounds の移動が終わるまで待つ（ズームの動きがあれば、終わってから表示範囲が決まる）
         page.waitForFunction("""
@@ -262,7 +262,7 @@ class InitialMapExtentE2ETest extends E2ETestBase {
         assertThat(bounds.contains(JAPAN)).isFalse();
     }
 
-    /// 地図が日本全体を写したままであることを確かめる（要件 9.2、9.4〜9.7）。
+    /// 地図が日本全体を写したままであることを確かめる（spot-registry 要件 9.2、9.4〜9.7）。
     private static void assertShowsJapan(Extent bounds) {
         assertThat(bounds.contains(JAPAN)).as("%s が日本全体 %s を収める", bounds, JAPAN).isTrue();
     }

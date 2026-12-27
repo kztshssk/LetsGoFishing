@@ -7,7 +7,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
- * 識別子を単語の列に分け、単語の列どうしで照合する（要件 3.1、3.2）。
+ * 識別子を単語の列に分け、単語の列どうしで照合する（ubiquitous-language 要件 3.1、3.2）。
  *
  * <ul>
  *   <li>{@code -}・{@code _}・{@code .}・空白で分け、さらに大文字の境目（camelCase）で分ける。単語は小文字にする

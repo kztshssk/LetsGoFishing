@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 /**
  * 潮位観測地点コードの上書き。英大文字と数字の 2 文字を常に守る。
  *
- * <p>コードが実在するかは確かめない（要件 2.10）。
+ * <p>コードが実在するかは確かめない（spot-registry 要件 2.10）。
  */
 public record TideStationCode(String value) {
 

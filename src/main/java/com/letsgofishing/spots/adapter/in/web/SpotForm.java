@@ -19,9 +19,9 @@ import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 新規・編集のフォームの値と入力の検証（要件 2.1、2.3〜2.8、2.11〜2.14。design.md「SpotFormController と SpotForm」のフォームの項目）。
+ * 新規・編集のフォームの値と入力の検証（spot-registry 要件 2.1、2.3〜2.8、2.11〜2.14。design.md「SpotFormController と SpotForm」のフォームの項目）。
  *
- * <p>上限と範囲は公開 API の {@link SpotConstraints} を参照し、ドメインの不変条件とそろえる。名前の重複（2.2）は業務ルールなので
+ * <p>上限と範囲は公開 API の {@link SpotConstraints} を参照し、ドメインの不変条件とそろえる。名前の重複（spot-registry 要件 2.2）は業務ルールなので
  * {@code ManageSpotsUseCase.isNameAvailable} で判定する。名前と観測地点コードの前後の空白は {@code SpotFormController} の
  * {@code @InitBinder} で除き、空を {@code null} にしてから検証する。
  *
@@ -69,7 +69,7 @@ public class SpotForm {
     @Pattern(regexp = SpotConstraints.TIDE_STATION_CODE_PATTERN, message = "{spots.tide-station-code.invalid}")
     private @Nullable String tideStationCode;
 
-    /** 新規のフォーム。比較対象の初期値は有効にし、方位は既定値の欄を1つにする（要件 1.5、3.7）。 */
+    /** 新規のフォーム。比較対象の初期値は有効にし、方位は既定値の欄を1つにする（spot-registry 要件 1.5、3.7）。 */
     static SpotForm forNew() {
         SpotForm form = new SpotForm();
         form.seawardBearingsDeg = new ArrayList<>(List.of(SpotConstraints.DEFAULT_BEARING_DEG));
@@ -77,7 +77,7 @@ public class SpotForm {
         return form;
     }
 
-    /** 編集のフォーム。現在の値を入れる。方位は値の小さい順のすべてを入れる（要件 5.1）。 */
+    /** 編集のフォーム。現在の値を入れる。方位は値の小さい順のすべてを入れる（spot-registry 要件 5.1）。 */
     static SpotForm from(SpotView spot) {
         SpotForm form = new SpotForm();
         form.name = spot.name();

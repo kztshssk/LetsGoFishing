@@ -23,9 +23,11 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
 /**
- * spots をアプリ全体として組み立てて確かめる（要件 4.6、7.1〜7.7、8.1、8.2、8.10、9.3、9.6）。
+ * spots をアプリ全体として組み立てて確かめる。
  *
  * <p>Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動し、Bean の組み立て、共通レイアウト、画面から DB までの往復を見る。
+ *
+ * <p>根拠: spot-registry 要件 4.6、7.1〜7.7、8.1、8.2、8.10、9.3、9.6
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -74,7 +76,7 @@ class SpotsApplicationIntegrationTest {
                 .isEmpty();
     }
 
-    // --- 共通レイアウト（8.1、8.2、8.10） ---
+    // --- 共通レイアウト（spot-registry 要件 8.1、8.2、8.10） ---
 
     @Test
     void 一覧画面に共通ヘッダーの釣り場へのリンクと3つの出典を出す() {
@@ -96,7 +98,7 @@ class SpotsApplicationIntegrationTest {
         assertThat(html).contains("城ヶ島の堤防");
     }
 
-    // --- 画面から DB までの往復（4.6） ---
+    // --- 画面から DB までの往復（spot-registry 要件 4.6） ---
 
     @Test
     void 画面から登録した釣り場を次に一覧を開いた利用者が見られる() {

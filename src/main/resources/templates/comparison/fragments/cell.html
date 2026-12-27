@@ -7,15 +7,15 @@
   - detailId:  詳細の要素の id（detail-{行}-{列}）
   中身:
   - 参考スコアの数値と色の区分（70 以上・40 以上・それ未満）。色は画面の表示だけの区分で、数値を常に出す（spot-comparison 要件 6.5）
-  - 算出不可なら数値の代わりに「算出不可」（要件 7.3）。データなしの項目があれば欠けの印（要件 7.2）
-  - 加点・減点が最も大きい項目の名前（要件 6.2）。最も高い時間帯は強調のクラスと「最高」の文字（色だけに頼らない、要件 6.6）
-  - 風速・風向（16 方位と向かい風・追い風・横風）・最大瞬間風速・天気・降水量・有義波高・潮位の動き（要件 3.1、3.2、4.2）
-  - 値なしは「—」で、0 として出さない（要件 3.7）。潮汐データがなければ潮位の動きは「データなし」（要件 4.6）
-  - 天気は天気コードの表示名（comparison.weather-code.<コード>）。表示名がなければコードの数値（要件 3.3、3.4）
+  - 算出不可なら数値の代わりに「算出不可」（spot-comparison 要件 7.3）。データなしの項目があれば欠けの印（spot-comparison 要件 7.2）
+  - 加点・減点が最も大きい項目の名前（spot-comparison 要件 6.2）。最も高い時間帯は強調のクラスと「最高」の文字（色だけに頼らない、spot-comparison 要件 6.6）
+  - 風速・風向（16 方位と向かい風・追い風・横風）・最大瞬間風速・天気・降水量・有義波高・潮位の動き（spot-comparison 要件 3.1、3.2、4.2）
+  - 値なしは「—」で、0 として出さない（spot-comparison 要件 3.7）。潮汐データがなければ潮位の動きは「データなし」（spot-comparison 要件 4.6）
+  - 天気は天気コードの表示名（comparison.weather-code.<コード>）。表示名がなければコードの数値（spot-comparison 要件 3.3、3.4）
   - セルの要約（.cell-summary）全体を詳細（Popover）を開くボタンにする。ボタンの中はフレーズの要素（span）だけで組み、
-    要約の文がボタンのアクセシブルな名前になる（要件 3.6）
+    要約の文がボタンのアクセシブルな名前になる（spot-comparison 要件 3.6）
   - 詳細: 全条件値（うねり・波の周期と波向・潮位 cm と基準面）と根拠の表（項目名、判定に使った値、点数、判定の説明）、
-    基準点と範囲に収める前の合計、収めたかどうか（要件 3.6、4.1、6.3、6.4、8.2）
+    基準点と範囲に収める前の合計、収めたかどうか（spot-comparison 要件 3.6、4.1、6.3、6.4、8.2）
 */-->
 <td th:fragment="cell(cell, spotName, tideDatum, detailId)" class="comparison-cell"
     th:classappend="${cell.best()} ? 'comparison-cell-best'"
@@ -144,7 +144,7 @@
 <!--/*
   根拠の表の 1 行（spot-comparison 要件 6.3、7.1、8.2）。変数: basis（ScoreBasis）、tideDatum（潮位の基準面。なければ null）
   - 判定に使った値と判定の説明は、判定（Judgement）の種類ごとに作る。ドメインは画面の言葉を持たない
-  - 点数は加点に「+」を付ける。潮位の値（cm）には基準面を併記する（要件 4.1）
+  - 点数は加点に「+」を付ける。潮位の値（cm）には基準面を併記する（spot-comparison 要件 4.1）
 */-->
 <tr th:fragment="basis-row(basis, tideDatum)" th:with="j=${basis.judgement()}, none=#{comparison.row.no-value}">
     <th scope="row" th:text="#{|comparison.scoring-item.${basis.item()}|}">風向</th>

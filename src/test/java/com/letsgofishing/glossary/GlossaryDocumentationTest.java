@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * 用語集の正本（{@code docs/glossary/*.yaml}）から、人が読む Markdown を {@code docs/glossary/} に書き出す（要件 2.1、2.4）。
+ * 用語集の正本（{@code docs/glossary/*.yaml}）から、人が読む Markdown を {@code docs/glossary/} に書き出す（ubiquitous-language 要件 2.1、2.4）。
  *
  * <p>ソースツリーを書き換えるため、通常の {@code ./gradlew test} ではタグで除外し、{@code ./gradlew generateGlossaryDocs} だけで実行する。
  * 書き出した文書と正本のずれは、通常の test で {@link GlossaryDocumentsUpToDateTest} が検出する。

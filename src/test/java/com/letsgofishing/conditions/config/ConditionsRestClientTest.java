@@ -31,7 +31,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 /**
- * 外部 API 用の {@link RestClient} が、設定の時間切れで打ち切ることを確かめる（要件 8.3）。
+ * 外部 API 用の {@link RestClient} が、設定の時間切れで打ち切ることを確かめる（marine-conditions 要件 8.3）。
  *
  * <p>{@code MockRestServiceServer} は要求の工場を差し替えるため時間切れを試せない。ここではループバックの HTTP サーバーで、
  * 応答の開始が遅い場合と、本文の途中で止まる場合のそれぞれで、時間切れの値の範囲で打ち切ることを確かめる。外部のネットワークには出ない。

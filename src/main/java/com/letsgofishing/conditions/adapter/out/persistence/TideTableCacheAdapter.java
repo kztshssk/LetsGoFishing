@@ -13,14 +13,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionException;
 
 /**
- * 出力 port {@link TideTableCache} の JPA による実装。{@code tide_table_cache} テーブルだけを読み書きする（要件 7.4、7.5、7.7）。
+ * 出力 port {@link TideTableCache} の JPA による実装。{@code tide_table_cache} テーブルだけを読み書きする（marine-conditions 要件 7.4、7.5、7.7）。
  *
  * <ul>
  *   <li>地点・年ごとに 1 行を持ち、本文（{@code FOUND}）・掲載なし（{@code NOT_PUBLISHED}）・失敗（{@code FAILED}）のどれかを時刻とともに上書きする
  *   <li>時刻は瞬間として保存し、{@link AppTime#ZONE} の時刻で返す
  *   <li>本文のない {@code FOUND} の行（手作業の変更などで壊れた行）は「記録なし」として扱い、取り直させる
  *   <li><b>DB の失敗は例外にしない</b>: キャッシュは作り直せるデータなので、{@link DataAccessException}（と、接続できずにトランザクションを始められないときの {@link TransactionException}）を捕まえて WARN を 1
- *       回出し、読み出しは「なし」、書き込みは何もしない（要件 8.2、error-handling.md）
+ *       回出し、読み出しは「なし」、書き込みは何もしない（marine-conditions 要件 8.2、error-handling.md）
  * </ul>
  *
  * <p>ログには潮位表の本文を出さない（例外の型の名前だけを出す）。

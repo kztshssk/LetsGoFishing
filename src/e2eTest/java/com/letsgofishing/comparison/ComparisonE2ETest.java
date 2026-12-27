@@ -98,7 +98,7 @@ class ComparisonE2ETest extends E2ETestBase {
 
     @Test
     void 開くと読み込み中の後に比較対象の2つの釣り場が名前順に並ぶ() {
-        // 条件データの応答を止めて、枠だけが先に出ることを確かめる（要件 11.1）
+        // 条件データの応答を止めて、枠だけが先に出ることを確かめる（spot-comparison 要件 11.1）
         CountDownLatch gate = new CountDownLatch(1);
         conditionsGate = gate;
         open("/comparison");
@@ -111,7 +111,7 @@ class ComparisonE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(area.locator(".comparison-loading")).hasText("一覧を読み込み中です…");
         PlaywrightAssertions.assertThat(area.locator("table.comparison-grid")).hasCount(0);
 
-        // 条件データが返ると、読み込み中の表示が消えて一覧が出る。2 つの釣り場が名前順に並ぶ（要件 1.1）
+        // 条件データが返ると、読み込み中の表示が消えて一覧が出る。2 つの釣り場が名前順に並ぶ（spot-comparison 要件 1.1）
         gate.countDown();
         Locator names = area.locator("table.comparison-grid tbody .spot-name");
         PlaywrightAssertions.assertThat(names).hasText(new String[] {FIRST_BY_NAME, SECOND_BY_NAME});
@@ -138,7 +138,7 @@ class ComparisonE2ETest extends E2ETestBase {
                 .hasURL(Pattern.compile(".*/comparison\\?date=" + TODAY.plusDays(1) + "&interval=1h&range=daytime$"));
         page.evaluate("() => { window.__notReloaded = true; }");
 
-        // 表示間隔を 3 時間ごとにすると、日中の 06:00〜18:00 の 5 列になる（要件 2.4、2.7）
+        // 表示間隔を 3 時間ごとにすると、日中の 06:00〜18:00 の 5 列になる（spot-comparison 要件 2.4、2.7）
         page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("3 時間ごと"))
                 .check();
         PlaywrightAssertions.assertThat(page)
@@ -149,14 +149,14 @@ class ComparisonE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(page.locator("#comparison-table .notice"))
                 .hasCount(0);
 
-        // 表示範囲を終日にすると、00:00〜21:00 の 8 列になる（要件 2.5、2.7）
+        // 表示範囲を終日にすると、00:00〜21:00 の 8 列になる（spot-comparison 要件 2.5、2.7）
         page.getByRole(AriaRole.RADIO, new Page.GetByRoleOptions().setName("終日"))
                 .check();
         PlaywrightAssertions.assertThat(page)
                 .hasURL(Pattern.compile(".*/comparison\\?date=" + TODAY.plusDays(1) + "&interval=3h&range=all$"));
         assertThat(waitForTable(8)).startsWith("00:00").endsWith("21:00");
 
-        // 日付を 3 日後にすると、その日の一覧になる（要件 2.7）
+        // 日付を 3 日後にすると、その日の一覧になる（spot-comparison 要件 2.7）
         LocalDate lastDate = TODAY.plusDays(3);
         page.locator("input[name=date][value=\"" + lastDate + "\"]").check();
         PlaywrightAssertions.assertThat(page)
@@ -170,7 +170,7 @@ class ComparisonE2ETest extends E2ETestBase {
         assertThat(page.evaluate("() => window.__notReloaded === true")).isEqualTo(true);
         PlaywrightAssertions.assertThat(page.locator("h1")).hasText("釣り場の比較");
 
-        // その URL を開き直すと、同じ選択で出る（要件 2.8）
+        // その URL を開き直すと、同じ選択で出る（spot-comparison 要件 2.8）
         String url = page.url();
         page.navigate(url);
         assertThat(waitForTable(8)).startsWith("00:00").endsWith("21:00");
@@ -204,11 +204,11 @@ class ComparisonE2ETest extends E2ETestBase {
                 .locator("button.cell-button")
                 .click();
 
-        // 詳細が開く（要件 3.6）
+        // 詳細が開く（spot-comparison 要件 3.6）
         PlaywrightAssertions.assertThat(detail).isVisible();
         PlaywrightAssertions.assertThat(detail.locator("h3")).hasText(FIRST_BY_NAME + " 12/16 06:00 の詳細");
 
-        // 根拠の表に、項目名・判定に使った値・点数・判定の説明が出る（要件 6.3）
+        // 根拠の表に、項目名・判定に使った値・点数・判定の説明が出る（spot-comparison 要件 6.3）
         Locator evidence = detail.locator("table.cell-detail-evidence");
         PlaywrightAssertions.assertThat(evidence.locator("caption")).hasText("スコアの根拠");
         Locator windSpeedRow = evidence.locator("tbody tr")
@@ -226,7 +226,7 @@ class ComparisonE2ETest extends E2ETestBase {
             sum += Integer.parseInt(cells.get(1).strip());
         }
 
-        // 基準点と各項目の点数の合計が、範囲に収める前の合計と一致する（要件 6.3、6.4）
+        // 基準点と各項目の点数の合計が、範囲に収める前の合計と一致する（spot-comparison 要件 6.3、6.4）
         Locator footer = evidence.locator("tfoot tr");
         PlaywrightAssertions.assertThat(footer.nth(0).locator("th")).hasText("基準点");
         PlaywrightAssertions.assertThat(footer.nth(1).locator("th")).hasText("合計（範囲に収める前）");

@@ -21,13 +21,15 @@ import org.springframework.web.bind.annotation.RequestParam;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 釣り場の一覧と地図の画面、比較対象の切り替え、削除（要件 4.1、4.4、4.5、4.6、6.1〜6.4）。
+ * 釣り場の一覧と地図の画面、比較対象の切り替え、削除。
  *
  * <p>一覧は要求のたびに {@link FindSpotsUseCase#findAll()} を呼び、名前順の結果をそのまま表と地図のマーカーにする。
  *
  * <p>比較対象の切り替えは htmx の部分 HTML（{@value #TOGGLE_VIEW}）でその行の欄だけを差し替える。対象がないときと識別子が読めないときの 404 は
  * {@link SpotWebExceptionHandler} が返す。削除は確認ダイアログ（{@code hx-confirm}）のあとに届き、結果に関わらず {@code HX-Redirect}
  * で一覧へ移して告知を出す。
+ *
+ * <p>根拠: spot-registry 要件 4.1、4.4、4.5、4.6、6.1〜6.4
  */
 @Controller
 class SpotListController {
@@ -59,7 +61,7 @@ class SpotListController {
         return "spots/list";
     }
 
-    /** 比較対象フラグを保存し、その行の欄を新しい状態で返す（要件 4.5）。 */
+    /** 比較対象フラグを保存し、その行の欄を新しい状態で返す（spot-registry 要件 4.5）。 */
     @PutMapping("/spots/{id}/comparison-target")
     String changeComparisonTarget(@PathVariable UUID id, @RequestParam boolean comparisonTarget, Model model) {
         SpotView spot = manageSpots.changeComparisonTarget(new SpotId(id), comparisonTarget);
@@ -68,7 +70,7 @@ class SpotListController {
     }
 
     /**
-     * 釣り場を削除し、一覧へ移す（要件 6.2、6.4）。
+     * 釣り場を削除し、一覧へ移す（spot-registry 要件 6.2、6.4）。
      *
      * <p>対象がないとき（識別子が読めないときを含む）も、一覧を最新の内容で読み直して「見つかりませんでした」を出すため、404 にはせずに一覧へ移す。
      */
@@ -90,7 +92,7 @@ class SpotListController {
         return redirectToList(SpotNotice.DELETED);
     }
 
-    /** htmx に画面全体で一覧へ移らせる。地図のマーカーも読み直される（要件 6.2）。 */
+    /** htmx に画面全体で一覧へ移らせる。地図のマーカーも読み直される（spot-registry 要件 6.2）。 */
     private static ResponseEntity<Void> redirectToList(SpotNotice notice) {
         return ResponseEntity.ok()
                 .header(HX_REDIRECT_HEADER, "/spots?notice=" + notice.value())

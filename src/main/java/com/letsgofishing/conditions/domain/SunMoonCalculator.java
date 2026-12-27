@@ -11,12 +11,14 @@ import org.shredzone.commons.suncalc.MoonPhase;
 import org.shredzone.commons.suncalc.SunTimes;
 
 /**
- * 日の出・日の入りと月齢を、外部ソースに依存せずに求める（要件 6.1、6.2、6.4、6.5）。計算は commons-suncalc で行う。
+ * 日の出・日の入りと月齢を、外部ソースに依存せずに求める。計算は commons-suncalc で行う。
  *
  * <ul>
  *   <li>日の出・日の入りは、その日の 0 時（Asia/Tokyo）から 24 時間の範囲で探す。見つからなければ値なし
  *   <li>月齢は、その日の正午（Asia/Tokyo）の直前の朔からの経過日数
  * </ul>
+ *
+ * <p>根拠: marine-conditions 要件 6.1、6.2、6.4、6.5
  */
 public final class SunMoonCalculator {
 

@@ -16,16 +16,16 @@ import org.springframework.validation.annotation.Validated;
 /**
  * 条件データの設定（{@code letsgofishing.conditions.*}）。誤りがあれば起動を失敗させる（error-handling.md「設定の誤りは起動時に止める」）。
  *
- * @param forecastTtl 気象・波の予報の保存期間。1 時間以上 3 時間以下（要件 7.2）
- * @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間。保存期間より長い（要件 7.6）
+ * @param forecastTtl 気象・波の予報の保存期間。1 時間以上 3 時間以下（marine-conditions 要件 7.2）
+ * @param staleAllowance 予報を取り直せないとき（再取得を控えている間か、取得に失敗した後）、保存していた予報で代用してよい、取得からの期間。保存期間より長い（marine-conditions 要件 7.6）
  * @param failureBackoff 取得に失敗した後、同じソースに問い合わせを控える期間
- * @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（要件 7.5）
- * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、要件 3.3）
- * @param stationMaxDistanceKm 最寄りの潮位観測地点として選ぶ上限の距離（km、要件 4.3）
- * @param httpTimeout 外部 API の接続と読み取りの時間切れ（要件 8.3）
- * @param weatherBaseUrl Open-Meteo の気象予報の接続先。テストでは差し替える（要件 10.4）
- * @param marineBaseUrl Open-Meteo の海洋予報の接続先（要件 10.4）
- * @param jmaBaseUrl 気象庁の潮位表の接続先（要件 10.4）
+ * @param tideNotPublishedTtl 潮位表が掲載されていないことを記録しておく期間（marine-conditions 要件 7.5）
+ * @param waveForecastPointWarningDistanceKm 波の予報地点を遠方の予報地点とみなす距離（km、marine-conditions 要件 3.3）
+ * @param stationMaxDistanceKm 最寄りの潮位観測地点として選ぶ上限の距離（km、marine-conditions 要件 4.3）
+ * @param httpTimeout 外部 API の接続と読み取りの時間切れ（marine-conditions 要件 8.3）
+ * @param weatherBaseUrl Open-Meteo の気象予報の接続先。テストでは差し替える（marine-conditions 要件 10.4）
+ * @param marineBaseUrl Open-Meteo の海洋予報の接続先（marine-conditions 要件 10.4）
+ * @param jmaBaseUrl 気象庁の潮位表の接続先（marine-conditions 要件 10.4）
  */
 @Validated
 @ConfigurationProperties("letsgofishing.conditions")

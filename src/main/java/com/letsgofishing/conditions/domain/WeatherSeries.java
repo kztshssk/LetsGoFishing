@@ -7,7 +7,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 気象予報の時間別の系列（取得の窓の 4 日分）。外部ソースが値を返さなかった項目は null（要件 2.3）。
+ * 気象予報の時間別の系列（取得の窓の 4 日分）。外部ソースが値を返さなかった項目は null（marine-conditions 要件 2.3）。
  *
  * @param hours 時刻ごとの値（時刻の昇順、重複なし）
  */

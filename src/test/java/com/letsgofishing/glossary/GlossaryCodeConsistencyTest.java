@@ -40,15 +40,15 @@ import tools.jackson.databind.MappingIterator;
 import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
- * 用語集と、Java・設定キー・ログ・エラーコードとの照合（要件 3.1、3.2、3.4）。DB は {@code GlossaryDatabaseConsistencyTest} が扱う。Spring は起動しない。
+ * 用語集と、Java・設定キー・ログ・エラーコードとの照合（ubiquitous-language 要件 3.1、3.2、3.4）。DB は {@code GlossaryDatabaseConsistencyTest} が扱う。Spring は起動しない。
  *
  * <ul>
- *   <li>コード上の場所（{@code java}・{@code config}・{@code log}・{@code log-key}・{@code error}）が本番のコードに実在する（3.1）。英語名との対応は
+ *   <li>コード上の場所（{@code java}・{@code config}・{@code log}・{@code log-key}・{@code error}）が本番のコードに実在する（ubiquitous-language 要件 3.1）。英語名との対応は
  *       {@link GlossaryFormatTest} が判定する
- *   <li>使わない語が、ファイルの {@code scope}（{@code packages}・{@code configPrefixes}。{@code scope: all} なら全体）の識別子に現れない（3.2）。
+ *   <li>使わない語が、ファイルの {@code scope}（{@code packages}・{@code configPrefixes}。{@code scope: all} なら全体）の識別子に現れない（ubiquitous-language 要件 3.2）。
  *       {@code match: tokens} は単語の列が連続して含まれれば当たり、{@code match: exact} は識別子全体（文字列リテラルの中のログのキーを含む）と一致したときだけ当たる。
  *       {@code target: log-key} の語はログのキーとだけ照合する
- *   <li>英語名が未定の用語は照合から除く（3.4）
+ *   <li>英語名が未定の用語は照合から除く（ubiquitous-language 要件 3.4）
  * </ul>
  */
 class GlossaryCodeConsistencyTest {
@@ -67,7 +67,7 @@ class GlossaryCodeConsistencyTest {
         }
     }
 
-    /** コード上の場所の実在（3.1）と使わない語（3.2）の誤りを、ファイルの順・用語の順に並べる。英語名が未定の用語は除く（3.4）。 */
+    /** コード上の場所の実在（ubiquitous-language 要件 3.1）と使わない語（ubiquitous-language 要件 3.2）の誤りを、ファイルの順・用語の順に並べる。英語名が未定の用語は除く（ubiquitous-language 要件 3.4）。 */
     static List<String> problems(List<GlossaryFile> files, Codebase codebase) {
         List<String> problems = new ArrayList<>();
         for (GlossaryFile file : files) {

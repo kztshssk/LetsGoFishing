@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 人が読む用語集の文書（{@code docs/glossary/*.md}）が、正本の YAML から生成した内容と一致することを確かめる（要件 2.3、2.4）。
+ * 人が読む用語集の文書（{@code docs/glossary/*.md}）が、正本の YAML から生成した内容と一致することを確かめる（ubiquitous-language 要件 2.3、2.4）。
  *
  * <p>ずれていれば、{@code ./gradlew generateGlossaryDocs} の実行を案内して失敗する。このテストはファイルを書き換えない。
  */

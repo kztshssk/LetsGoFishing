@@ -1,4 +1,4 @@
-// 一覧画面の地図（要件 4.2、4.3、4.4、9.1、9.8）。
+// 一覧画面の地図（spot-registry 要件 4.2、4.3、4.4、9.1、9.8）。
 // Leaflet 1.9.4（グローバルの L）を先に classic の <script> で読み込んでおき、このファイルは ES モジュールとして import する。
 //
 // 地図の要素の data-spots に、サーバーが SpotMapMarker の JSON（id、name、latitude、longitude、typeLabel、
@@ -6,7 +6,7 @@
 // - 0件: 地図の初期範囲（日本全体で表示してから現在地を求め、都道府県の区域へ移す）
 // - 1件: その地点をズーム 12
 // - 2件以上: 全マーカーが収まる範囲
-// 1件以上では現在地を求めない。分岐は件数だけで決める（要件 9.1、9.8）。
+// 1件以上では現在地を求めない。分岐は件数だけで決める（spot-registry 要件 9.1、9.8）。
 //
 // ポップアップの中身は DOM と textContent で組み立て、利用者が入力した名前を HTML として解釈させない。
 // E2E テストのために、置いたマーカーの数を地図の要素の data-marker-count に出す。
@@ -35,7 +35,7 @@ function popupContent(spot) {
 
     const bearing = document.createElement("div");
     bearing.className = "spot-popup-bearing";
-    // 方位の並び（値の小さい順）をすべて「・」でつなぐ（例: 海側の方位 90°・270°。要件 4.3）
+    // 方位の並び（値の小さい順）をすべて「・」でつなぐ（例: 海側の方位 90°・270°。spot-registry 要件 4.3）
     const bearings = spot.seawardBearingsDeg.map((deg) => `${deg}°`).join("・");
     bearing.textContent = `海側の方位 ${bearings}`;
 
@@ -69,7 +69,7 @@ export function initSpotListMap(element) {
     });
 
     if (points.length === 0) {
-        // 釣り場が1件もない一覧は地図の初期範囲で開く（要件 4.4、9.1）
+        // 釣り場が1件もない一覧は地図の初期範囲で開く（spot-registry 要件 4.4、9.1）
         applyInitialMapExtent(map, element);
     } else if (points.length === 1) {
         map.setView(points[0], SINGLE_SPOT_ZOOM);

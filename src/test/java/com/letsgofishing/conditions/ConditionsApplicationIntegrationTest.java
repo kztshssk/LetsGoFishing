@@ -39,13 +39,15 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * conditions をアプリ全体として組み立てて確かめる（要件 1.1、1.7、2.1、2.4、7.1、7.7、8.2、8.4、10.1、10.4）。
+ * conditions をアプリ全体として組み立てて確かめる。
  *
  * <p>Testcontainers の PostgreSQL 17 でアプリのコンテキストを丸ごと起動する。3 つの外部 API の接続先は設定値でループバックの HTTP サーバーに
- * 向け（要件 10.4）、実データの見本（{@code src/test/resources/conditions/}）を返す。設定の時間切れを付けた本番と同じ {@code RestClient}
+ * 向け（marine-conditions 要件 10.4）、実データの見本（{@code src/test/resources/conditions/}）を返す。設定の時間切れを付けた本番と同じ {@code RestClient}
  * を通すため、{@code MockRestServiceServer} ではなくローカルのサーバーを使う。外部のネットワークには出ない。
  *
  * <p>時計は見本の取得日時（2026-12-15 07:54、Asia/Tokyo）に固定し、テストの中で進める。
+ *
+ * <p>根拠: marine-conditions 要件 1.1、1.7、2.1、2.4、7.1、7.7、8.2、8.4、10.1、10.4
  */
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
@@ -100,7 +102,7 @@ class ConditionsApplicationIntegrationTest {
         UPSTREAM.reset();
     }
 
-    // --- 取得と組み立て（1.1、2.1、2.4、10.1、10.4） ---
+    // --- 取得と組み立て（marine-conditions 要件 1.1、2.1、2.4、10.1、10.4） ---
 
     @Test
     void 外部APIから取得した気象と波と潮位を時間別と日別に並べて返す() {
@@ -144,7 +146,7 @@ class ConditionsApplicationIntegrationTest {
                         .isEqualTo(fixtureTemperatures.get(hour.time().toLocalDateTime())));
     }
 
-    // --- 外部の失敗（8.2、8.4） ---
+    // --- 外部の失敗（marine-conditions 要件 8.2、8.4） ---
 
     @Test
     void 一つの外部APIが失敗してもそのソースを欠損にして他のソースの値を返す() {
@@ -187,7 +189,7 @@ class ConditionsApplicationIntegrationTest {
         });
     }
 
-    // --- 保存結果の再利用（7.1、7.7） ---
+    // --- 保存結果の再利用（marine-conditions 要件 7.1、7.7） ---
 
     @Test
     void 二回目の要求は外部に問い合わせず保存した結果から返す() {

@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * conditions の保存領域（V2 のキャッシュの表、V3 の観測地点マスタ、V4 の列名と制約名の変更）を、Flyway で作った PostgreSQL 17 に対して確かめる（要件 4.7、7.7。ubiquitous-language の要件 5.4、5.5）。
+ * conditions の保存領域（V2 のキャッシュの表、V3 の観測地点マスタ、V4 の列名と制約名の変更）を、Flyway で作った PostgreSQL 17 に対して確かめる（marine-conditions 要件 4.7、7.7。ubiquitous-language のmarine-conditions 要件 5.4、5.5）。
  *
  * <p>制約の違反を 1 つのテストで続けて確かめるため、テストのトランザクションは使わない（違反でトランザクションが中断されるため）。
  *

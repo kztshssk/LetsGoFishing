@@ -28,10 +28,10 @@ import org.springframework.web.client.RestClient;
 
 /**
  * conditions の組み立て。設定（{@link ConditionsProperties}）を有効にし、ユースケースに渡す {@link ConditionsSettings} に変える。
- * 外部 API 用の {@link RestClient} に時間切れを付けて用意する（要件 8.3）。
+ * 外部 API 用の {@link RestClient} に時間切れを付けて用意する（marine-conditions 要件 8.3）。
  *
  * <p>ユースケースと取得の方針は素の Java なので、ここで Bean として生成し、出力 port に実装を結び付ける。外部 API のクライアントは
- * 接続先と時間切れを設定値から受け取るので、ここで生成する（要件 10.4）。永続化アダプタ（予報と潮位表のキャッシュ、観測地点マスタ）は
+ * 接続先と時間切れを設定値から受け取るので、ここで生成する（marine-conditions 要件 10.4）。永続化アダプタ（予報と潮位表のキャッシュ、観測地点マスタ）は
  * 自身が Bean になっているので、ここでは出力 port として受け取るだけにする。時計は core の {@link Clock} の Bean を使う。
  */
 @Configuration(proxyBeanMethods = false)
@@ -45,7 +45,7 @@ public class ConditionsConfig {
 
     // --- ユースケースと取得の方針 ---
 
-    /** 公開 API の入力 port（要件 1.1）。 */
+    /** 公開 API の入力 port（marine-conditions 要件 1.1）。 */
     @Bean
     MarineConditionsUseCase marineConditionsUseCase(
             CachedForecastSource<WeatherSeries> weatherForecastSource,
@@ -57,14 +57,14 @@ public class ConditionsConfig {
                 weatherForecastSource, marineForecastSource, tideTableSource, settings, clock);
     }
 
-    /** 気象予報の取得の方針（保存期間内は保存結果を使う、要件 7.1）。 */
+    /** 気象予報の取得の方針（保存期間内は保存結果を使う、marine-conditions 要件 7.1）。 */
     @Bean
     CachedForecastSource<WeatherSeries> weatherForecastSource(
             WeatherForecastFetcher fetcher, ForecastCache cache, ConditionsSettings settings, Clock clock) {
         return CachedForecastSource.weather(fetcher, cache, settings, clock);
     }
 
-    /** 海洋予報の取得の方針（保存期間内は保存結果を使う、要件 7.1）。 */
+    /** 海洋予報の取得の方針（保存期間内は保存結果を使う、marine-conditions 要件 7.1）。 */
     @Bean
     CachedForecastSource<MarineSeries> marineForecastSource(
             MarineForecastFetcher fetcher, ForecastCache cache, ConditionsSettings settings, Clock clock) {

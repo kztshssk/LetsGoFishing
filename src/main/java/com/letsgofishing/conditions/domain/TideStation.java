@@ -5,7 +5,7 @@ import com.letsgofishing.core.Coordinates;
 import java.util.Objects;
 
 /**
- * 潮位観測地点マスタの 1 件（要件 4.2、4.7）。
+ * 潮位観測地点マスタの 1 件（marine-conditions 要件 4.2、4.7）。
  *
  * <p>マスタは気象庁の一覧表の表記どおりの度・分で保存している。{@link #ofDegreesMinutes} で度に換算して作る。
  *

@@ -21,7 +21,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.QueryTimeoutException;
 
-/** 保存の失敗を出力 port の約束の例外に変えること、読み出しの失敗は変えないことを確かめる（要件 1.8、2.2）。 */
+/** 保存の失敗を出力 port の約束の例外に変えること、読み出しの失敗は変えないことを確かめる（spot-registry 要件 1.8、2.2）。 */
 class SpotPersistenceAdapterFailureTest {
 
     private final SpotJpaRepository jpaRepository = mock(SpotJpaRepository.class);

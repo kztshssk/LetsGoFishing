@@ -52,7 +52,7 @@ class SpotListE2ETest extends E2ETestBase {
     void 全マーカーが地図に収まりポップアップに名前と種別と方位と編集へのリンクが出る() {
         Locator map = openList(3);
 
-        // すべてのマーカーが地図の表示範囲に収まる（要件 4.2）
+        // すべてのマーカーが地図の表示範囲に収まる（spot-registry 要件 4.2）
         Locator markers = map.locator("img.leaflet-marker-icon");
         PlaywrightAssertions.assertThat(markers).hasCount(3);
         BoundingBox mapBox = map.boundingBox();
@@ -65,7 +65,7 @@ class SpotListE2ETest extends E2ETestBase {
             assertThat(icon.y + icon.height).isLessThanOrEqualTo(mapBox.y + mapBox.height);
         }
 
-        // マーカーを選ぶと、名前・種別・方位・編集へのリンクが出る（要件 4.3）
+        // マーカーを選ぶと、名前・種別・方位・編集へのリンクが出る（spot-registry 要件 4.3）
         map.locator("img.leaflet-marker-icon[title=\"" + KANTO + "\"]").click();
         Locator popup = map.locator(".leaflet-popup .spot-popup");
         PlaywrightAssertions.assertThat(popup).isVisible();
@@ -94,7 +94,7 @@ class SpotListE2ETest extends E2ETestBase {
         PlaywrightAssertions.assertThat(cell).containsText("はい");
         assertThat(checkbox.getAttribute("aria-label")).contains(HOKKAIDO);
 
-        // 切り替えると PUT が送られ、欄だけが差し替わる（要件 4.5）
+        // 切り替えると PUT が送られ、欄だけが差し替わる（spot-registry 要件 4.5）
         Response response = page.waitForResponse(
                 r -> "PUT".equals(r.request().method()) && r.url().endsWith("/comparison-target"), checkbox::click);
         assertThat(response.status()).isEqualTo(200);
@@ -145,7 +145,7 @@ class SpotListE2ETest extends E2ETestBase {
         Locator row = page.locator("table.spots tbody tr").filter(new Locator.FilterOptions().setHasText(KANTO));
         Locator deleteButton = row.locator("button.spot-delete");
 
-        // 削除を選ぶと、名前を含む確認が出る。取り消すと何も送らず、表示も変わらない（要件 6.1、6.3）
+        // 削除を選ぶと、名前を含む確認が出る。取り消すと何も送らず、表示も変わらない（spot-registry 要件 6.1、6.3）
         AtomicReference<String> message = new AtomicReference<>();
         page.onceDialog(dialog -> {
             message.set(dialog.message());
@@ -160,7 +160,7 @@ class SpotListE2ETest extends E2ETestBase {
         assertThat(page.url()).endsWith("/spots");
         assertThat(findSpots.findById(kantoId)).isPresent();
 
-        // 同意すると削除され、一覧と地図から消える（要件 6.2）
+        // 同意すると削除され、一覧と地図から消える（spot-registry 要件 6.2）
         page.onceDialog(dialog -> dialog.accept());
         deleteButton.click();
         page.waitForURL(Pattern.compile(".*/spots\\?notice=deleted$"));

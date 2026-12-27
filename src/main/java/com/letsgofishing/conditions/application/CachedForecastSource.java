@@ -19,7 +19,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 予報の取得の方針（保存期間、控える期間、許容期間）を、気象と海洋で共通に扱う（要件 7.1、7.2、7.3、7.6、8.1、8.2）。
+ * 予報の取得の方針（保存期間、控える期間、許容期間）を、気象と海洋で共通に扱う。
  *
  * <p>順に次のとおり判定する（design「予報の取得の方針（CachedForecastSource）」の図）。
  *
@@ -32,6 +32,8 @@ import org.jspecify.annotations.Nullable;
  * </ol>
  *
  * <p>要求の中ではリトライしない。キャッシュの読み書きの失敗は出力 port が「なし」「何もしない」に変えるので、ここでは扱わない（error-handling.md）。トランザクションを持たず、外部の呼び出しはキャッシュの読み書きの外で行う。
+ *
+ * <p>根拠: marine-conditions 要件 7.1、7.2、7.3、7.6、8.1、8.2
  *
  * @param <T> {@link WeatherSeries} か {@link MarineSeries}
  */

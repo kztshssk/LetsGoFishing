@@ -34,16 +34,18 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.view.RedirectView;
 
 /**
- * 釣り場の新規・編集のフォームの表示、入力の検証、保存（要件 1.3〜1.8、2.1〜2.9、3.2、5.1〜5.4）。
+ * 釣り場の新規・編集のフォームの表示、入力の検証、保存。
  *
  * <p>業務判断を持たない。項目の検証は {@link SpotForm} の Bean Validation、名前の重複は {@link ManageSpotsUseCase#isNameAvailable}
- * に任せる。入力の誤りがあるときも重複を問い合わせ、重複を含むすべての項目のエラーを 422 で、入力した値を保ったまま再表示する（2.9）。
+ * に任せる。入力の誤りがあるときも重複を問い合わせ、重複を含むすべての項目のエラーを 422 で、入力した値を保ったまま再表示する（spot-registry 要件 2.9）。
  *
  * <p>保存に成功したら一覧へ {@code 303 See Other} で相対リダイレクトする。保存のときの重複（確認と保存の間に別の利用者が同じ名前で保存したとき）は
- * 名前欄のエラーとして 422 で、保存先の障害は ERROR を1回記録して「保存できませんでした」と 503 で、どちらも入力した値を保ったまま再表示する（1.8）。
- * 保存先の障害は共通のハンドラに任せない（research.md「保存の失敗（1.8）はフォームを再表示する」）。
+ * 名前欄のエラーとして 422 で、保存先の障害は ERROR を1回記録して「保存できませんでした」と 503 で、どちらも入力した値を保ったまま再表示する（spot-registry 要件 1.8）。
+ * 保存先の障害は共通のハンドラに任せない（spot-registry research.md「保存の失敗（1.8）はフォームを再表示する」）。
  *
- * <p>対象がないときと識別子が読めないときの 404 は {@link SpotWebExceptionHandler} が返す（5.4）。
+ * <p>対象がないときと識別子が読めないときの 404 は {@link SpotWebExceptionHandler} が返す（spot-registry 要件 5.4）。
+ *
+ * <p>根拠: spot-registry 要件 1.3〜1.8、2.1〜2.9、3.2、5.1〜5.4
  */
 @Controller
 class SpotFormController {
@@ -102,19 +104,19 @@ class SpotFormController {
         }
     }
 
-    /** 方位の欄を足すときの既定値。画面が方位のまとまりの data-* に書く（要件 3.7、3.8）。 */
+    /** 方位の欄を足すときの既定値。画面が方位のまとまりの data-* に書く（spot-registry 要件 3.7、3.8）。 */
     @ModelAttribute("defaultBearingDeg")
     int defaultBearingDeg() {
         return SpotConstraints.DEFAULT_BEARING_DEG;
     }
 
-    /** 方位の欄の上限の数。画面が方位のまとまりの data-* に書く（要件 3.9）。 */
+    /** 方位の欄の上限の数。画面が方位のまとまりの data-* に書く（spot-registry 要件 3.9）。 */
     @ModelAttribute("maxBearingCount")
     int maxBearingCount() {
         return SpotConstraints.BEARINGS_MAX_COUNT;
     }
 
-    /** 種別の選択肢。表示は日本語の表記、送る値は列挙の名前にする（要件 1.4）。 */
+    /** 種別の選択肢。表示は日本語の表記、送る値は列挙の名前にする（spot-registry 要件 1.4）。 */
     @ModelAttribute("spotTypes")
     SpotType[] spotTypes() {
         return SpotType.values();
@@ -162,7 +164,7 @@ class SpotFormController {
             return rejectInput();
         }
         try {
-            // 観測地点コードの空欄は null として渡し、上書きを解除する（5.3）。対象がなければ 404（5.4）
+            // 観測地点コードの空欄は null として渡し、上書きを解除する（spot-registry 要件 5.3）。対象がなければ 404（spot-registry 要件 5.4）
             manageSpots.revise(spotId, form.toDraft());
         } catch (DuplicateSpotNameException e) {
             addEditTarget(model, findSpot(spotId));
@@ -179,7 +181,7 @@ class SpotFormController {
      * フォームを検証し、入力の誤りがあれば、名前の重複も問い合わせて名前欄のエラーに加え、true を返す。
      *
      * <p>Bean Validation は {@code @Valid} に任せず、方位のリストの末尾を埋めてからここで行う。埋める前に検証すると、唯一の方位が整数でないとき
-     * （{@code ["abc"]}）にリストが空のまま検証され、その欄のエラーに加えて「方位を1つ以上」のエラーも出てしまう（要件 2.11）。型の不一致で埋めた
+     * （{@code ["abc"]}）にリストが空のまま検証され、その欄のエラーに加えて「方位を1つ以上」のエラーも出てしまう（spot-registry 要件 2.11）。型の不一致で埋めた
      * {@code null} の欄には、要素の {@code @NotNull} のエラーを重ねない（データバインドのエラーがある欄は検証のエラーを加えない）。
      *
      * <p>入力の誤りがないときの重複は、保存のときにユースケースが {@code DuplicateSpotNameException} で知らせる（design.md「登録と編集の保存」）。
@@ -198,7 +200,7 @@ class SpotFormController {
     }
 
     /**
-     * 方位の欄の型の不一致の最大の添字まで、方位のリストの末尾を null で埋める（要件 2.6、2.9）。
+     * 方位の欄の型の不一致の最大の添字まで、方位のリストの末尾を null で埋める（spot-registry 要件 2.6、2.9）。
      *
      * <p>データバインドは添字付きの欄の値を型に変換してからリストを伸ばすので、末尾の欄の型の不一致（例: {@code [90, "abc"]}）ではリストが伸びず、
      * 再表示でその欄が消える。埋めた欄は {@code th:field} がエラーの拒否値（入力した値）で描く。添字はデータバインドの上限（256）の内側にある。
@@ -217,14 +219,14 @@ class SpotFormController {
         return new ModelAndView(FORM_VIEW, HttpStatus.UNPROCESSABLE_CONTENT);
     }
 
-    /** 保存のときにユースケースが知らせた名前の重複を、名前欄のエラーとして再表示する（2.2）。 */
+    /** 保存のときにユースケースが知らせた名前の重複を、名前欄のエラーとして再表示する（spot-registry 要件 2.2）。 */
     private static ModelAndView rejectDuplicateName(BindingResult bindingResult) {
         bindingResult.rejectValue("name", "spots.name.duplicate");
         return rejectInput();
     }
 
     /**
-     * 保存先の障害を ERROR で1回記録し、入力した値を保ったまま 503 で再表示する（1.8）。
+     * 保存先の障害を ERROR で1回記録し、入力した値を保ったまま 503 で再表示する（spot-registry 要件 1.8）。
      *
      * <p>ログにはフォームの値（メモなど）を出さない。要求 ID は MDC に入っている。
      */

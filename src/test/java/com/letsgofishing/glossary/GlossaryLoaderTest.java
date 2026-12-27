@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 用語集の読み込み（{@link GlossaryLoader}）を、小さな YAML の断片で確かめる（要件 1.2、1.4、2.2）。
+ * 用語集の読み込み（{@link GlossaryLoader}）を、小さな YAML の断片で確かめる（ubiquitous-language 要件 1.2、1.4、2.2）。
  *
  * <p>スキーマは正本（{@code docs/glossary/schema.json}）を一時ディレクトリに写して使う。断片はその隣に置く。
  */

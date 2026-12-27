@@ -8,7 +8,7 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 海洋予報の時間別の系列（取得の窓の 4 日分）。波・うねりと海面高度を持つ。外部ソースが値を返さなかった項目は null（要件 3.4）。
+ * 海洋予報の時間別の系列（取得の窓の 4 日分）。波・うねりと海面高度を持つ。外部ソースが値を返さなかった項目は null（marine-conditions 要件 3.4）。
  *
  * @param gridPoint 海洋予報が実際に値を返した格子点（応答の {@code latitude}・{@code longitude}）
  * @param hours 時刻ごとの値（時刻の昇順、重複なし）

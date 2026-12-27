@@ -48,7 +48,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 気象予報のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる（要件 2.1〜2.3、8.3、8.5、10.4）。ネットワークには出ない。
+ * 気象予報のクライアントを {@link MockRestServiceServer} と実データの見本で確かめる。ネットワークには出ない。
+ *
+ * <p>根拠: marine-conditions 要件 2.1〜2.3、8.3、8.5、10.4
  */
 class OpenMeteoWeatherClientTest {
 

@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 予報のキャッシュのアダプタを、Flyway で作った PostgreSQL 17 に対して確かめる（要件 7.1、7.7）。
+ * 予報のキャッシュのアダプタを、Flyway で作った PostgreSQL 17 に対して確かめる（marine-conditions 要件 7.1、7.7）。
  *
  * <p>本番と同じく、アダプタの呼び出しごとに別のトランザクションで動かすため、テストのトランザクションは使わない。
  */

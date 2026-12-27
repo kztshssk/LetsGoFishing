@@ -13,7 +13,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class NearestStationSelectorTest {
 
-    private static final double MAX_KM = 50.0; // letsgofishing.conditions.station-max-distance-km の既定値（要件 4.3）
+    private static final double MAX_KM =
+            50.0; // letsgofishing.conditions.station-max-distance-km の既定値（marine-conditions 要件 4.3）
 
     private static final Coordinates ORIGIN = new Coordinates(35.0, 139.0);
 
@@ -67,7 +68,7 @@ class NearestStationSelectorTest {
 
     @Test
     void 上限ちょうどの距離の地点は選ぶ() {
-        // 「50 km 以内」（design の潮汐の決め方）、「上限より遠い場合」に使わない（要件 4.3）ので、ちょうどは含む
+        // 「50 km 以内」（design の潮汐の決め方）、「上限より遠い場合」に使わない（marine-conditions 要件 4.3）ので、ちょうどは含む
         TideStation station = northOf("AA", 50);
         double exact = GeoDistance.distanceKm(ORIGIN, station.location());
 
